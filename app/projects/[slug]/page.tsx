@@ -13,7 +13,8 @@ import { JsonLd } from "../../components/json-ld";
 import { covers, ProjectCover } from "../../components/project-cover";
 import { ProjectStack } from "../../components/project-stack";
 import { BookingLink, Footer } from "../../components/site";
-import { projects, type CaseText, type ProjectKind } from "../../content/projects";
+import { SurveyDemo } from "../../components/survey-demo";
+import { projects, surveyLiveAppUrl, type CaseText, type ProjectKind } from "../../content/projects";
 import { personId, siteName, siteUrl } from "../../content/seo";
 
 type CasePageProps = { params: Promise<{ slug: string }> };
@@ -76,8 +77,11 @@ export default async function CaseStudy({ params }: CasePageProps) {
             )}
             {project.actions.length > 0 && (
               <div className="case-actions">
+                {project.kind === "survey" && (
+                  <a href="#survey-demo" className="action action--primary"><NoiseBackground primary />Try the Walkthrough</a>
+                )}
                 {project.actions.map(({ label, href }) => {
-                  const primary = label === "Open Live App";
+                  const primary = label === "Open Live App" && project.kind !== "survey";
                   return (
                     <LinkPreview key={href} url={href} title={label} screenshot className={`action${primary ? " action--primary" : ""}`}>
                       <NoiseBackground primary={primary} />{label}
@@ -92,6 +96,7 @@ export default async function CaseStudy({ params }: CasePageProps) {
             <figcaption>{project.caption}</figcaption>
           </figure>
           {project.kind === "clinic" && <ClinicDemo />}
+          {project.kind === "survey" && <SurveyDemo liveUrl={surveyLiveAppUrl} />}
           {project.videoUrl && (
             <section className="case-section">
               <h2>Zapier walkthrough video</h2>

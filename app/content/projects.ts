@@ -24,6 +24,8 @@ type Project = {
   booking: { title: string; description: string };
 };
 
+export const surveyLiveAppUrl = "https://thematic-analysis-awais.streamlit.app/";
+
 export const projects: Project[] = [
   {
     "slug": "survey-theme-analysis",
@@ -41,7 +43,7 @@ export const projects: Project[] = [
     "actions": [
       {
         "label": "Open Live App",
-        "href": "https://thematic-analysis-awais.streamlit.app/"
+        "href": surveyLiveAppUrl
       }
     ],
     "sections": [
