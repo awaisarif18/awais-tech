@@ -2,7 +2,8 @@ export const appointmentUrl = "https://calendar.app.google/joYU8cwjJnHLgXa66";
 
 export const sectionLinks = [
   { label: "Experience", href: "/#experience" },
-  { label: "Projects", href: "/#projects" },
+  { label: "Projects", href: "/projects" },
+  { label: "Services", href: "/#services" },
   { label: "FAQ", href: "/#faq" },
   { label: "Contact", href: "/#contact" },
 ];
@@ -17,7 +18,7 @@ export const socialLinks = [
 
 export const experience = [
   {
-    date: "January 2026",
+    date: "Jan 2026 to present",
     company: "CodeBricks Global",
     role: "AI/ML Engineer",
     contribution: "I turn consumer research methods into software analysts can run, including survey classification, validation, and statistical modelling.",

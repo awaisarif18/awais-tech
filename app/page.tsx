@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { ArrowDown } from "lucide-react";
+import Link from "next/link";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { CardContainer } from "./components/aceternity/3d-card";
 import { Cover } from "./components/aceternity/cover";
 import { Timeline } from "./components/aceternity/timeline";
@@ -8,11 +9,11 @@ import { ExperienceTimeline } from "./components/experience-timeline";
 import { FAQ } from "./components/faq";
 import { HeroPhoto } from "./components/hero-photo";
 import { JsonLd } from "./components/json-ld";
-import { ProjectCover, ProjectCoverLink } from "./components/project-cover";
+import { ProjectList } from "./components/project-list";
+import { ServicesList } from "./components/services-list";
 import { BookingLink, Footer } from "./components/site";
 import { FlippingStage } from "./components/text-motion";
 import { socialLinks } from "./content/profile";
-import { projects } from "./content/projects";
 import { homeDescription, homeImage, homeTitle, personId, role, services, siteName, siteUrl } from "./content/seo";
 
 export const metadata: Metadata = {
@@ -39,13 +40,14 @@ const homeSchema = {
       jobTitle: role,
       url: `${siteUrl}/`,
       image: `${siteUrl}/images/field-portrait.webp`,
+      address: { "@type": "PostalAddress", addressLocality: "Lahore", addressCountry: "PK" },
       description: homeDescription,
       sameAs: socialLinks.filter(({ href }) => href.startsWith("https://")).map(({ href }) => href),
     },
-    ...services.map(({ id, name, description }) => ({
+    ...services.map(({ id, name, description, link }) => ({
       "@type": "Service",
       "@id": `${siteUrl}/#${id}`,
-      url: `${siteUrl}/#${id}`,
+      url: `${siteUrl}${link?.href ?? `/#${id}`}`,
       name,
       description,
       provider: { "@id": personId },
@@ -67,7 +69,7 @@ export default function Home() {
           </div>
           <div className="hero-intro">
             <p className="hero-role">{role}</p>
-            <p className="hero-description">I build AI tools that review documents, answer questions from your knowledge base, and analyze open-ended feedback.</p>
+            <p className="hero-description">I work alongside your team to build the AI tools and automations it needs, and I test them on your real work before you rely on them.</p>
             <a className="hero-projects-link" href="#projects">
               View Projects <ArrowDown size={17} aria-hidden="true" />
             </a>
@@ -78,36 +80,13 @@ export default function Home() {
 
         <section className="section-shell work" id="projects" aria-labelledby="work-title">
           <h2 id="work-title" className="section-title">Selected Projects</h2>
-          {projects.map((project) => (
-            <article key={project.slug} className="spread">
-              <div className="spread-copy">
-                <h3>{project.title}</h3>
-                <div className="spread-notes">
-                  <p>{project.summary}</p>
-                  <p className="project-proof">{project.proof}</p>
-                  <p className="project-context">{project.context}</p>
-                </div>
-              </div>
-              <ProjectCoverLink
-                href={`/projects/${project.slug}`}
-                title={project.title}
-              >
-                <ProjectCover kind={project.kind} />
-              </ProjectCoverLink>
-            </article>
-          ))}
+          <ProjectList />
+          <Link className="service-link all-projects-link" href="/projects">All projects <ArrowRight size={16} aria-hidden="true" /></Link>
         </section>
 
         <section className="section-shell services" id="services" aria-labelledby="services-title">
-          <h2 id="services-title" className="section-title">AI Engineering Services</h2>
-          <div className="services-list">
-            {services.map(({ id, name, description }) => (
-              <div key={id} id={id}>
-                <h3>{name}</h3>
-                <p>{description}</p>
-              </div>
-            ))}
-          </div>
+          <h2 id="services-title" className="section-title">Services</h2>
+          <ServicesList anchors />
         </section>
 
         <section className="section-shell approach" aria-labelledby="approach-title">
@@ -115,6 +94,7 @@ export default function Home() {
             <h2 id="approach-title" className="section-title">How I Work</h2>
             <p>I work with the people who do the job today. They help me spot the exceptions and check the first version against their own work.</p>
             <p className="approach-bio">I studied computer science at COMSATS. Outside engineering, I take my camera into the mountains.</p>
+            <p className="approach-bio">I’m based in Lahore, Pakistan. I take on remote freelance projects and I’m open to full-time roles.</p>
             <CardContainer className="approach-photo">
               <Image
                 src="/images/field-portrait.webp"
@@ -138,7 +118,7 @@ export default function Home() {
             <li className="approach-step">
               <span className="timeline-marker" aria-hidden="true" />
               <h3><span className="visually-hidden">Prototype, Pilot, Release</span><FlippingStage /></h3>
-              <p>Build one useful part first. Test it on your examples before connecting it to the rest of the workflow.</p>
+              <p>Build one useful part and test it on your examples. Pilot it with the people who do the work, then release it into the full workflow.</p>
             </li>
           </Timeline>
         </section>

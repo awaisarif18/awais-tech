@@ -20,6 +20,7 @@ type Project = {
   status?: string;
   videoUrl?: string | null;
   actions: { label: string; href: string }[];
+  service?: { href: string; label: string };
   sections: { title: string; body: CaseParagraph[] }[];
   booking: { title: string; description: string };
 };
@@ -46,6 +47,7 @@ export const projects: Project[] = [
         "href": surveyLiveAppUrl
       }
     ],
+    "service": { href: "/survey-analysis", label: "Survey Analysis Service" },
     "sections": [
       {
         "title": "The problem",
@@ -128,6 +130,7 @@ export const projects: Project[] = [
     caption: "The calendar preview shows the 2:30 p.m. slot confirmed for the next available patient.",
     videoUrl: null,
     actions: [],
+    service: { href: "/zapier-automation", label: "Explore Zapier Use Cases" },
     sections: [
       {
         title: "The problem",
@@ -172,95 +175,121 @@ export const projects: Project[] = [
     },
   },
   {
-    "slug": "pakistan-north-travel-ai",
-    "kind": "travel",
-    "summary": "A chatbot that shows the guide pages behind its answers.",
-    "proof": "49 searchable passages",
-    "context": "Extracted from a 92-page travel guide",
-    "caption": "An example answer with its source pages from the travel guide.",
-    "title": "Pakistan North Travel AI",
-    "premise": "Ask about northern Pakistan and see the pages behind each answer.",
-    "search": {
-      "title": "RAG Chatbot with PDF Citations",
-      "description": "See how Pakistan North Travel AI answers questions from a 92-page travel guide and cites the PDF pages behind its answers. Try the live RAG chatbot."
+    slug: "pakistan-north-travel-ai",
+    kind: "travel",
+    summary: "A travel assistant that cites the guide page behind every claim.",
+    proof: "93.75% Hit@1 · 100% Hit@5",
+    context: "Held-out retrieval test · 92-page guide",
+    caption: "An example answer with its source pages from the travel guide.",
+    title: "Pakistan North Travel AI",
+    premise: "Ask about northern Pakistan, plan a trip, and see the guide page behind each answer.",
+    search: {
+      title: "RAG Chatbot with PDF Citations",
+      description: "A RAG chatbot that answers from a 92-page travel guide, cites the PDF page behind each claim, and adds live weather and routes. Try the live app.",
     },
-    "actions": [
-      {
-        "label": "Open Live App",
-        "href": "https://pakistan-north-travel-ai.streamlit.app/"
-      },
-      {
-        "label": "View GitHub Repository",
-        "href": "https://github.com/awaisarif18/pakistan-north-travel-buddy"
-      }
+    actions: [
+      { label: "Open Live App", href: "https://pakistan-north-travel-ai.streamlit.app/" },
+      { label: "View GitHub Repository", href: "https://github.com/awaisarif18/pakistan-north-travel-buddy" },
     ],
-    "sections": [
+    service: { href: "/rag-chatbots", label: "RAG Chatbot Development" },
+    sections: [
       {
-        "title": "The problem",
-        "body": [
-          {
-            "text": "The useful details in a travel guide are rarely all on one page. A question about a route can depend on transport, fuel, and terrain. Travellers also need a way to check where an answer came from, especially when they’re planning around a constraint."
-          }
-        ]
+        title: "The problem",
+        body: [
+          { text: "Travel information for northern Pakistan is spread across blogs, forums and tour operator pages, and much of it is out of date. Many places are reached by road only part of the way, then by jeep or on foot." },
+          { text: "A general chatbot answers confidently about fuel, seasons and routes it doesn’t know. In the mountains that matters. Babusar and Deosai close for months in winter, and a trek squeezed into too few days is unsafe. I wanted an assistant that says only what its source supports, shows that source, and says when the guide doesn’t cover something." },
+        ],
       },
       {
-        "title": "What I built",
-        "body": [
+        title: "What I built",
+        body: [
           {
-            "text": [
-              "I turned a 92-page guide into ",
-              { "strong": "49 searchable passages", "tone": "result" },
-              ", preserving page ranges and extracting fare tables alongside the text. The Streamlit app uses Gemini, LangChain, LangGraph, and a bundled Chroma index. It supports follow-up questions, shows the original passages, and offers a trip planner and beta destination comparisons."
-            ]
-          }
-        ]
+            text: [
+              "I split a 92-page guide into ",
+              { strong: "49 passages that keep their PDF page numbers", tone: "result" },
+              " and indexed them in Chroma. The Streamlit app answers questions, remembers the conversation, and builds day-by-day trip outlines. Each paragraph cites the guide page it came from.",
+            ],
+          },
+          { text: "Since v1.5 it also uses live data. Open-Meteo supplies weather, Geoapify supplies road routes and places along them, and answers can include a map of the place or route. Live facts reach the model as separate, labelled sources. The guide stays the authority on access, seasons and safety." },
+          { text: "In v1.6 I added field notes for 11 places the guide covers thinly, each checked against its sources, plus checked map points for 150 places. Answers and plans come from DeepSeek V4.1 Flash Fast, with Gemini as a fallback when DeepSeek is unreachable. Gemini Embedding 2 builds the index." },
+        ],
       },
       {
-        "title": "Why I built it this way",
-        "body": [
+        title: "Why I built it this way",
+        body: [
           {
-            "heading": "Compare retrieval methods before adding complexity.",
-            "text": [
-              "I evaluated dense similarity, BM25 keyword search, and hybrid retrieval. ",
-              { "strong": "Dense remained the default" },
-              " and retrieved complete evidence in the top five for ",
-              { "strong": "30 of 31 eligible held-out cases", "tone": "result" },
-              "."
-            ]
+            heading: "Let code attach the citations.",
+            text: [
+              "The model never writes a page number. It picks source IDs, Python checks them and attaches the real page range, and ",
+              { strong: "a paragraph with an invalid citation is dropped" },
+              " instead of repaired.",
+            ],
           },
           {
-            "heading": "Carry context forward and keep citations inspectable.",
-            "text": [
-              "LangGraph keeps recent turns in the session so a follow-up can refer to the last destination or preference. Source IDs resolve to ",
-              { "strong": "stored passages and page ranges users can open" },
-              "."
-            ]
+            heading: "Say “not in the guide”.",
+            text: [
+              "Early versions padded unsupported destinations with generic Pakistan facts. I rewrote the planner prompt and compared both versions live, reading every plan. Kathmandu went from a padded plan in 4 of 4 runs to ",
+              { strong: "“not supported” in 5 of 5", tone: "result" },
+              ". Treks keep their documented length, so Rakaposhi Base Camp is always two days up and one down.",
+            ],
           },
           {
-            "heading": "Keep recommendation searches bounded.",
-            "text": "The beta can make up to two targeted searches for a comparison. Its answers distinguish what the guide documents, what suitability the model infers, and what still needs checking."
-          }
-        ]
+            heading: "Treat live data as a source that can be wrong.",
+            text: "Reanalysis weather gave Hunza 115 mm of July rain, while station records show about 10 mm, so I removed rain totals. Geocoding “Haramosh” returned the 7,338 m summit and a −48 °C forecast. Weather now comes from the road head or the nearest town, never a summit.",
+          },
+          {
+            heading: "Mountain roads are not city roads.",
+            text: "The shortest Islamabad to Skardu route crosses Babusar and Deosai. From November to April the app takes the year-round Karakoram Highway and shows the pass as a seasonal option. Motorbike routes move off motorways onto the old roads beside them. For Fairy Meadows or Rush Lake, the route goes to the road head, then follows the mapped trail or draws an off-road leg that it never puts a time on.",
+          },
+          {
+            heading: "Compare retrieval methods before adding complexity.",
+            text: [
+              "I tested dense similarity, BM25 keyword search and hybrid retrieval. ",
+              { strong: "Dense stayed the default" },
+              ". I chose it on development data before the held-out run and tuned nothing afterwards.",
+            ],
+          },
+        ],
       },
       {
-        "title": "What I measured",
-        "body": [
+        title: "What I measured",
+        body: [
           {
-            "text": [
-              "On 32 answerable held-out questions, dense retrieval achieved ",
-              { "strong": "93.75% Hit@1 and 100% Hit@5", "tone": "result" },
-              ". Those figures measure whether the system found relevant evidence."
-            ]
+            text: [
+              "On 32 held-out questions, dense retrieval reached ",
+              { strong: "93.75% Hit@1 and 100% Hit@5", tone: "result" },
+              ". BM25 reached 87.5% Hit@1, and hybrid matched dense on both measures. Adding field notes in v1.6 left the guide rankings identical on all 75 evaluation questions.",
+            ],
           },
           {
-            "text": [
-              "In a separate development evaluation, ",
-              { "strong": "three of six recommendation cases fully passed", "tone": "result" },
-              ". One case cited useful pages but recommended a 3–4-hour walk to someone who asked for minimal walking. That result shows why I evaluate the recommendation itself as well as the citation. The app draws on the travel guide and provides no live road, weather, or booking data."
-            ]
-          }
-        ]
-      }
+            text: [
+              "At a 2,400-token output limit, 8 of 31 trip plans were cut off. After I raised it to 5,000, ",
+              { strong: "none of 24 were", tone: "result" },
+              ".",
+            ],
+          },
+          {
+            text: [
+              "Recommendations reached ",
+              { strong: "three of six full passes", tone: "result" },
+              ", so they ship as a beta. One case cited useful pages but suggested a 3–4-hour walk to someone who asked for minimal walking. That is why I test the recommendation itself, not only the citation.",
+            ],
+          },
+        ],
+      },
+      {
+        title: "Running it in public",
+        body: [
+          { text: "The demo runs on free tiers. Each visitor gets 3 questions and 1 trip plan per hour, and the app has its own limits on model calls and tokens. Geoapify use stops at 2,500 of the 3,000 free daily credits, and a plan costs about 8." },
+          { text: "Usage counters store no question or answer text. Between 18 October and early December 2026, visitors asked 91 questions and made 12 trip plans." },
+        ],
+      },
+      {
+        title: "Limits",
+        body: [
+          { text: "The guide can be out of date. Live routes are estimates without traffic or closures, and OpenStreetMap listings are unverified. The benchmarks are small, one guide and 25 to 75 questions, so they show how I test rather than general accuracy." },
+        ],
+      },
     ],
     "booking": {
       "title": "Have a knowledge base people struggle to search?",
@@ -277,11 +306,12 @@ export const projects: Project[] = [
     "title": "Overnight AI Build Lab",
     "premise": "I close my laptop. The build keeps running.",
     "search": {
-      "title": "Overnight AI Build Lab and Invoice Review",
+      "title": "Overnight AI Build Lab: Remote AI Coding Agents",
       "description": "An AI development workflow that runs on a remote VM with checkpoints. See how it produced a tool that compares invoices, purchase orders, and contracts."
     },
     "status": "Private build environment.",
     "actions": [],
+    "service": { href: "/ai-coding-agents", label: "AI Coding Agent Setup" },
     "sections": [
       {
         "title": "The problem",
@@ -360,7 +390,7 @@ export const projects: Project[] = [
     "premise": "Copy a trade across MetaTrader 5 accounts while respecting each account’s own risk settings.",
     "search": {
       "title": "TradeSync Pro MT5 Copy Trading System",
-      "description": "A MetaTrader 5 copy trading case study covering real-time signal delivery, position sizing for each account, and recovery after reconnecting."
+      "description": "A MetaTrader 5 copy trading case study: real-time signal delivery, position sizing for each account, and recovery after a reconnect. See how it works."
     },
     "status": "Live deployment planned.",
     "actions": [
@@ -369,6 +399,7 @@ export const projects: Project[] = [
         "href": "https://github.com/awaisarif18/TradeSync_Pro/"
       }
     ],
+    "service": { href: "/mt5-trade-copier", label: "Trade Copier Development" },
     "sections": [
       {
         "title": "The problem",

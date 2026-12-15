@@ -1,4 +1,4 @@
-import { CandlestickChart, Database, FileSpreadsheet, Mail, Zap } from "lucide-react";
+import { CandlestickChart, Database, FileSpreadsheet, Mail, Map as MapIcon, Zap } from "lucide-react";
 import Image from "next/image";
 import type { ProjectKind } from "../content/projects";
 import { FeatureBlockAnimatedCard } from "./aceternity/feature-block-animated-card";
@@ -26,12 +26,12 @@ const projectStacks = {
   travel: {
     tools: [
       ["Streamlit", "streamlit"],
-      ["LangChain", "langchain"],
-      ["Gemini", "googlegemini"],
       ["LangGraph", "langgraph"],
+      ["Gemini", "googlegemini"],
       ["Chroma", "database"],
+      ["OpenStreetMap", "map"],
     ],
-    skills: ["Conversational RAG", "Page-level citations", "Passage indexing", "Retrieval evaluation"],
+    skills: ["Conversational RAG", "Page-level citations", "Live data grounding", "Retrieval evaluation"],
   },
   build: {
     tools: [
@@ -75,6 +75,7 @@ function TechnologyIcon({ icon }: { icon: string }) {
   if (icon === "mail") return <Mail aria-hidden="true" />;
   if (icon === "database") return <Database aria-hidden="true" />;
   if (icon === "candlestick") return <CandlestickChart aria-hidden="true" />;
+  if (icon === "map") return <MapIcon aria-hidden="true" />;
 
   return <Image src={`/images/tech/${icon}.svg`} alt="" width={32} height={32} unoptimized />;
 }

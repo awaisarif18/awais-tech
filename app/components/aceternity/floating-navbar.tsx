@@ -1,24 +1,33 @@
 "use client";
 
 // Adapted from https://ui.aceternity.com/registry/floating-navbar.json.
-import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 type NavItem = { name: string; link: string; icon: ReactNode };
 
 export function FloatingNav({ home, navItems }: { home: ReactNode; navItems: NavItem[] }) {
-  const { scrollYProgress } = useScroll();
   const [visible, setVisible] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduced = useReducedMotion();
   const shown = visible || focused;
 
-  useMotionValueEvent(scrollYProgress, "change", (current) => {
-    const direction = current - (scrollYProgress.getPrevious() ?? current);
-    if (current < .05) setVisible(false);
-    else if (direction !== 0) setVisible(direction < 0);
-  });
+  // Hidden over the hero so it never covers the name; visible once the page is scrolled 5% down.
+  // Also checked on load and pageshow, because a restored scroll position can arrive without a scroll event.
+  useEffect(() => {
+    const update = () => {
+      const range = document.documentElement.scrollHeight - window.innerHeight;
+      setVisible(range > 0 && window.scrollY / range >= .05);
+    };
+    const timer = window.setTimeout(update);
+    const events = ["scroll", "resize", "load", "pageshow"] as const;
+    events.forEach((name) => window.addEventListener(name, update, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((name) => window.removeEventListener(name, update));
+    };
+  }, []);
 
   return (
     <motion.nav

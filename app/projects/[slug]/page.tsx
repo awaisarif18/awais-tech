@@ -10,6 +10,7 @@ import { LinkPreview } from "../../components/aceternity/link-preview";
 import { NoiseBackground } from "../../components/aceternity/noise-background";
 import { Terminal } from "../../components/aceternity/terminal";
 import { JsonLd } from "../../components/json-ld";
+import { MoreProjects } from "../../components/more-projects";
 import { covers, ProjectCover } from "../../components/project-cover";
 import { ProjectStack } from "../../components/project-stack";
 import { BookingLink, Footer } from "../../components/site";
@@ -62,21 +63,18 @@ export default async function CaseStudy({ params }: CasePageProps) {
       }} />
       <main className="case-shell" id="main">
         <div className="case-topbar">
-          <Link href="/#projects"><ArrowLeft size={17} aria-hidden="true" /> All Projects</Link>
+          <Link href="/projects"><ArrowLeft size={17} aria-hidden="true" /> All Projects</Link>
         </div>
         <CaseArrival>
           <header className="case-header">
             <h1>{project.title}</h1>
             <p>{project.premise}</p>
             {project.status && <p className="case-status">{project.status}</p>}
-            {project.kind === "clinic" && (
+            {(project.actions.length > 0 || project.service) && (
               <div className="case-actions">
-                <a href="#clinic-demo" className="action action--primary">Run the walkthrough</a>
-                <Link href="/zapier-automation" className="action">Explore Zapier use cases</Link>
-              </div>
-            )}
-            {project.actions.length > 0 && (
-              <div className="case-actions">
+                {project.kind === "clinic" && (
+                  <a href="#clinic-demo" className="action action--primary">Run the Walkthrough</a>
+                )}
                 {project.kind === "survey" && (
                   <a href="#survey-demo" className="action action--primary"><NoiseBackground primary />Try the Walkthrough</a>
                 )}
@@ -88,6 +86,7 @@ export default async function CaseStudy({ params }: CasePageProps) {
                     </LinkPreview>
                   );
                 })}
+                {project.service && <Link href={project.service.href} className="action">{project.service.label}</Link>}
               </div>
             )}
           </header>
@@ -120,6 +119,7 @@ export default async function CaseStudy({ params }: CasePageProps) {
               </div>
             </section>
           ))}
+          <MoreProjects slug={project.slug} />
           <section className="case-section case-discovery">
             <h2>{project.booking.title}</h2>
             <div className="case-prose">

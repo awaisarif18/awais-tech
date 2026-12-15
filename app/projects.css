@@ -119,6 +119,8 @@
 }
 
 .case-shell :is(h1, h2, h3) { font-family: var(--case-heading); font-weight: 600; }
+/* Spreads and cover art default to the homepage display font; inside case pages they use the case heading font. */
+.case-shell .spread .spread-copy :is(h2, h3), .case-shell .cover-statement { font-family: var(--case-heading); font-weight: 600; letter-spacing: -.01em; }
 .case-topbar { display: flex; justify-content: space-between; align-items: center; padding-block: 1.9rem 1.1rem; border-bottom: 1px solid var(--rule); }
 .case-topbar a { display: inline-flex; align-items: center; gap: .55rem; padding-block: .25rem; font-weight: 650; text-decoration: none; }
 .case-topbar a:hover { text-decoration: underline; }
@@ -127,6 +129,9 @@
 .case-header h1 { max-inline-size: 900px; font-size: clamp(2.45rem, 6.25vw, 4.65rem); line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
 .case-header > p { max-inline-size: 61ch; margin-block-start: 1.05rem; color: var(--case-text); font-size: clamp(1.125rem, 1.9vw, 1.5rem); line-height: 1.45; }
 .case-header .case-status { color: var(--teal); font-size: 1rem; font-weight: 650; }
+.case-header .article-meta { color: var(--muted); font-size: 1rem; }
+.case-header.not-found { padding-block: clamp(64px, 12vw, 160px); }
+.case-header.not-found > .case-status { margin-block: 0 .6rem; }
 .case-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block-start: 1.25rem; }
 .case-figure { margin-block-end: clamp(32px, 4vw, 58px); }
 .case-figure .cover-art--travel { min-block-size: clamp(260px, 34vw, 430px); }
@@ -146,6 +151,15 @@
 .case-emphasis { color: var(--paper); }
 .case-result { color: var(--teal); }
 .case-discovery h2 { color: var(--accent); }
+.proof-list { display: grid; gap: .7rem; padding-inline-start: 1.1rem; }
+.proof-list li { max-inline-size: 31.5em; }
+.more-projects-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.more-project { display: flex; flex-direction: column; gap: .45rem; padding: 1.1rem 1.2rem; border: 1px solid var(--rule); background: var(--panel); color: var(--case-text); text-decoration: none; }
+.more-project:is(:hover, :focus-visible) { border-color: var(--paper); }
+.more-project h3 { color: var(--paper); font-size: 1.35rem; line-height: 1.15; }
+.more-project p { line-height: 1.4; }
+.more-project-proof { color: var(--accent); font-size: .95rem; font-weight: 650; }
+.more-project-cta { display: inline-flex; align-items: center; gap: .35rem; margin-block-start: auto; padding-block-start: .4rem; color: var(--paper); font-weight: 650; }
 .case-shell.zapier-shell { width: min(100% - 2 * var(--gutter), 1360px); }
 .zapier-notes { color: var(--case-text); }
 .zapier-notes p + p { margin-block-start: .7rem; font-size: 1rem; }
@@ -163,5 +177,6 @@
 
 @media (max-width: 610px) {
   .case-section { grid-template-columns: 1fr; gap: .7rem; }
+  .more-projects-list { grid-template-columns: 1fr; }
   .case-actions .action { padding-inline: .78rem; }
 }

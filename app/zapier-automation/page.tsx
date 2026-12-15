@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { JsonLd } from "../components/json-ld";
 import { CoverArtwork } from "../components/project-cover";
 import { BookingLink, Footer } from "../components/site";
+import { personId, siteUrl } from "../content/seo";
 
 const title = "Zapier Automations for Small Businesses";
-const description = "See how Zapier can route leads, onboard clients, collect invoice approvals, and catch shipping delays.";
+const description = "Zapier automations for small businesses: route leads, onboard clients, approve invoices and catch late shipments. See examples or book a call.";
 
 export const metadata: Metadata = {
   title,
@@ -25,7 +27,7 @@ const useCases = [
       statement: "The right rep gets the lead.",
       result: "Follow up if there’s no reply.",
     },
-    flow: "A quote request creates or updates a contact in the CRM. Zapier assigns the request based on service or territory and alerts the owner. Before sending a follow-up, it checks whether the contact has already replied.",
+    flow: "A quote request creates or updates a contact in HubSpot. Zapier assigns the request based on service or territory and alerts the owner in Slack. Before sending a follow-up, it checks whether the contact has already replied.",
     measure: "Time to first response and leads that went unanswered.",
     source: {
       label: "Zapier Paths",
@@ -82,16 +84,30 @@ const useCases = [
   },
 ];
 
+const serviceSchema = {
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "@id": `${siteUrl}/zapier-automation#service`,
+  url: `${siteUrl}/zapier-automation`,
+  name: title,
+  description,
+  serviceType: "Workflow automation",
+  provider: { "@id": personId },
+};
+
 export default function ZapierAutomationPage() {
   return (
     <>
+      <JsonLd data={serviceSchema} />
       <main className="case-shell zapier-shell" id="main">
         <div className="case-topbar">
-          <Link href="/projects/clinic-waitlist-automation"><ArrowLeft size={17} aria-hidden="true" /> Clinic Waitlist Automation</Link>
+          <Link href="/"><ArrowLeft size={17} aria-hidden="true" /> Home</Link>
+          <Link href="/projects/clinic-waitlist-automation">Clinic waitlist case study <ArrowRight size={17} aria-hidden="true" /></Link>
         </div>
         <header className="case-header">
-          <h1>{title}</h1>
+          <h1>Zapier automations that handle the next step for you</h1>
           <p>Connect the apps you already use so the next step starts when a lead comes in, a contract gets signed, or an order falls behind.</p>
+          <p>These are example workflows. The <Link href="/projects/clinic-waitlist-automation">clinic waitlist case study</Link> shows one I built end to end, with an interactive demo.</p>
         </header>
         <div className="work">
           {useCases.map(({ title, artwork, flow, measure, source }) => (
