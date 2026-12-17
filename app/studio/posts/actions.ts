@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { siteUrl } from "../../content/seo";
 import { blogExtensions } from "../../lib/blog/extensions";
 import { pingIndexNow } from "../../lib/blog/indexnow";
-import { createPost, deletePost, PostError, publishPost, savePost, setStatus, type PostPatch } from "../../lib/blog/posts";
+import {
+  changeStatus, createPost, deletePost, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
+} from "../../lib/blog/posts";
 import { logAudit } from "../../lib/studio/audit";
 import { assertStudioUser, StudioAccessError } from "../../lib/studio/session";
 
@@ -43,6 +45,7 @@ function cleanPatch(raw: PostPatch): PostPatch {
     noindex: raw.noindex === true,
     coverMediaId: typeof raw.coverMediaId === "string" && raw.coverMediaId ? raw.coverMediaId : null,
     tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 8) : [],
+    bylineId: typeof raw.bylineId === "string" && raw.bylineId ? raw.bylineId : null,
   };
 }
 
@@ -83,12 +86,38 @@ export async function publishPostAction(id: string, version: number, publishAt: 
   });
 }
 
-export async function setStatusAction(id: string, version: number, status: "draft" | "review" | "archived") {
+const statusChanges: StatusChange[] = ["submit", "withdraw", "request_changes", "unpublish"];
+
+export async function changeStatusAction(id: string, version: number, change: StatusChange, note = "") {
   return run(async () => {
     const user = await assertStudioUser();
-    if (!["draft", "review", "archived"].includes(status)) throw new PostError("Unknown status.");
-    const result = setStatus(user, String(id), Number(version), status);
-    logAudit(user.id, `post.${status}`, String(id));
+    if (!statusChanges.includes(change)) throw new PostError("Unknown status change.");
+    const result = changeStatus(user, String(id), Number(version), change, String(note ?? ""));
+    logAudit(user.id, `post.${change}`, String(id));
+    return result;
+  });
+}
+
+export async function listRevisionsAction(id: string) {
+  return run(async () => {
+    const user = await assertStudioUser();
+    const revisions = listRevisions(user, String(id)).map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+    return { revisions };
+  });
+}
+
+export async function getRevisionAction(id: string, revisionId: string) {
+  return run(async () => {
+    const user = await assertStudioUser();
+    return { revision: JSON.parse(JSON.stringify(getRevision(user, String(id), String(revisionId)))) as ReturnType<typeof getRevision> };
+  });
+}
+
+export async function restoreRevisionAction(id: string, version: number, revisionId: string) {
+  return run(async () => {
+    const user = await assertStudioUser();
+    const result = restoreRevision(user, String(id), Number(version), String(revisionId));
+    logAudit(user.id, "post.restore", String(id), String(revisionId));
     return result;
   });
 }

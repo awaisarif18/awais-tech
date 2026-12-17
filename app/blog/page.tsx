@@ -9,6 +9,7 @@ import "./blog.css";
 import { Footer } from "../components/site";
 import { JsonLd } from "../components/json-ld";
 import { homeImage, personId, siteName, siteUrl } from "../content/seo";
+import { loadAuthors } from "../lib/blog/authors";
 import { listPublishedPosts, listTagsInUse } from "../lib/blog/posts";
 import { mediaUrl } from "../lib/studio/media";
 import { longDate } from "./post-article";
@@ -41,17 +42,19 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
   const tags = listTagsInUse();
   const activeTag = tags.find((item) => item.slug === tag);
   const posts = listPublishedPosts({ tag: activeTag?.slug });
+  const authors = loadAuthors();
 
   const entries = [
     ...posts.map((post) => ({
       href: `/blog/${post.slug}`,
       title: post.title,
       excerpt: post.excerpt || post.seoDescription,
+      author: authors.resolve(post.bylineId).name,
       date: post.publishedAt ?? post.updatedAt,
       minutes: Math.max(1, Math.round(post.contentText.split(/\s+/).filter(Boolean).length / 225)),
       cover: post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null,
     })),
-    ...(activeTag ? [] : staticArticles.map((article) => ({ href: article.slug, title: article.title, excerpt: article.excerpt, date: article.publishedAt, minutes: 6, cover: null }))),
+    ...(activeTag ? [] : staticArticles.map((article) => ({ href: article.slug, title: article.title, excerpt: article.excerpt, author: authors.owner.name, date: article.publishedAt, minutes: 6, cover: null }))),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
   const schema = {
@@ -91,7 +94,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
               <Link key={entry.href} href={entry.href} className={`blog-card${entry.cover ? "" : " blog-card--no-cover"}`}>
                 {entry.cover && <Image src={entry.cover.url} alt={entry.cover.alt} width={entry.cover.width} height={entry.cover.height} sizes="(max-width: 760px) 92vw, 330px" />}
                 <div>
-                  <p className="blog-meta"><time dateTime={entry.date.toISOString()}>{longDate.format(entry.date)}</time> · {entry.minutes} min read</p>
+                  <p className="blog-meta">{entry.author} · <time dateTime={entry.date.toISOString()}>{longDate.format(entry.date)}</time> · {entry.minutes} min read</p>
                   <h2>{entry.title}</h2>
                   {entry.excerpt && <p>{entry.excerpt}</p>}
                 </div>

@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { projects } from "../../../content/projects";
 import { services } from "../../../content/seo";
-import { getPostForEditor, listPublishedPosts, PostError } from "../../../lib/blog/posts";
+import { listBylineOptions } from "../../../lib/blog/authors";
+import { getPostForEditor, listPublishedPosts, listReviews, PostError } from "../../../lib/blog/posts";
 import { listMedia, mediaUrl } from "../../../lib/studio/media";
 import { can, requireStudioUser } from "../../../lib/studio/session";
 import { StudioShell } from "../../studio-shell";
@@ -56,10 +57,13 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           authorName: post.authorName ?? user.name,
           source: post.source,
           hasPending: post.hasPending,
+          bylineId: post.bylineId,
         }}
         canPublish={can.publish(user)}
         library={library}
         internalLinks={internalLinks}
+        bylines={listBylineOptions()}
+        reviews={listReviews(post.id).map((review) => ({ ...review, createdAt: review.createdAt.toISOString() }))}
       />
     </StudioShell>
   );

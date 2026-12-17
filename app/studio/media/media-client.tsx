@@ -53,7 +53,7 @@ export function MediaUploader() {
   );
 }
 
-export function MediaCard({ id, url, alt, width, height, bytes }: { id: string; url: string; alt: string; width: number; height: number; bytes: number }) {
+export function MediaCard({ id, url, alt, width, height, bytes, uploader }: { id: string; url: string; alt: string; width: number; height: number; bytes: number; uploader: string | null }) {
   const [altState, altAction, altPending] = useActionState<MediaActionState, FormData>(saveAlt, {});
   const [deleteState, deleteAction, deletePending] = useActionState<MediaActionState, FormData>(removeMedia, {});
   const message = deleteState.error ?? altState.error ?? altState.ok;
@@ -74,7 +74,7 @@ export function MediaCard({ id, url, alt, width, height, bytes }: { id: string; 
         </form>
         <form action={deleteAction} className="studio-toolbar-row" style={{ justifyContent: "space-between" }}>
           <input type="hidden" name="id" value={id} />
-          <small className="studio-hint">{width}×{height} · {Math.round(bytes / 1024)} KB</small>
+          <small className="studio-hint">{width}×{height} · {Math.round(bytes / 1024)} KB{uploader && ` · ${uploader}`}</small>
           <button className="studio-button studio-button--danger" disabled={deletePending}>Delete</button>
         </form>
         {message && <p className={`studio-alert ${deleteState.error || altState.error ? "studio-alert--error" : "studio-alert--ok"}`} role="status">{message}</p>}

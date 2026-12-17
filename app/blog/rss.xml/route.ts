@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { siteName, siteUrl } from "../../content/seo";
+import { loadAuthors } from "../../lib/blog/authors";
 import { listPublishedPosts } from "../../lib/blog/posts";
 
 const escape = (value: string) => value.replace(/[<>&'"]/g, (char) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[char]!);
@@ -7,6 +8,7 @@ const escape = (value: string) => value.replace(/[<>&'"]/g, (char) => ({ "<": "&
 export async function GET() {
   await connection();
   const posts = listPublishedPosts({ limit: 50 }).filter((post) => !post.noindex);
+  const authors = loadAuthors();
   const items = posts.map((post) => {
     const url = `${siteUrl}/blog/${post.slug}`;
     return `    <item>
@@ -15,7 +17,7 @@ export async function GET() {
       <guid isPermaLink="true">${url}</guid>
       <pubDate>${(post.publishedAt ?? post.updatedAt).toUTCString()}</pubDate>
       <description>${escape(post.excerpt || post.seoDescription)}</description>
-      <dc:creator>${escape(post.authorName ?? siteName)}</dc:creator>
+      <dc:creator>${escape(authors.resolve(post.bylineId).name)}</dc:creator>
     </item>`;
   });
 

@@ -1,9 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { JSONContent } from "@tiptap/core";
-import { and, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { getDb } from "../db";
-import { media, posts, postRevisions, postTags, redirects, tags, user, type PostStatus } from "../db/schema";
+import { authorProfiles, media, posts, postReviews, postRevisions, postTags, redirects, tags, user, type reviewActions } from "../db/schema";
 import { can, type StudioUser } from "../studio/session";
 import { analyseContent, emptyDoc, slugify } from "./content";
 import { blockingProblems, runSeoChecks, slugPattern } from "./seo";
@@ -43,6 +43,12 @@ function assertCanEdit(editor: StudioUser, post: PostRow) {
   if (can.editAnyPost(editor)) return;
   if (post.authorId !== editor.id) throw new PostError("You can only edit your own posts.", "forbidden");
   if (post.status === "published") throw new PostError("Published posts can only be changed by an editor.", "forbidden");
+  if (post.status === "review") throw new PostError("This post is waiting for review. Withdraw it to keep editing.", "forbidden");
+}
+
+/** Writers can't change anything while a post is in review or live. */
+export function isLockedFor(editor: StudioUser, post: Pick<PostRow, "status">) {
+  return !can.editAnyPost(editor) && (post.status === "review" || post.status === "published");
 }
 
 export function getPostForEditor(editor: StudioUser, id: string) {
@@ -101,6 +107,8 @@ export type PostPatch = {
   noindex: boolean;
   coverMediaId: string | null;
   tags: string[];
+  /** Whose name the public sees. Null means the site owner. Only editors can change it. */
+  bylineId?: string | null;
 };
 
 function setTags(postId: string, names: string[]) {
@@ -123,6 +131,9 @@ function validatePatch(current: PostRow, patch: PostPatch): CleanPatch {
   if (slug !== current.slug && uniqueSlug(slug, current.id) !== slug) throw new PostError("Another post already uses that URL.");
   if (patch.coverMediaId && !db.select({ id: media.id }).from(media).where(eq(media.id, patch.coverMediaId)).get()) {
     throw new PostError("The cover image no longer exists.");
+  }
+  if (patch.bylineId && !db.select({ id: authorProfiles.userId }).from(authorProfiles).where(eq(authorProfiles.userId, patch.bylineId)).get()) {
+    throw new PostError("The person in the byline no longer has an account.");
   }
   return {
     ...patch,
@@ -155,6 +166,8 @@ function applyPatch(current: PostRow, patch: CleanPatch, version: number) {
     canonicalUrl: patch.canonicalUrl,
     noindex: patch.noindex,
     coverMediaId: patch.coverMediaId,
+    // Pending edits saved before bylines existed don't carry one: keep the current byline.
+    bylineId: patch.bylineId === undefined ? current.bylineId : patch.bylineId,
     pendingJson: null,
     updatedAt: new Date(),
     version,
@@ -179,21 +192,135 @@ export function savePost(editor: StudioUser, id: string, baseVersion: number, pa
     const current = load(id);
     assertCanEdit(editor, current);
     if (current.version !== baseVersion) throw new PostError("Someone else saved this post. Reload to see their changes.", "conflict");
-    const clean = validatePatch(current, patch);
-    const version = current.version + 1;
-    if (current.status === "published") {
-      db.update(posts).set({ pendingJson: clean, version }).where(eq(posts.id, id)).run();
-      return { version, slug: clean.slug, pending: true };
-    }
-    applyPatch(current, clean, version);
-    return { version, slug: clean.slug, pending: false };
+    const result = writePatch(editor, current, patch);
+    checkpoint(id, editor.id);
+    return result;
   });
 }
 
-function snapshot(post: PostRow, editorId: string, note: string) {
+/** Stores a patch: on a live post it waits as a pending edit, otherwise it goes straight in. */
+function writePatch(editor: StudioUser, current: EditablePost, patch: PostPatch) {
+  const db = getDb();
+  const editorView = withPending(current);
+  // Only editors choose the byline. Everyone else keeps what's there.
+  const bylineId = can.publish(editor) ? patch.bylineId ?? null : editorView.bylineId;
+  const clean = validatePatch(current, { ...patch, bylineId });
+  const version = current.version + 1;
+  if (current.status === "published") {
+    db.update(posts).set({ pendingJson: clean, version }).where(eq(posts.id, current.id)).run();
+    return { version, slug: clean.slug, pending: true };
+  }
+  applyPatch(current, clean, version);
+  return { version, slug: clean.slug, pending: false };
+}
+
+/* History */
+
+export type RevisionData = CleanPatch;
+
+/** The post as the editor sees it, in the shape a restore needs. */
+function revisionData(post: EditablePost): RevisionData {
+  const view = withPending(post);
+  return {
+    title: view.title, slug: view.slug, excerpt: view.excerpt, contentJson: view.contentJson as JSONContent,
+    seoTitle: view.seoTitle, seoDescription: view.seoDescription, focusKeyword: view.focusKeyword, canonicalUrl: view.canonicalUrl,
+    noindex: view.noindex, coverMediaId: view.coverMediaId, tags: view.tags, bylineId: view.bylineId,
+  };
+}
+
+function snapshot(postId: string, editorId: string, note: string, kind: "milestone" | "checkpoint" = "milestone") {
+  const post = load(postId);
   getDb().insert(postRevisions).values({
-    id: randomUUID(), postId: post.id, version: post.version, title: post.title, contentJson: post.contentJson, editorId, note,
+    id: randomUUID(), postId, version: post.version, title: post.title, contentJson: post.contentJson, editorId, note, kind, data: revisionData(post),
   }).run();
+}
+
+const checkpointGap = 10 * 60 * 1000;
+const checkpointKeep = 50;
+const checkpointMaxAge = 30 * 24 * 60 * 60 * 1000;
+
+/** Autosave keeps a checkpoint every 10 minutes per post, and whenever a different person starts editing. */
+function checkpoint(postId: string, editorId: string) {
+  const db = getDb();
+  const last = db.select({ editorId: postRevisions.editorId, createdAt: postRevisions.createdAt }).from(postRevisions)
+    .where(eq(postRevisions.postId, postId)).orderBy(desc(postRevisions.createdAt)).limit(1).get();
+  if (last && last.editorId === editorId && Date.now() - last.createdAt.getTime() < checkpointGap) return;
+  snapshot(postId, editorId, "Autosave", "checkpoint");
+  const keep = db.select({ id: postRevisions.id }).from(postRevisions)
+    .where(and(eq(postRevisions.postId, postId), eq(postRevisions.kind, "checkpoint")))
+    .orderBy(desc(postRevisions.createdAt)).limit(checkpointKeep).all().map((row) => row.id);
+  db.delete(postRevisions).where(and(
+    eq(postRevisions.postId, postId),
+    eq(postRevisions.kind, "checkpoint"),
+    lt(postRevisions.createdAt, new Date(Date.now() - checkpointMaxAge)),
+    notInArray(postRevisions.id, keep),
+  )).run();
+}
+
+export function listRevisions(editor: StudioUser, postId: string) {
+  getPostForEditor(editor, postId);
+  return getDb()
+    .select({ id: postRevisions.id, createdAt: postRevisions.createdAt, note: postRevisions.note, kind: postRevisions.kind, editorName: user.name })
+    .from(postRevisions)
+    .leftJoin(user, eq(postRevisions.editorId, user.id))
+    .where(eq(postRevisions.postId, postId))
+    .orderBy(desc(postRevisions.createdAt))
+    .limit(200)
+    .all();
+}
+
+export function getRevision(editor: StudioUser, postId: string, revisionId: string): RevisionData {
+  const current = getPostForEditor(editor, postId);
+  const row = getDb().select().from(postRevisions).where(and(eq(postRevisions.id, revisionId), eq(postRevisions.postId, postId))).get();
+  if (!row) throw new PostError("That version no longer exists.", "not-found");
+  // Revisions saved before phase 2 only kept the title and body.
+  return (row.data as RevisionData | null) ?? { ...revisionData(current), title: row.title, contentJson: row.contentJson as JSONContent };
+}
+
+/** Loads an old version as a new save. Later history stays. On a live post it becomes a pending edit. */
+export function restoreRevision(editor: StudioUser, postId: string, baseVersion: number, revisionId: string) {
+  const db = getDb();
+  return db.transaction(() => {
+    const data = getRevision(editor, postId, revisionId);
+    const current = load(postId);
+    assertCanEdit(editor, current);
+    if (current.version !== baseVersion) throw new PostError("Save your latest changes first.", "conflict");
+    // If another post took the old URL since, keep the current one.
+    const slug = uniqueSlug(data.slug, postId) === data.slug ? data.slug : current.slug;
+    const coverMediaId = data.coverMediaId && db.select({ id: media.id }).from(media).where(eq(media.id, data.coverMediaId)).get() ? data.coverMediaId : null;
+    const result = writePatch(editor, current, { ...data, slug, coverMediaId });
+    snapshot(postId, editor.id, "Restored an earlier version");
+    return result;
+  });
+}
+
+/* Review */
+
+type ReviewAction = (typeof reviewActions)[number];
+
+function addReview(postId: string, userId: string, action: ReviewAction, note = "") {
+  getDb().insert(postReviews).values({ id: randomUUID(), postId, userId, action, note: note.trim().slice(0, 1000) }).run();
+}
+
+export function listReviews(postId: string) {
+  return getDb()
+    .select({ id: postReviews.id, action: postReviews.action, note: postReviews.note, createdAt: postReviews.createdAt, userName: user.name })
+    .from(postReviews)
+    .leftJoin(user, eq(postReviews.userId, user.id))
+    .where(eq(postReviews.postId, postId))
+    .orderBy(asc(postReviews.createdAt))
+    .all();
+}
+
+export function countInReview() {
+  return getDb().select({ n: count() }).from(posts).where(eq(posts.status, "review")).get()?.n ?? 0;
+}
+
+function assertPublishable(post: EditablePost) {
+  const view = withPending(post);
+  const coverAlt = view.coverMediaId ? getDb().select({ alt: media.alt }).from(media).where(eq(media.id, view.coverMediaId)).get()?.alt ?? "" : "";
+  const problems = blockingProblems(runSeoChecks({ ...view, coverAlt, contentJson: view.contentJson as JSONContent }));
+  return problems.map((problem) => problem.label);
 }
 
 export function publishPost(editor: StudioUser, id: string, baseVersion: number, publishAt: Date | null) {
@@ -203,32 +330,54 @@ export function publishPost(editor: StudioUser, id: string, baseVersion: number,
     const current = load(id);
     if (current.version !== baseVersion) throw new PostError("Save your latest changes first.", "conflict");
     const post = withPending(current);
-    const coverAlt = post.coverMediaId ? db.select({ alt: media.alt }).from(media).where(eq(media.id, post.coverMediaId)).get()?.alt ?? "" : "";
-    const problems = blockingProblems(runSeoChecks({ ...post, coverAlt, contentJson: post.contentJson as JSONContent }));
-    if (problems.length) throw new PostError(`Fix these before publishing: ${problems.map((problem) => problem.label).join("; ")}.`);
+    const problems = assertPublishable(current);
+    if (problems.length) throw new PostError(`Fix these before publishing: ${problems.join("; ")}.`);
     const version = current.version + 1;
     if (post.hasPending) applyPatch(current, current.pendingJson as CleanPatch, version);
     const publishedAt = publishAt ?? (current.status === "published" && current.publishedAt ? current.publishedAt : new Date());
     db.update(posts).set({ status: "published", publishedAt, version, updatedAt: new Date() }).where(eq(posts.id, id)).run();
-    snapshot(load(id), editor.id, publishedAt > new Date() ? "Scheduled" : "Published");
+    const wasLive = current.status === "published";
+    snapshot(id, editor.id, publishedAt > new Date() ? "Scheduled" : wasLive ? "Updated live post" : "Published");
+    if (!wasLive) addReview(id, editor.id, "published");
     return { version, slug: post.slug, publishedAt };
   });
 }
 
-export function setStatus(editor: StudioUser, id: string, baseVersion: number, status: Exclude<PostStatus, "published">) {
-  const post = load(id);
-  if (post.version !== baseVersion) throw new PostError("Save your latest changes first.", "conflict");
-  if (status === "review") assertCanEdit(editor, post);
-  else if (!can.publish(editor) && !(post.authorId === editor.id && post.status !== "published")) {
-    throw new PostError("Only editors and admins can change this post’s status.", "forbidden");
-  }
-  const version = post.version + 1;
+export type StatusChange = "submit" | "withdraw" | "request_changes" | "unpublish";
+
+/**
+ * Moves a post through review. Writers submit and withdraw their own posts.
+ * Editors request changes (with a note) and unpublish.
+ */
+export function changeStatus(editor: StudioUser, id: string, baseVersion: number, change: StatusChange, note = "") {
   const db = getDb();
-  db.transaction(() => {
+  return db.transaction(() => {
+    const post = load(id);
+    if (post.version !== baseVersion) throw new PostError("Save your latest changes first.", "conflict");
+    const own = post.authorId === editor.id;
+    const editorRole = can.publish(editor);
+    const rules: Record<StatusChange, { from: PostRow["status"][]; allowed: boolean; to: "draft" | "review"; review?: ReviewAction; label: string }> = {
+      submit: { from: ["draft", "archived"], allowed: own || editorRole, to: "review", review: "submitted", label: "Submitted for review" },
+      withdraw: { from: ["review"], allowed: own || editorRole, to: "draft", review: "withdrawn", label: "Withdrawn from review" },
+      request_changes: { from: ["review"], allowed: editorRole, to: "draft", review: "changes_requested", label: "Changes requested" },
+      unpublish: { from: ["published"], allowed: editorRole, to: "draft", label: "Unpublished" },
+    };
+    const rule = rules[change];
+    if (!rule) throw new PostError("Unknown status change.");
+    if (!rule.allowed) throw new PostError("You can’t change this post’s status.", "forbidden");
+    if (!rule.from.includes(post.status)) throw new PostError("The post’s status changed. Reload the page.", "conflict");
+    if (change === "request_changes" && !note.trim()) throw new PostError("Write a note saying what needs to change.");
+    if (change === "submit") {
+      const problems = assertPublishable(post);
+      if (problems.length) throw new PostError(`Fix these before submitting: ${problems.join("; ")}.`);
+    }
+    const version = post.version + 1;
     if (post.pendingJson) applyPatch(post, post.pendingJson as CleanPatch, version);
-    db.update(posts).set({ status, version, updatedAt: new Date() }).where(eq(posts.id, id)).run();
+    db.update(posts).set({ status: rule.to, version, updatedAt: new Date() }).where(eq(posts.id, id)).run();
+    if (rule.review) addReview(id, editor.id, rule.review, note);
+    snapshot(id, editor.id, rule.label);
+    return { version, status: rule.to };
   });
-  return { version };
 }
 
 export function deletePost(editor: StudioUser, id: string) {
@@ -242,21 +391,25 @@ export function deletePost(editor: StudioUser, id: string) {
 
 /* Public queries: only published posts whose time has come. */
 
+function bylineFilter(byline: { userId: string | null; isOwner: boolean }) {
+  if (!byline.userId) return isNull(posts.bylineId);
+  return byline.isOwner ? or(isNull(posts.bylineId), eq(posts.bylineId, byline.userId)) : eq(posts.bylineId, byline.userId);
+}
+
 const isLive = () => and(eq(posts.status, "published"), lte(posts.publishedAt, new Date()));
 
-export type PublicPost = PostRow & { authorName: string | null; tags: { slug: string; name: string }[]; cover: typeof media.$inferSelect | null };
+export type PublicPost = PostRow & { tags: { slug: string; name: string }[]; cover: typeof media.$inferSelect | null };
 
 export function getPublishedPost(slug: string): PublicPost | null {
   const row = getDb()
-    .select({ post: posts, authorName: user.name, cover: media })
+    .select({ post: posts, cover: media })
     .from(posts)
-    .leftJoin(user, eq(posts.authorId, user.id))
     .leftJoin(media, eq(posts.coverMediaId, media.id))
     .where(and(eq(posts.slug, slug), isLive()))
     .get();
   if (!row) return null;
   const postTagRows = getDb().select({ slug: tags.slug, name: tags.name }).from(postTags).innerJoin(tags, eq(postTags.tagId, tags.id)).where(eq(postTags.postId, row.post.id)).all();
-  return { ...row.post, authorName: row.authorName, cover: row.cover, tags: postTagRows };
+  return { ...row.post, cover: row.cover, tags: postTagRows };
 }
 
 export function findRedirect(slug: string) {
@@ -269,7 +422,8 @@ export function findRedirect(slug: string) {
   return row?.slug ?? null;
 }
 
-export function listPublishedPosts(options: { tag?: string; limit?: number } = {}) {
+/** Posts credited to a person. Posts with no byline belong to the owner. */
+export function listPublishedPosts(options: { tag?: string; limit?: number; byline?: { userId: string | null; isOwner: boolean } } = {}) {
   const db = getDb();
   let ids: string[] | null = null;
   if (options.tag) {
@@ -280,12 +434,15 @@ export function listPublishedPosts(options: { tag?: string; limit?: number } = {
     .select({
       id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription,
       publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, contentText: posts.contentText, noindex: posts.noindex,
-      authorName: user.name, cover: media,
+      bylineId: posts.bylineId, cover: media,
     })
     .from(posts)
-    .leftJoin(user, eq(posts.authorId, user.id))
     .leftJoin(media, eq(posts.coverMediaId, media.id))
-    .where(ids ? and(isLive(), inArray(posts.id, ids)) : isLive())
+    .where(and(
+      isLive(),
+      ids ? inArray(posts.id, ids) : undefined,
+      options.byline ? bylineFilter(options.byline) : undefined,
+    ))
     .orderBy(desc(posts.publishedAt))
     .limit(options.limit ?? 200)
     .all();

@@ -22,6 +22,18 @@ The blog keeps its SQLite database and uploaded images in `/var/lib/awais-tech/`
 
 To create the first studio admin, read the token with `sudo grep STUDIO_SETUP_TOKEN /etc/awais-tech/blog.env` and open `https://awaisarif.tech/studio/setup`. The page only works while no account exists.
 
+## Studio accounts
+
+There's no public sign-up. Admins invite people from **Team** in the studio, which shows a one-time link (valid 7 days) to send them. The same page makes password reset links (valid 24 hours), resets 2FA, suspends accounts and shows the activity log. Every account must turn on 2FA.
+
+If you lose access yourself (phone and backup codes gone, or password forgotten), install `awais-tech-studio-recover` to `/usr/local/sbin/` (root, mode 0755) and run it over SSH:
+
+```bash
+ssh -t oracle-devbox "sudo /usr/local/sbin/awais-tech-studio-recover --email you@example.com --reset-2fa --reset-link"
+```
+
+`--reset-2fa` turns 2FA off and signs the account out everywhere. `--reset-link` prints a password reset link that works once for an hour. Both are written to the activity log.
+
 ## Blog backups
 
 `awais-tech-backup.timer` runs `awais-tech-backup` every night at 02:30 UTC. It snapshots the database as `awais-web`, checks the snapshot's integrity, and uploads it gzipped to the `awais-tech-backups` bucket in Oracle Object Storage (Dubai). It keeps 14 daily and about 8 weekly copies, and copies new images to `media/` without ever deleting from the backup.

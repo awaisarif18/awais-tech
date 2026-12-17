@@ -2,7 +2,6 @@ import type { JSONContent } from "@tiptap/core";
 import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { siteName } from "../content/seo";
 import { analyseContent } from "../lib/blog/content";
 import { PostBody } from "../lib/blog/render";
 import { BookingLink, Footer } from "../components/site";
@@ -11,12 +10,36 @@ export type ArticleData = {
   title: string;
   excerpt: string;
   contentJson: JSONContent;
-  authorName: string | null;
+  author: ArticleAuthor;
   publishedAt: Date | null;
   updatedAt: Date;
   cover: { url: string; alt: string; width: number; height: number } | null;
   tags: { slug: string; name: string }[];
 };
+
+export type ArticleAuthor = {
+  name: string;
+  href: string;
+  jobTitle: string;
+  bio: string;
+  avatar: { url: string; width: number; height: number } | null;
+};
+
+export function AuthorBox({ author }: { author: ArticleAuthor }) {
+  return (
+    <aside className="author-box" aria-label="About the author">
+      {author.avatar ? (
+        <Image src={author.avatar.url} alt="" width={author.avatar.width} height={author.avatar.height} sizes="72px" />
+      ) : <span className="author-initial" aria-hidden="true">{author.name.slice(0, 1)}</span>}
+      <div>
+        <p className="author-label">Written by</p>
+        <p className="author-name"><Link href={author.href}>{author.name}</Link></p>
+        {author.jobTitle && <p className="author-role">{author.jobTitle}</p>}
+        {author.bio && <p className="author-bio">{author.bio}</p>}
+      </div>
+    </aside>
+  );
+}
 
 export const longDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" });
 
@@ -37,7 +60,7 @@ export function PostArticle({ post }: { post: ArticleData }) {
             <h1>{post.title || "Untitled post"}</h1>
             {post.excerpt && <p>{post.excerpt}</p>}
             <p className="article-meta">
-              By {post.authorName ?? siteName} · <time dateTime={published.toISOString()}>{longDate.format(published)}</time>
+              By <Link href={post.author.href}>{post.author.name}</Link> · <time dateTime={published.toISOString()}>{longDate.format(published)}</time>
               {updatedLater && <> · Updated <time dateTime={post.updatedAt.toISOString()}>{longDate.format(post.updatedAt)}</time></>}
               {" "}· {stats.readingMinutes} min read
             </p>
@@ -63,6 +86,7 @@ export function PostArticle({ post }: { post: ArticleData }) {
             ) : <div />}
             <div className="post-body">
               <PostBody doc={post.contentJson} />
+              <AuthorBox author={post.author} />
             </div>
           </div>
         </article>

@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 import { projects } from "./content/projects";
 import { services, siteUrl } from "./content/seo";
+import { authorPath, loadAuthors } from "./lib/blog/authors";
 import { listPublishedPosts } from "./lib/blog/posts";
 
 /** When the hand-written pages last changed. Update it when you edit them. */
@@ -21,5 +22,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...services.flatMap(({ link }) => (link && !link.href.startsWith("/projects/") ? [page(link.href)] : [])),
     ...projects.map(({ slug }) => page(`/projects/${slug}`)),
     ...posts.map((post) => page(`/blog/${post.slug}`, post.updatedAt)),
+    ...authorPages(posts),
   ];
+}
+
+/** Author pages for everyone credited on an indexable post, dated by their newest post. */
+function authorPages(posts: { bylineId: string | null; updatedAt: Date }[]) {
+  const authors = loadAuthors();
+  const latest = new Map<string, Date>();
+  for (const post of posts) {
+    const path = authorPath(authors.resolve(post.bylineId));
+    const current = latest.get(path);
+    if (!current || post.updatedAt > current) latest.set(path, post.updatedAt);
+  }
+  return [...latest].map(([path, lastModified]) => ({ url: `${siteUrl}${path}`, lastModified }));
 }

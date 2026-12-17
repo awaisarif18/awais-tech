@@ -5,6 +5,7 @@ import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../../../../blog/blog.css";
 import { PostArticle } from "../../../../blog/post-article";
+import { articleAuthor, loadAuthors } from "../../../../lib/blog/authors";
 import { getPostForEditor, PostError } from "../../../../lib/blog/posts";
 import { getMedia, mediaUrl } from "../../../../lib/studio/media";
 import { requireStudioUser } from "../../../../lib/studio/session";
@@ -31,7 +32,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
           title: post.title,
           excerpt: post.excerpt,
           contentJson: post.contentJson as JSONContent,
-          authorName: post.authorName,
+          author: articleAuthor(loadAuthors().resolve(post.bylineId)),
           publishedAt: post.publishedAt,
           updatedAt: post.updatedAt,
           cover: cover ? { url: mediaUrl(cover), alt: cover.alt, width: cover.width, height: cover.height } : null,

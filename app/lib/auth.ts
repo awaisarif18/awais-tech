@@ -7,6 +7,7 @@ import { createAccessControl } from "better-auth/plugins/access";
 import { adminAc, defaultStatements } from "better-auth/plugins/admin/access";
 import { getDb } from "./db";
 import * as schema from "./db/schema";
+import { logAudit } from "./studio/audit";
 
 const ac = createAccessControl(defaultStatements);
 const accessRoles = {
@@ -47,6 +48,14 @@ function createAuth() {
     },
     advanced: {
       useSecureCookies: production,
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          // Sign-ins show on the Team and Activity pages.
+          after: async (session) => logAudit(session.userId, "auth.sign-in", "", session.ipAddress ?? ""),
+        },
+      },
     },
     plugins: [
       admin({

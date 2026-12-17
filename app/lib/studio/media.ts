@@ -5,7 +5,7 @@ import path from "node:path";
 import { desc, eq, like } from "drizzle-orm";
 import sharp from "sharp";
 import { dataPaths, getDb } from "../db";
-import { media, posts } from "../db/schema";
+import { media, posts, user } from "../db/schema";
 
 sharp.concurrency(1);
 
@@ -41,6 +41,12 @@ export async function saveUpload(input: Buffer, alt: string, userId: string): Pr
 
 export function listMedia(limit = 200) {
   return getDb().select().from(media).orderBy(desc(media.createdAt)).limit(limit).all();
+}
+
+/** The media page also shows who uploaded each image. */
+export function listMediaWithUploader(limit = 200) {
+  return getDb().select({ item: media, uploader: user.name }).from(media).leftJoin(user, eq(media.uploadedBy, user.id))
+    .orderBy(desc(media.createdAt)).limit(limit).all();
 }
 
 export function getMedia(id: string) {

@@ -15,6 +15,13 @@
       "when": 1797507712122,
       "tag": "0001_pending_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797518167831,
+      "tag": "0002_team",
+      "breakpoints": true
     }
   ]
 }

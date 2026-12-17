@@ -25,6 +25,7 @@
     "@tiptap/static-renderer": "^3.35.2",
     "better-auth": "^1.7.30",
     "better-sqlite3": "^13.2.0",
+    "diff": "^9.0.0",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.73.0",
     "motion": "^14.14.0",

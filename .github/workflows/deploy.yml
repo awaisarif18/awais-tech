@@ -32,7 +32,10 @@ jobs:
         run: |
           set -euo pipefail
           stage=.next/standalone
-          cp -R public "$stage/public"
+          # The standalone build already has a partial public/ folder: copy into it, not inside it.
+          mkdir -p "$stage/public"
+          cp -R public/. "$stage/public/"
+          test -f "$stage/public/images/awais-logo.png"
           cp -R .next/static "$stage/.next/static"
           rm -rf "$stage/drizzle" && cp -R drizzle "$stage/drizzle"
           test -f "$stage/node_modules/better-sqlite3/prebuilds/linux-arm64.node"
@@ -49,10 +52,14 @@ jobs:
             curl -fsS -o /dev/null "http://127.0.0.1:3210/projects/$path"
           done
           curl -fsS -o /dev/null -H 'Accept: image/webp' 'http://127.0.0.1:3210/_next/image?url=%2Fimages%2Fdeparture-horizon-mobile.webp&w=640&q=75'
-          for path in robots.txt sitemap.xml llms.txt blog blog/rss.xml studio/login; do
+          for path in robots.txt sitemap.xml llms.txt blog blog/rss.xml studio/login images/awais-logo.png images/tech/python.svg; do
             curl -fsS -o /dev/null "http://127.0.0.1:3210/$path"
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio)" = 307
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/team)" = 307
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/invite/not-a-real-token-000000000000000000)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/reset/not-a-real-token-000000000000000000)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/blog/authors/nobody-here)" = 404
           test -f "$data/blog.db"
           test "$(curl -fsS http://127.0.0.1:3210/release.txt)" = "$GITHUB_SHA"
           tar -C "$stage" --exclude='./.next/cache' -czf portfolio-arm64.tar.gz .
@@ -127,7 +134,7 @@ jobs:
                 curl -fsS --max-time 10 -o /dev/null "https://awaisarif.tech/projects/$path"
               done
               curl -fsS --max-time 10 -o /dev/null -H 'Accept: image/webp' 'https://awaisarif.tech/_next/image?url=%2Fimages%2Fdeparture-horizon-mobile.webp&w=640&q=75'
-              for path in robots.txt sitemap.xml llms.txt blog blog/rss.xml studio/login; do
+              for path in robots.txt sitemap.xml llms.txt blog blog/rss.xml studio/login images/awais-logo.png; do
                 curl -fsS --max-time 10 -o /dev/null "https://awaisarif.tech/$path"
               done
               printf 'Verified commit `%s` at https://awaisarif.tech\n' "$live" >> "$GITHUB_STEP_SUMMARY"

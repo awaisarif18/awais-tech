@@ -9,8 +9,9 @@ import { runSeoChecks } from "../../../lib/blog/seo";
 import { LocalTime } from "../../local-time";
 import { uploadImage } from "../../media/media-client";
 import { setMediaAlt } from "../../media/actions";
-import { deletePostAction, publishPostAction, savePostAction, setStatusAction } from "../actions";
+import { changeStatusAction, deletePostAction, publishPostAction, restoreRevisionAction, savePostAction } from "../actions";
 import { editorExtensions } from "./editor-extensions";
+import { HistoryPanel } from "./history-panel";
 import { internalLinksListId } from "./node-views";
 import { SeoPanel } from "./seo-panel";
 import { Toolbar } from "./toolbar";
@@ -26,6 +27,7 @@ export type EditorFields = {
   noindex: boolean;
   coverMediaId: string | null;
   tags: string;
+  bylineId: string | null;
 };
 
 type Initial = Omit<EditorFields, "tags"> & {
@@ -40,6 +42,16 @@ type Initial = Omit<EditorFields, "tags"> & {
   hasPending: boolean;
 };
 
+type Review = { id: string; action: "submitted" | "withdrawn" | "changes_requested" | "published"; note: string; createdAt: string; userName: string | null };
+type Change = "submit" | "withdraw" | "request_changes" | "unpublish";
+
+const reviewLabels: Record<Review["action"], string> = {
+  submitted: "Submitted for review",
+  withdrawn: "Withdrawn",
+  changes_requested: "Changes requested",
+  published: "Published",
+};
+
 type LibraryItem = { id: string; url: string; alt: string; width: number; height: number };
 type SaveState = "saved" | "dirty" | "saving" | "error";
 
@@ -51,11 +63,13 @@ const toLocalInput = (iso: string | null) => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks }: {
+export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks, bylines, reviews: initialReviews }: {
   initial: Initial;
   canPublish: boolean;
   library: LibraryItem[];
   internalLinks: { href: string; label: string }[];
+  bylines: { id: string; name: string; isOwner: boolean }[];
+  reviews: Review[];
 }) {
   const [fields, setFields] = useState<EditorFields>({ ...initial, tags: initial.tags.join(", ") });
   const [doc, setDoc] = useState<JSONContent>(initial.contentJson);
@@ -64,7 +78,9 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   const [library, setLibrary] = useState(initialLibrary);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [tab, setTab] = useState<"post" | "seo">("post");
+  const [tab, setTab] = useState<"post" | "seo" | "history">("post");
+  const [reviews, setReviews] = useState(initialReviews);
+  const [note, setNote] = useState("");
   const [schedule, setSchedule] = useState(toLocalInput(initial.publishedAt && new Date(initial.publishedAt) > new Date() ? initial.publishedAt : null));
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(initial.hasPending);
@@ -114,16 +130,19 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     return ok;
   }, [initial.id]);
 
+  // Writers can't change a post while it waits for review or is live.
+  const locked = !canPublish && (status === "review" || status === "published");
+
   // Autosave a moment after typing stops.
   useEffect(() => {
-    if (snapshot({ fields, doc }) === savedSnapshot.current) return;
+    if (locked || snapshot({ fields, doc }) === savedSnapshot.current) return;
     setSaveState("dirty");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void save(), 1500);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [fields, doc, save]);
+  }, [fields, doc, save, locked]);
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -132,7 +151,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     const shortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        void save();
+        if (!locked) void save();
       }
     };
     window.addEventListener("beforeunload", warn);
@@ -141,7 +160,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
       window.removeEventListener("beforeunload", warn);
       window.removeEventListener("keydown", shortcut);
     };
-  }, [saveState, save]);
+  }, [saveState, save, locked]);
 
   const insertFiles = useCallback(async (editor: Editor, files: File[], position?: number) => {
     const images = files.filter((file) => file.type.startsWith("image/"));
@@ -191,6 +210,9 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     // Lets local browser tests drive the editor. Never shipped to production.
     if (process.env.NODE_ENV === "development") (window as unknown as { __studioEditor?: Editor | null }).__studioEditor = editor;
   }, [editor]);
+  useEffect(() => {
+    editor?.setEditable(!locked);
+  }, [editor, locked]);
 
   const set = useCallback((patch: Partial<EditorFields>) => {
     setFields((current) => {
@@ -231,16 +253,42 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     });
   }
 
-  async function changeStatus(next: "draft" | "review" | "archived") {
+  async function changeStatus(change: Change) {
+    if (change === "request_changes" && !note.trim()) return setMessage({ kind: "error", text: "Write a note saying what needs to change." });
     await withSaved(async () => {
-      const result = await setStatusAction(initial.id, version.current, next);
+      const result = await changeStatusAction(initial.id, version.current, change, note);
       if (!result.ok) return setMessage({ kind: "error", text: result.error });
       version.current = result.version;
       setPending(false);
-      setStatus(next);
-      setMessage({ kind: "ok", text: next === "review" ? "Sent for review." : next === "draft" ? "Moved back to draft. It’s no longer on the blog." : "Archived." });
+      setStatus(result.status);
+      if (change !== "unpublish") {
+        const action = ({ submit: "submitted", withdraw: "withdrawn", request_changes: "changes_requested" } as const)[change];
+        setReviews((current) => [...current, { id: crypto.randomUUID(), action, note: note.trim(), createdAt: new Date().toISOString(), userName: "You" }]);
+      }
+      setNote("");
+      setMessage({
+        kind: "ok",
+        text: {
+          submit: "Sent for review. An editor will publish it or send it back with notes.",
+          withdraw: "Withdrawn from review. You can edit it again.",
+          request_changes: "Sent back to the writer with your note.",
+          unpublish: "Moved back to draft. It’s no longer on the blog.",
+        }[change],
+      });
     });
   }
+
+  async function restore(revisionId: string) {
+    const ok = saveState === "saved" ? true : await save();
+    if (!ok) return "Save your current changes first.";
+    const result = await restoreRevisionAction(initial.id, version.current, revisionId);
+    if (!result.ok) return result.error;
+    window.location.reload();
+    return null;
+  }
+
+  const bylineName = (id: string | null | undefined) => bylines.find((person) => (id ? person.id === id : person.isOwner))?.name ?? "Site owner";
+  const lastReview = reviews.at(-1);
 
   async function remove() {
     if (!window.confirm("Delete this post permanently? This can’t be undone.")) return;
@@ -276,6 +324,17 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           <Link href={`/studio/posts/${initial.id}/preview`} target="_blank" className="studio-button" onClick={() => void save()}>Preview</Link>
         </div>
         {message && <p className={`studio-alert studio-alert--${message.kind}`} role="status">{message.text}</p>}
+        {locked && (
+          <p className="studio-alert ed-banner">
+            {status === "review" ? "This post is waiting for review, so it’s read-only. Withdraw it from review to keep editing." : "This post is live. Ask an editor if it needs changes."}
+          </p>
+        )}
+        {!canPublish && status === "draft" && lastReview?.action === "changes_requested" && (
+          <div className="studio-alert ed-banner">
+            <strong>Changes requested by {lastReview.userName ?? "an editor"}</strong>
+            <p style={{ whiteSpace: "pre-wrap" }}>{lastReview.note}</p>
+          </div>
+        )}
         <textarea
           className="ed-title"
           rows={1}
@@ -283,9 +342,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           maxLength={200}
           placeholder="Post title"
           aria-label="Post title"
+          readOnly={locked}
           onChange={(event) => set({ title: event.target.value.replace(/\n/g, " ") })}
         />
-        {editor && <Toolbar editor={editor} onPickImage={() => fileInput.current?.click()} />}
+        {editor && !locked && <Toolbar editor={editor} onPickImage={() => fileInput.current?.click()} />}
         <EditorContent editor={editor} />
       </div>
 
@@ -295,10 +355,21 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           <button type="button" role="tab" aria-selected={tab === "seo"} onClick={() => setTab("seo")}>
             SEO {blocking.length > 0 && <span className="studio-badge studio-badge--review">{blocking.length}</span>}
           </button>
+          <button type="button" role="tab" aria-selected={tab === "history"} onClick={() => setTab("history")}>History</button>
         </div>
 
-        {tab === "seo" ? (
-          <SeoPanel fields={fields} set={set} checks={checks} stats={stats} />
+        {tab === "history" ? (
+          <HistoryPanel
+            postId={initial.id}
+            current={{ ...fields, tags: fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean), contentJson: doc }}
+            bylineName={bylineName}
+            canRestore={!locked}
+            onRestore={restore}
+          />
+        ) : tab === "seo" ? (
+          <fieldset disabled={locked} className="ed-fieldset">
+            <SeoPanel fields={fields} set={set} checks={checks} stats={stats} />
+          </fieldset>
         ) : (
           <div className="ed-panel">
             <section className="ed-publish">
@@ -308,7 +379,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
                 {scheduled && publishedAt && <span className="studio-hint">for <LocalTime iso={publishedAt} /></span>}
               </p>
               {live && pending && <p className="studio-alert studio-alert--ok" style={{ color: "var(--studio-warn)", borderColor: "#5a4a22", background: "#211d13" }}>You have changes that aren’t live yet. Click “Update live post” to publish them.</p>}
-              <p className="studio-hint">By {initial.authorName}{initial.source !== "manual" && ` · created by ${initial.source}`}</p>
+              <p className="studio-hint">Written by {initial.authorName}{initial.source !== "manual" && ` · created by ${initial.source}`}</p>
 
               {canPublish ? (
                 <>
@@ -321,16 +392,56 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
                     <input type="datetime-local" value={schedule} onChange={(event) => setSchedule(event.target.value)} />
                   </label>
                   <button type="button" className="studio-button" disabled={busy || !schedule || blocking.length > 0} onClick={() => void publish(schedule)}>Schedule</button>
-                  {status === "published" && <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("draft")}>Unpublish</button>}
-                  {status === "review" && <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("draft")}>Send back to draft</button>}
+                  {status === "published" && <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("unpublish")}>Unpublish</button>}
+                  {status === "review" && (
+                    <div className="ed-review-box">
+                      <label className="studio-field">
+                        <span>Note to the writer</span>
+                        <textarea rows={3} value={note} maxLength={1000} placeholder="What needs to change before this can go live?" onChange={(event) => setNote(event.target.value)} />
+                      </label>
+                      <button type="button" className="studio-button" disabled={busy || !note.trim()} onClick={() => void changeStatus("request_changes")}>Request changes</button>
+                    </div>
+                  )}
                 </>
-              ) : status === "draft" ? (
-                <button type="button" className="studio-button studio-button--primary" disabled={busy} onClick={() => void changeStatus("review")}>Submit for review</button>
+              ) : status === "draft" || status === "archived" ? (
+                <div className="ed-review-box">
+                  <label className="studio-field">
+                    <span>Note to the editor (optional)</span>
+                    <textarea rows={2} value={note} maxLength={1000} placeholder="Anything they should know?" onChange={(event) => setNote(event.target.value)} />
+                  </label>
+                  <button type="button" className="studio-button studio-button--primary" disabled={busy || blocking.length > 0} onClick={() => void changeStatus("submit")}>Submit for review</button>
+                  {blocking.length > 0 && <small className="studio-hint">Fix {blocking.length} SEO {blocking.length === 1 ? "problem" : "problems"} first (see the SEO tab).</small>}
+                </div>
               ) : status === "review" ? (
-                <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("draft")}>Withdraw from review</button>
+                <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("withdraw")}>Withdraw from review</button>
               ) : null}
               {live && <a className="studio-button studio-button--ghost" href={`/blog/${fields.slug}`} target="_blank" rel="noreferrer">View live post ↗</a>}
+              {reviews.length > 0 && (
+                <details className="ed-timeline" open={status === "review" || lastReview?.action === "changes_requested"}>
+                  <summary>Review history ({reviews.length})</summary>
+                  <ol>
+                    {reviews.map((review) => (
+                      <li key={review.id}>
+                        <strong>{reviewLabels[review.action]}</strong> · {review.userName ?? "Removed account"} · <LocalTime iso={review.createdAt} />
+                        {review.note && <p>{review.note}</p>}
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
             </section>
+
+            <fieldset disabled={locked} className="ed-fieldset">
+            {canPublish && (
+              <label className="studio-field">
+                <span>Byline</span>
+                <select value={fields.bylineId ?? ""} onChange={(event) => set({ bylineId: event.target.value || null })}>
+                  {bylines.map((person) => <option key={person.id} value={person.isOwner ? "" : person.id}>{person.name}{person.isOwner ? " (site owner)" : ""}</option>)}
+                  {!bylines.some((person) => person.isOwner) && <option value="">Site owner</option>}
+                </select>
+                <small>The name readers see. Defaults to you; the writer stays recorded in the studio.</small>
+              </label>
+            )}
 
             <label className="studio-field">
               <span>URL</span>
@@ -383,9 +494,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
               </details>
             </div>
 
-            {(status !== "published" || canPublish) && status !== "published" && (
+            {status !== "published" && (
               <button type="button" className="studio-button studio-button--danger" onClick={() => void remove()}>Delete post</button>
             )}
+            </fieldset>
           </div>
         )}
       </aside>

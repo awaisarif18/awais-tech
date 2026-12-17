@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Studio account recovery over SSH, for when nobody can sign in to reset you from the Team page.
+# Usage: sudo awais-tech-studio-recover --email you@example.com [--reset-2fa] [--reset-link]
+set -euo pipefail
+
+db=/var/lib/awais-tech/blog.db
+site=https://awaisarif.tech
+email="" reset_2fa=0 reset_link=0
+
+while (( $# )); do
+  case "$1" in
+    --email) email="${2:-}"; shift 2 ;;
+    --reset-2fa) reset_2fa=1; shift ;;
+    --reset-link) reset_link=1; shift ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+
+if [[ $EUID -ne 0 ]]; then echo "Run with sudo." >&2; exit 1; fi
+if [[ ! "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]]; then
+  echo "Usage: sudo $0 --email you@example.com [--reset-2fa] [--reset-link]" >&2
+  exit 2
+fi
+if (( ! reset_2fa && ! reset_link )); then echo "Choose --reset-2fa, --reset-link or both." >&2; exit 2; fi
+
+# Run as the service user so the database and its WAL files keep the right owner.
+sql() { runuser -u awais-web -- sqlite3 -bail -cmd ".timeout 5000" "$db" "$1"; }
+
+email=${email,,}
+user_id=$(sql "SELECT id FROM user WHERE lower(email) = '$email';")
+if [[ -z "$user_id" ]]; then echo "No studio account uses $email." >&2; exit 1; fi
+now=$(( $(date +%s) * 1000 ))
+
+if (( reset_2fa )); then
+  sql "BEGIN;
+    DELETE FROM two_factor WHERE user_id = '$user_id';
+    UPDATE user SET two_factor_enabled = 0 WHERE id = '$user_id';
+    DELETE FROM session WHERE user_id = '$user_id';
+    INSERT INTO audit_log (created_at, user_id, action, target, detail) VALUES ($now, '$user_id', 'recover.2fa-reset', '$email', 'ssh');
+  COMMIT;"
+  echo "2FA is off for $email and every session is signed out. Set it up again after signing in."
+fi
+
+if (( reset_link )); then
+  token=$(openssl rand 32 | base64 | tr '+/' '-_' | tr -d '=\n')
+  hash=$(printf '%s' "$token" | sha256sum | cut -d' ' -f1)
+  id=$(cat /proc/sys/kernel/random/uuid)
+  expires=$(( now + 60 * 60 * 1000 ))
+  sql "BEGIN;
+    UPDATE invites SET revoked_at = $now WHERE kind = 'reset' AND email = '$email' AND used_at IS NULL AND revoked_at IS NULL;
+    INSERT INTO invites (id, token_hash, kind, email, name, role, user_id, created_by, expires_at, created_at)
+      SELECT '$id', '$hash', 'reset', email, name, coalesce(role, 'writer'), id, NULL, $expires, $now FROM user WHERE id = '$user_id';
+    INSERT INTO audit_log (created_at, user_id, action, target, detail) VALUES ($now, '$user_id', 'recover.reset-link', '$email', 'ssh');
+  COMMIT;"
+  echo "Password reset link (works once, for 1 hour):"
+  echo "$site/studio/reset/$token"
+fi

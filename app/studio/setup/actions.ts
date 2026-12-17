@@ -3,6 +3,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { getAuth } from "../../lib/auth";
+import { createProfile } from "../../lib/blog/authors";
 import { logAudit } from "../../lib/studio/audit";
 
 export type SetupState = { error?: string };
@@ -35,6 +36,7 @@ export async function createFirstAdmin(_state: SetupState, form: FormData): Prom
     accountId: user.id,
     password: await ctx.password.hash(password),
   });
+  createProfile(user.id, name, true);
   logAudit(user.id, "setup.first-admin", user.id);
   redirect("/studio/login?setup=done");
 }

@@ -21,7 +21,11 @@ export function LoginForm() {
       password: String(form.get("password")),
     });
     setBusy(false);
-    if (error) return setError(error.status === 429 ? "Too many attempts. Wait a minute and try again." : "Email or password is incorrect.");
+    if (error) {
+      if (error.status === 429) return setError("Too many attempts. Wait a minute and try again.");
+      if (error.code === "BANNED_USER") return setError("This account is suspended. Ask the studio admin to restore it.");
+      return setError("Email or password is incorrect.");
+    }
     if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) return setStep("code");
     router.replace("/studio");
     router.refresh();

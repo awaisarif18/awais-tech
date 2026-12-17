@@ -26,9 +26,9 @@ export const getStudioUser = cache(async (): Promise<StudioUser | null> => {
   return { id, name, email, role: toRole(role), twoFactorEnabled: Boolean(twoFactorEnabled) };
 });
 
-/** Admins and editors must turn on 2FA before they can use the studio. */
+/** Everyone must turn on 2FA before they can use the studio. */
 export function needsTwoFactor(user: StudioUser) {
-  return user.role !== "writer" && !user.twoFactorEnabled;
+  return !user.twoFactorEnabled;
 }
 
 /** For pages: sends anyone without a valid session to the login page. */

@@ -7,7 +7,8 @@ import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../blog.css";
 import { JsonLd } from "../../components/json-ld";
-import { personId, role, siteName, siteUrl } from "../../content/seo";
+import { personId, siteName, siteUrl } from "../../content/seo";
+import { articleAuthor, authorSchema, loadAuthors } from "../../lib/blog/authors";
 import { findRedirect, getPublishedPost } from "../../lib/blog/posts";
 import { mediaUrl } from "../../lib/studio/media";
 import { PostArticle } from "../post-article";
@@ -16,7 +17,8 @@ type Props = { params: Promise<{ slug: string }> };
 
 const loadPost = cache(async (slug: string) => {
   await connection();
-  return getPublishedPost(slug);
+  const post = getPublishedPost(slug);
+  return post ? { ...post, author: loadAuthors().resolve(post.bylineId) } : null;
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -36,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: post.canonicalUrl || path, types: { "application/rss+xml": "/blog/rss.xml" } },
     robots: post.noindex ? { index: false, follow: true } : undefined,
-    authors: [{ name: post.authorName ?? siteName }],
+    authors: [{ name: post.author.name, url: `${siteUrl}/blog/authors/${post.author.slug}` }],
     openGraph: {
       type: "article",
       title,
@@ -45,7 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName,
       publishedTime: post.publishedAt?.toISOString(),
       modifiedTime: post.updatedAt.toISOString(),
-      authors: [post.authorName ?? siteName],
+      authors: [post.author.name],
       tags: post.tags.map((tag) => tag.name),
       images: [image],
     },
@@ -64,7 +66,6 @@ export default async function BlogPostPage({ params }: Props) {
 
   const url = `${siteUrl}/blog/${post.slug}`;
   const image = post.cover ? `${siteUrl}${mediaUrl(post.cover)}` : `${siteUrl}/og/blog/${post.slug}`;
-  const authorIsOwner = !post.authorName || post.authorName === siteName || post.authorName.includes("Awais Arif");
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
@@ -80,9 +81,7 @@ export default async function BlogPostPage({ params }: Props) {
         dateModified: post.updatedAt.toISOString(),
         keywords: post.tags.map((tag) => tag.name).join(", ") || undefined,
         wordCount: post.contentText.split(/\s+/).filter(Boolean).length,
-        author: authorIsOwner
-          ? { "@type": "Person", "@id": personId, name: siteName, jobTitle: role, url: `${siteUrl}/` }
-          : { "@type": "Person", name: post.authorName },
+        author: authorSchema(post.author),
         publisher: { "@type": "Person", "@id": personId, name: siteName },
       },
       {
@@ -103,6 +102,7 @@ export default async function BlogPostPage({ params }: Props) {
         post={{
           ...post,
           contentJson: post.contentJson as JSONContent,
+          author: articleAuthor(post.author),
           cover: post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null,
         }}
       />

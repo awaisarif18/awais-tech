@@ -36,6 +36,8 @@ export const posts = sqliteTable("posts", {
   noindex: integer("noindex", { mode: "boolean" }).notNull().default(false),
   coverMediaId: text("cover_media_id").references(() => media.id, { onDelete: "set null" }),
   authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+  /** Whose name the public sees. Null means the site owner. */
+  bylineId: text("byline_id").references(() => user.id, { onDelete: "set null" }),
   publishedAt: integer("published_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(now),
@@ -56,8 +58,53 @@ export const postRevisions = sqliteTable("post_revisions", {
   contentJson: text("content_json", { mode: "json" }).notNull(),
   editorId: text("editor_id").references(() => user.id, { onDelete: "set null" }),
   note: text("note").notNull().default(""),
+  /** The whole post at this point (fields, tags, body). Older rows only have title and body. */
+  data: text("data", { mode: "json" }),
+  /** Milestones are kept forever. Checkpoints from autosave are pruned after 30 days. */
+  kind: text("kind", { enum: ["milestone", "checkpoint"] }).notNull().default("milestone"),
   createdAt: createdAt(),
 }, (table) => [index("post_revisions_post_idx").on(table.postId, table.version)]);
+
+export const reviewActions = ["submitted", "withdrawn", "changes_requested", "published"] as const;
+
+export const postReviews = sqliteTable("post_reviews", {
+  id: text("id").primaryKey(),
+  postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  action: text("action", { enum: reviewActions }).notNull(),
+  note: text("note").notNull().default(""),
+  createdAt: createdAt(),
+}, (table) => [index("post_reviews_post_idx").on(table.postId, table.createdAt)]);
+
+/** One-time links: invites create an account, resets set a new password. Only a hash of the token is stored. */
+export const invites = sqliteTable("invites", {
+  id: text("id").primaryKey(),
+  tokenHash: text("token_hash").notNull().unique(),
+  kind: text("kind", { enum: ["invite", "reset"] }).notNull(),
+  email: text("email").notNull(),
+  name: text("name").notNull().default(""),
+  role: text("role").notNull().default("writer"),
+  userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  usedAt: integer("used_at", { mode: "timestamp_ms" }),
+  revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
+  createdAt: createdAt(),
+});
+
+export type AuthorLinks = { website?: string; linkedin?: string; x?: string; github?: string };
+
+export const authorProfiles = sqliteTable("author_profiles", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  slug: text("slug").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  jobTitle: text("job_title").notNull().default(""),
+  bio: text("bio").notNull().default(""),
+  avatarMediaId: text("avatar_media_id").references(() => media.id, { onDelete: "set null" }),
+  links: text("links", { mode: "json" }).$type<AuthorLinks>().notNull().default({}),
+  isOwner: integer("is_owner", { mode: "boolean" }).notNull().default(false),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(now),
+});
 
 export const tags = sqliteTable("tags", {
   id: text("id").primaryKey(),

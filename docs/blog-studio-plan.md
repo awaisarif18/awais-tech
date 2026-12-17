@@ -180,6 +180,8 @@ Nothing on the VM changes until you approve phase 1, and I'll show each command 
 **Done when:** you can log in with 2FA at `awaisarif.tech/studio`, write a post with images and a YouTube video, see the SEO checks pass, publish it, and find it on `/blog`, in the sitemap and in RSS with correct schema. A backup of it must also exist in Object Storage.
 
 ### Phase 2: team
+
+The detailed plan is in [blog-phase-2-plan.md](blog-phase-2-plan.md).
 - Invite links (admin creates the user and copies a one-time link), plus editor and writer roles with permissions enforced server-side.
 - A review flow: writers submit, editors and admins publish. The posts list shows what's waiting.
 - Version history with compare and restore.
