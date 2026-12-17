@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Nightly backup of the blog database and uploaded images to Oracle Object Storage.
+set -euo pipefail
+umask 077
+
+data=/var/lib/awais-tech
+remote="ocibackup:${BACKUP_BUCKET:?}"
+stamp=$(date -u +%Y-%m-%dT%H%M%SZ)
+work=$(mktemp -d /var/tmp/awais-tech-backup.XXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+chown awais-web:awais-web "$work"
+
+# Snapshot and check as the data owner, so SQLite never leaves root-owned files behind.
+runuser -u awais-web -- sqlite3 "$data/blog.db" ".backup '$work/blog.db'"
+check=$(runuser -u awais-web -- sqlite3 "$work/blog.db" "PRAGMA integrity_check;")
+[[ $check == ok ]] || { echo "Snapshot failed its integrity check: $check" >&2; exit 1; }
+gzip -9 "$work/blog.db"
+
+rclone copyto "$work/blog.db.gz" "$remote/db/daily/blog-$stamp.db.gz"
+if [[ $(date -u +%u) == 7 ]]; then
+  rclone copyto "$work/blog.db.gz" "$remote/db/weekly/blog-$stamp.db.gz"
+fi
+
+# Uploaded images never change, so copy only adds new files and never deletes any.
+if [[ -d $data/media ]]; then
+  rclone copy "$data/media" "$remote/media" --immutable
+fi
+
+# Keep 14 daily and about 8 weekly database snapshots.
+rclone delete "$remote/db/daily" --min-age 15d
+rclone delete "$remote/db/weekly" --min-age 57d
+echo "Backed up blog-$stamp.db.gz"

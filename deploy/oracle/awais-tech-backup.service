@@ -1,0 +1,19 @@
+[Unit]
+Description=Back up the blog database and images to Oracle Object Storage
+Wants=network-online.target
+After=network-online.target
+ConditionPathExists=/var/lib/awais-tech/blog.db
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/awais-tech/backup-target.env
+EnvironmentFile=/etc/awais-tech/backup.env
+ExecStart=/usr/local/sbin/awais-tech-backup
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+# SQLite readers of a WAL database write to its -shm file.
+ReadWritePaths=/var/lib/awais-tech /var/tmp

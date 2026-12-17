@@ -21,3 +21,14 @@ The GitHub Actions secret `PORTFOLIO_RELEASE_SIGNING_KEY` holds the private key,
 The blog keeps its SQLite database and uploaded images in `/var/lib/awais-tech/`, outside the release folders, so deploys never touch them. `awais-tech-blog.conf` is installed as the drop-in `/etc/systemd/system/awais-tech.service.d/blog.conf`. It creates that folder and loads `/etc/awais-tech/blog.env` (root-owned, group `awais-web`, mode 0640), which holds `BETTER_AUTH_SECRET`, `STUDIO_SETUP_TOKEN` and `INDEXNOW_KEY`. Database migrations in `drizzle/` run when the app first opens the database.
 
 To create the first studio admin, read the token with `sudo grep STUDIO_SETUP_TOKEN /etc/awais-tech/blog.env` and open `https://awaisarif.tech/studio/setup`. The page only works while no account exists.
+
+## Blog backups
+
+`awais-tech-backup.timer` runs `awais-tech-backup` every night at 02:30 UTC. It snapshots the database as `awais-web`, checks the snapshot's integrity, and uploads it gzipped to the `awais-tech-backups` bucket in Oracle Object Storage (Dubai). It keeps 14 daily and about 8 weekly copies, and copies new images to `media/` without ever deleting from the backup.
+
+- Connection settings: `/etc/awais-tech/backup-target.env` (not secret).
+- Keys: `/etc/awais-tech/backup.env`, root only. To replace them, run `ssh -t oracle-devbox "sudo /usr/local/sbin/awais-tech-backup-credentials"`.
+- Prove a backup restores: `sudo /usr/local/sbin/awais-tech-restore-check`. It downloads the newest snapshot into a temporary folder and reports its contents.
+- Run a backup now: `sudo systemctl start awais-tech-backup.service`, then `journalctl -u awais-tech-backup.service -n 20`.
+
+To restore for real, stop `awais-tech.service`, put the downloaded `blog.db` in `/var/lib/awais-tech/` owned by `awais-web`, delete any `blog.db-wal` and `blog.db-shm` there, copy `media/` back with `rclone copy`, and start the service.

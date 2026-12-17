@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Downloads the newest database backup, opens it and reports what it contains.
+# Proves the backups can be restored. Touches nothing in /var/lib/awais-tech.
+set -euo pipefail
+umask 077
+set -a
+. /etc/awais-tech/backup-target.env
+. /etc/awais-tech/backup.env
+set +a
+remote="ocibackup:$BACKUP_BUCKET"
+latest=$(rclone lsf "$remote/db/daily" | sort | tail -n 1)
+[[ -n $latest ]] || { echo "No backups found." >&2; exit 1; }
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+rclone copyto "$remote/db/daily/$latest" "$work/blog.db.gz"
+gunzip "$work/blog.db.gz"
+echo "Restored $latest"
+echo "Integrity: $(sqlite3 "$work/blog.db" 'PRAGMA integrity_check;')"
+sqlite3 "$work/blog.db" "SELECT 'Posts: ' || count(*) FROM posts; SELECT 'Users: ' || count(*) FROM user; SELECT 'Images: ' || count(*) FROM media;"
+echo "Images in the bucket: $(rclone lsf "$remote/media" --recursive --files-only 2>/dev/null | wc -l)"
