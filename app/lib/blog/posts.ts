@@ -70,7 +70,7 @@ export function listStudioPosts(editor: StudioUser) {
   return (can.editAnyPost(editor) ? query : query.where(eq(posts.authorId, editor.id))).all();
 }
 
-function uniqueSlug(base: string, exceptId?: string) {
+export function uniqueSlug(base: string, exceptId?: string) {
   const db = getDb();
   const taken = (slug: string) =>
     Boolean(db.select({ id: posts.id }).from(posts).where(exceptId ? and(eq(posts.slug, slug), ne(posts.id, exceptId)) : eq(posts.slug, slug)).get()) ||

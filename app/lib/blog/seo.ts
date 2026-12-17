@@ -66,7 +66,10 @@ export function runSeoChecks(input: SeoInput, stats: ContentStats = analyseConte
     add("canonical", "Canonical URL is a valid https address", valid ? "pass" : "fail", true);
   }
 
-  const missingAlt = stats.images.filter((image) => !image.alt).length;
+  const missingFiles = stats.images.filter((image) => !image.src).length;
+  if (missingFiles) add("missing-images", `${missingFiles} image${missingFiles > 1 ? "s" : ""} still missing`, "fail", true, "Replace each “Missing image” box from the media library, or remove it.");
+
+  const missingAlt = stats.images.filter((image) => image.src && !image.alt).length;
   add("alt", missingAlt ? `${missingAlt} image${missingAlt > 1 ? "s" : ""} missing alt text` : "Every image has alt text", missingAlt ? "fail" : "pass", true);
 
   const brokenCtas = stats.ctas.filter((cta) => !cta.label.trim() || !cta.href.trim()).length;

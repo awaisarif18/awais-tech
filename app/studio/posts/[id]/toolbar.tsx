@@ -3,7 +3,7 @@
 import { isValidYoutubeUrl } from "@tiptap/extension-youtube";
 import { useEditorState, type Editor } from "@tiptap/react";
 import {
-  Bold, Code, Columns3, Heading2, Heading3, Heading4, ImagePlus, Italic, Link2, List, ListOrdered, Megaphone, MessageCircleQuestion,
+  Bold, ClipboardPaste, Code, Columns3, Heading2, Heading3, Heading4, ImagePlus, Italic, Link2, List, ListOrdered, Megaphone, MessageCircleQuestion,
   Minus, Pilcrow, Quote, Redo2, Rows3, SquareCode, Strikethrough, Table, Trash2, Underline, Undo2, CirclePlay,
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
@@ -20,7 +20,7 @@ function ToolButton({ label, active, disabled, onClick, children }: { label: str
   );
 }
 
-export function Toolbar({ editor, onPickImage }: { editor: Editor; onPickImage: () => void }) {
+export function Toolbar({ editor, onPickImage, onPasteMarkdown }: { editor: Editor; onPickImage: () => void; onPasteMarkdown: () => void }) {
   const [bar, setBar] = useState<Bar>(null);
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
@@ -104,6 +104,7 @@ export function Toolbar({ editor, onPickImage }: { editor: Editor; onPickImage: 
           <span className="ed-tool-text">Button</span>
         </ToolButton>
         <ToolButton label="FAQ" onClick={() => chain().insertContent({ type: "faq", attrs: { items: [{ question: "", answer: "" }] } }).run()}><MessageCircleQuestion size={17} /></ToolButton>
+        <ToolButton label="Paste Markdown" onClick={onPasteMarkdown}><ClipboardPaste size={17} /></ToolButton>
       </div>
       {state.table && (
         <div className="ed-tool-group">

@@ -351,3 +351,20 @@
   .ml-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ml-details { inset-block-start: 0; }
 }
+
+/* Markdown import */
+.import-dialog { inline-size: min(560px, 100vw - 2rem); padding: 0; border: 1px solid var(--studio-line); border-radius: 14px; background: var(--studio-panel); color: var(--paper); }
+.import-dialog::backdrop { background: #000b; }
+.import-form { display: grid; gap: 1rem; padding: 1.25rem; }
+.studio .import-form h2 { font: 650 1.2rem / 1.2 var(--body); }
+.import-form code { padding: 0.05rem 0.3rem; border-radius: 4px; background: #0b1117; font-size: 0.85em; }
+.import-choices { display: grid; gap: 0.4rem; margin: 0; padding: 0.75rem; border: 1px solid var(--studio-line); border-radius: 8px; }
+.import-choices legend { padding-inline: 0.3rem; font-size: 0.875rem; font-weight: 600; }
+.import-choices label { display: flex; gap: 0.5rem; align-items: center; font-family: ui-monospace, monospace; font-size: 0.85rem; overflow-wrap: anywhere; }
+.import-report { display: grid; gap: 0.35rem; border: 1px solid #2f5a50; background: #11231f; color: var(--paper); }
+.import-report ul { margin: 0; padding-inline-start: 1.1rem; color: var(--muted); font-size: 0.85rem; }
+.import-report-head { display: flex; justify-content: space-between; gap: 0.75rem; align-items: start; }
+.import-report-head button { border: 0; background: none; color: var(--muted); cursor: pointer; }
+.ed-missing { display: grid; gap: 0.5rem; justify-items: start; padding: 1rem; border: 2px dashed #6b3a35; border-radius: 8px; background: #2a1614; color: var(--paper); }
+.ed-missing code { overflow-wrap: anywhere; color: var(--studio-danger); }
+.ed-paste-dialog textarea { min-block-size: 280px; font-family: ui-monospace, monospace; font-size: 0.85rem; }

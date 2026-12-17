@@ -65,7 +65,7 @@ export const posts = sqliteTable("posts", {
   version: integer("version").notNull().default(1),
   /** Edits to a published post wait here until someone clicks "Update live post". */
   pendingJson: text("pending_json", { mode: "json" }),
-  source: text("source", { enum: ["manual", "api", "youtube"] }).notNull().default("manual"),
+  source: text("source", { enum: ["manual", "api", "youtube", "import"] }).notNull().default("manual"),
   sourceRef: text("source_ref"),
 }, (table) => [
   index("posts_status_published_idx").on(table.status, table.publishedAt),

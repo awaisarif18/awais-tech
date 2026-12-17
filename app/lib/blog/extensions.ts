@@ -80,6 +80,8 @@ export const BlogImage = Image.extend({
       ...this.parent?.(),
       width: { default: null },
       height: { default: null },
+      /** Set by Markdown import when an image couldn't be found: the original path. Never rendered. */
+      missing: { default: null, rendered: false },
     };
   },
 }).configure({ inline: false, allowBase64: false });

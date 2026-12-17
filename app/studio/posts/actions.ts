@@ -9,6 +9,7 @@ import {
   changeStatus, createPost, deletePost, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
 } from "../../lib/blog/posts";
 import { logAudit } from "../../lib/studio/audit";
+import { convertPastedMarkdown, ImportError } from "../../lib/studio/import";
 import { assertStudioUser, StudioAccessError } from "../../lib/studio/session";
 
 export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; conflict?: boolean; signedOut?: boolean };
@@ -97,6 +98,20 @@ export async function changeStatusAction(id: string, version: number, change: St
     logAudit(user.id, `post.${change}`, String(id));
     return result;
   });
+}
+
+/** Paste Markdown: returns editor content to insert at the cursor. Images are added to the library. */
+export async function convertMarkdownAction(text: string, folderId: string | null) {
+  try {
+    const user = await assertStudioUser();
+    const result = await convertPastedMarkdown(user, String(text ?? ""), folderId ? String(folderId) : null);
+    return { ok: true as const, content: JSON.parse(JSON.stringify(result.content)) as JSONContent[], report: result.report };
+  } catch (error) {
+    if (error instanceof ImportError) return { ok: false as const, error: error.message };
+    if (error instanceof StudioAccessError) return { ok: false as const, error: "You were signed out. Sign in again." };
+    console.error("Paste Markdown failed", error);
+    return { ok: false as const, error: "Something went wrong converting that Markdown." };
+  }
 }
 
 export async function listRevisionsAction(id: string) {

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listStudioPosts } from "../lib/blog/posts";
+import { listFolders } from "../lib/studio/media";
+import { ImportMarkdown } from "./import-markdown";
 import { requireStudioUser } from "../lib/studio/session";
 import { LocalTime } from "./local-time";
 import { newPost } from "./posts/actions";
@@ -28,9 +30,12 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
             <h1>Posts</h1>
             <p>{all.length} {all.length === 1 ? "post" : "posts"}</p>
           </div>
-          <form action={newPost}>
-            <button className="studio-button studio-button--primary">New post</button>
-          </form>
+          <div className="studio-toolbar-row">
+            <ImportMarkdown folders={listFolders().folders.map(({ id, name }) => ({ id, name }))} />
+            <form action={newPost}>
+              <button className="studio-button studio-button--primary">New post</button>
+            </form>
+          </div>
         </div>
         <nav className="studio-toolbar-row" aria-label="Filter by status" style={{ marginBlockEnd: "1rem" }}>
           <Link className="studio-button studio-button--ghost" href="/studio" aria-current={!status ? "page" : undefined}>All</Link>

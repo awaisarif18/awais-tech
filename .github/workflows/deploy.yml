@@ -60,6 +60,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/invite/not-a-real-token-000000000000000000)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/reset/not-a-real-token-000000000000000000)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/blog/authors/nobody-here)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3210/api/studio/import)" = 401
           test -f "$data/blog.db"
           test "$(curl -fsS http://127.0.0.1:3210/release.txt)" = "$GITHUB_SHA"
           tar -C "$stage" --exclude='./.next/cache' -czf portfolio-arm64.tar.gz .

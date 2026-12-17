@@ -5,8 +5,27 @@ import type { CalloutTone, CtaVariant, FaqItem } from "../../../lib/blog/extensi
 
 export const internalLinksListId = "studio-internal-links";
 
-export function ImageView({ node, updateAttributes, selected }: ReactNodeViewProps) {
+/** Asks the editor to open the media library and put the chosen image at this position. */
+export const replaceImageEvent = "studio:replace-image";
+
+export function ImageView({ node, updateAttributes, selected, getPos, deleteNode }: ReactNodeViewProps) {
   const alt = String(node.attrs.alt ?? "");
+  if (node.attrs.missing || !node.attrs.src) {
+    return (
+      <NodeViewWrapper className={`ed-block${selected ? " is-selected" : ""}`} data-drag-handle>
+        <div contentEditable={false} className="ed-missing">
+          <strong>Missing image</strong>
+          <code>{String(node.attrs.missing ?? "No file")}</code>
+          {alt && <span className="studio-hint">Alt text: {alt}</span>}
+          <div className="studio-toolbar-row">
+            <button type="button" className="studio-button studio-button--primary" onClick={() => window.dispatchEvent(new CustomEvent(replaceImageEvent, { detail: { pos: getPos() } }))}>Choose from library</button>
+            <button type="button" className="studio-button studio-button--ghost" onClick={() => deleteNode()}>Remove</button>
+          </div>
+          <small className="studio-hint">The post can’t be published until this is replaced or removed.</small>
+        </div>
+      </NodeViewWrapper>
+    );
+  }
   return (
     <NodeViewWrapper className={`ed-block ed-image${selected ? " is-selected" : ""}`} data-drag-handle>
       {/* eslint-disable-next-line @next/next/no-img-element -- editor preview */}

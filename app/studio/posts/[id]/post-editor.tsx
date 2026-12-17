@@ -3,18 +3,19 @@
 import type { JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { analyseContent, slugify } from "../../../lib/blog/content";
 import { runSeoChecks } from "../../../lib/blog/seo";
 import { LocalTime } from "../../local-time";
 import type { LibraryItem as PickedImage } from "../../media/library-types";
-import { uploadImage } from "../../media/media-client";
+import { importReportKey } from "../../import-markdown";
+import { lastUsedFolder, uploadImage } from "../../media/media-client";
 import { MediaPicker } from "../../media/media-library";
 import { setMediaAlt } from "../../media/actions";
-import { changeStatusAction, deletePostAction, publishPostAction, restoreRevisionAction, savePostAction } from "../actions";
+import { changeStatusAction, convertMarkdownAction, deletePostAction, publishPostAction, restoreRevisionAction, savePostAction } from "../actions";
 import { editorExtensions } from "./editor-extensions";
 import { HistoryPanel } from "./history-panel";
-import { internalLinksListId } from "./node-views";
+import { internalLinksListId, replaceImageEvent } from "./node-views";
 import { SeoPanel } from "./seo-panel";
 import { Toolbar } from "./toolbar";
 
@@ -95,7 +96,19 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   const slugTouched = useRef(Boolean(initial.publishedAt) || (initial.title.trim() !== "" && initial.slug !== slugify(initial.title)));
   const saving = useRef<Promise<boolean> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [picker, setPicker] = useState<"body" | "cover" | null>(null);
+  const [picker, setPicker] = useState<"body" | "cover" | "replace" | null>(null);
+  const replacePos = useRef<number | null>(null);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const [pasteBusy, setPasteBusy] = useState(false);
+  const pasteDialog = useRef<HTMLDialogElement>(null);
+  const [reportDismissed, setReportDismissed] = useState(false);
+  // The report from "Import Markdown", shown once at the top of the new draft.
+  const importReportText = useSyncExternalStore(
+    () => () => {},
+    () => window.sessionStorage.getItem(importReportKey(initial.id)),
+    () => null,
+  );
   const savedSnapshot = useRef(snapshot({ fields, doc }));
 
   useEffect(() => {
@@ -217,6 +230,35 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   useEffect(() => {
     editor?.setEditable(!locked);
   }, [editor, locked]);
+  useEffect(() => {
+    const open = (event: Event) => {
+      replacePos.current = (event as CustomEvent<{ pos: number }>).detail.pos;
+      setPicker("replace");
+    };
+    window.addEventListener(replaceImageEvent, open);
+    return () => window.removeEventListener(replaceImageEvent, open);
+  }, []);
+  useEffect(() => {
+    if (pasteOpen && !pasteDialog.current?.open) pasteDialog.current?.showModal();
+    if (!pasteOpen && pasteDialog.current?.open) pasteDialog.current.close();
+  }, [pasteOpen]);
+
+  async function pasteMarkdown() {
+    if (!editor || !pasteText.trim()) return;
+    setPasteBusy(true);
+    const result = await convertMarkdownAction(pasteText, lastUsedFolder());
+    setPasteBusy(false);
+    if (!result.ok) return setMessage({ kind: "error", text: result.error });
+    editor.chain().focus().insertContent(result.content).run();
+    const { report } = result;
+    const parts = [`Added ${report.words} words`];
+    if (report.imagesAdded) parts.push(`${report.imagesAdded} new image${report.imagesAdded === 1 ? "" : "s"} in the library`);
+    if (report.missingImages.length) parts.push(`${report.missingImages.length} missing image${report.missingImages.length === 1 ? "" : "s"} to replace`);
+    if (report.htmlRemoved) parts.push(`${report.htmlRemoved} HTML part${report.htmlRemoved === 1 ? "" : "s"} removed`);
+    setMessage({ kind: report.missingImages.length ? "error" : "ok", text: `${parts.join(", ")}.` });
+    setPasteText("");
+    setPasteOpen(false);
+  }
 
   const set = useCallback((patch: Partial<EditorFields>) => {
     setFields((current) => {
@@ -304,17 +346,40 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
 
   return (
     <div className="ed-layout">
+      <dialog ref={pasteDialog} className="import-dialog ed-paste-dialog" onClose={() => setPasteOpen(false)} aria-labelledby="paste-md-title">
+        <form className="import-form" onSubmit={(event) => { event.preventDefault(); void pasteMarkdown(); }}>
+          <h2 id="paste-md-title">Paste Markdown</h2>
+          <p className="studio-hint">It goes in at the cursor. Headings, lists, tables, images, YouTube links and <code>&gt; [!NOTE]</code> callouts convert. Images from web addresses are saved to the media library.</p>
+          <textarea value={pasteText} onChange={(event) => setPasteText(event.target.value)} aria-label="Markdown to paste" placeholder="## A heading&#10;&#10;Some **bold** text." />
+          <div className="studio-toolbar-row">
+            <button className="studio-button studio-button--primary" disabled={pasteBusy || !pasteText.trim()}>{pasteBusy ? "Converting…" : "Insert"}</button>
+            <button type="button" className="studio-button studio-button--ghost" onClick={() => setPasteOpen(false)}>Cancel</button>
+          </div>
+        </form>
+      </dialog>
       <datalist id={internalLinksListId}>
         {internalLinks.map((link) => <option key={link.href} value={link.href}>{link.label}</option>)}
       </datalist>
       <MediaPicker
         open={picker !== null}
-        title={picker === "cover" ? "Choose a cover image" : "Insert images"}
+        title={picker === "cover" ? "Choose a cover image" : picker === "replace" ? "Choose the missing image" : "Insert images"}
         multiple={picker === "body"}
         onClose={() => setPicker(null)}
         onPick={(items: PickedImage[]) => {
           setLibrary((current) => [...items.filter((item) => !current.some((entry) => entry.id === item.id)), ...current]);
           if (picker === "cover") return set({ coverMediaId: items[0]?.id ?? null });
+          if (picker === "replace") {
+            const item = items[0];
+            const pos = replacePos.current;
+            if (!editor || !item || pos === null) return;
+            editor.chain().focus().command(({ tr }) => {
+              const node = tr.doc.nodeAt(pos);
+              if (node?.type.name !== "image") return false;
+              tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: item.url, width: item.width, height: item.height, alt: node.attrs.alt || item.alt, missing: null });
+              return true;
+            }).run();
+            return setMessage({ kind: "ok", text: "Image replaced." });
+          }
           if (!editor || !items.length) return;
           editor.chain().focus().insertContent(items.map((item) => ({ type: "image", attrs: { src: item.url, alt: item.alt, width: item.width, height: item.height } }))).run();
           const missing = items.filter((item) => !item.alt.trim()).length;
@@ -327,9 +392,11 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           <Link href="/studio" className="studio-button studio-button--ghost">← Posts</Link>
           <span className={`ed-save ed-save--${saveState}`} role="status">{saveLabel}</span>
           {saveState === "error" && <button type="button" className="studio-button" onClick={() => void save()}>Retry save</button>}
+          <a href={`/studio/posts/${initial.id}/export`} className="studio-button studio-button--ghost" download onClick={() => void save()}>Download .md</a>
           <Link href={`/studio/posts/${initial.id}/preview`} target="_blank" className="studio-button" onClick={() => void save()}>Preview</Link>
         </div>
         {message && <p className={`studio-alert studio-alert--${message.kind}`} role="status">{message.text}</p>}
+        {importReportText && !reportDismissed && <ImportReportBanner text={importReportText} onDismiss={() => { window.sessionStorage.removeItem(importReportKey(initial.id)); setReportDismissed(true); }} />}
         {locked && (
           <p className="studio-alert ed-banner">
             {status === "review" ? "This post is waiting for review, so it’s read-only. Withdraw it from review to keep editing." : "This post is live. Ask an editor if it needs changes."}
@@ -351,7 +418,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           readOnly={locked}
           onChange={(event) => set({ title: event.target.value.replace(/\n/g, " ") })}
         />
-        {editor && !locked && <Toolbar editor={editor} onPickImage={() => setPicker("body")} />}
+        {editor && !locked && <Toolbar editor={editor} onPickImage={() => setPicker("body")} onPasteMarkdown={() => setPasteOpen(true)} />}
         <EditorContent editor={editor} />
       </div>
 
@@ -506,6 +573,39 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           </div>
         )}
       </aside>
+    </div>
+  );
+}
+
+type StoredReport = { fileName: string; words: number; imagesAdded: number; imagesReused: number; missingImages: string[]; htmlRemoved: number; warnings: string[] };
+
+function ImportReportBanner({ text, onDismiss }: { text: string; onDismiss: () => void }) {
+  let report: StoredReport;
+  try {
+    report = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  const summary = [plural(report.words, "word")];
+  if (report.imagesAdded) summary.push(`${plural(report.imagesAdded, "image")} added to the library`);
+  if (report.imagesReused) summary.push(`${plural(report.imagesReused, "image")} already in the library`);
+  if (report.missingImages.length) summary.push(`${plural(report.missingImages.length, "image")} missing`);
+  if (report.htmlRemoved) summary.push(`${plural(report.htmlRemoved, "HTML part")} removed`);
+  return (
+    <div className="studio-alert import-report" role="status">
+      <div className="import-report-head">
+        <strong>Imported “{report.fileName}”: {summary.join(", ")}.</strong>
+        <button type="button" aria-label="Dismiss" onClick={onDismiss}>✕</button>
+      </div>
+      {report.missingImages.length > 0 && (
+        <>
+          <span>Replace these from the library before publishing (they show as “Missing image” boxes):</span>
+          <ul>{report.missingImages.map((image) => <li key={image}>{image}</li>)}</ul>
+        </>
+      )}
+      {report.warnings.length > 0 && <ul>{report.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
+      <span className="studio-hint">It’s a draft: check the SEO tab, then publish or submit it for review as usual.</span>
     </div>
   );
 }
