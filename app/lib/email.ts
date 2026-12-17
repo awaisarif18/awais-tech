@@ -3,6 +3,7 @@ import "server-only";
 /*
  * Sends email through Resend's HTTP API (no SDK). Turned on by RESEND_API_KEY and
  * NEWSLETTER_FROM in /etc/awais-tech/blog.env. Without them, nothing that sends email is shown.
+ * NEWSLETTER_REPLY_TO (optional) is where replies go, since the sending address has no inbox.
  */
 
 export function emailEnabled() {
@@ -16,7 +17,15 @@ export async function sendEmail(email: Email) {
   const response = await fetch(`${process.env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.NEWSLETTER_FROM, to: [email.to], subject: email.subject, html: email.html, text: email.text, headers: email.headers }),
+    body: JSON.stringify({
+      from: process.env.NEWSLETTER_FROM,
+      to: [email.to],
+      ...(process.env.NEWSLETTER_REPLY_TO ? { reply_to: process.env.NEWSLETTER_REPLY_TO } : {}),
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      headers: email.headers,
+    }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) {

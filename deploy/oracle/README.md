@@ -45,7 +45,7 @@ The newsletter list lives in the site's own database. Emails go out through Rese
 ssh -t oracle-devbox "sudo /usr/local/sbin/awais-tech-email-credentials"
 ```
 
-It adds `RESEND_API_KEY` and `NEWSLETTER_FROM` to `/etc/awais-tech/blog.env` and restarts the site. Admins manage the list at `/studio/newsletter`, including CSV export.
+It adds `RESEND_API_KEY`, `NEWSLETTER_FROM` and `NEWSLETTER_REPLY_TO` (where replies go, since the sending address has no inbox) to `/etc/awais-tech/blog.env`, and restarts the site. Admins manage the list at `/studio/newsletter`, including CSV export.
 
 ## Blog backups
 
