@@ -8,7 +8,7 @@ import { headingOutline } from "./content";
 import { blogExtensions, type FaqItem } from "./extensions";
 import { isInternalLink } from "./seo";
 
-const mediaPath = /^\/media\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.webp$/;
+const mediaPath = /^\/media\/\d{4}\/\d{2}\/[a-z0-9][a-z0-9-]{0,90}\.webp$/;
 
 function safeHref(href: unknown): string | null {
   if (typeof href !== "string") return null;

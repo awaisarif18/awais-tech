@@ -9,7 +9,7 @@ import "../blog.css";
 import { JsonLd } from "../../components/json-ld";
 import { personId, siteName, siteUrl } from "../../content/seo";
 import { articleAuthor, authorSchema, loadAuthors } from "../../lib/blog/authors";
-import { findRedirect, getPublishedPost } from "../../lib/blog/posts";
+import { continueReadingCard, findRedirect, getPublishedPost } from "../../lib/blog/posts";
 import { mediaUrl } from "../../lib/studio/media";
 import { PostArticle } from "../post-article";
 
@@ -103,6 +103,7 @@ export default async function BlogPostPage({ params }: Props) {
           ...post,
           contentJson: post.contentJson as JSONContent,
           author: articleAuthor(post.author),
+          next: continueReadingCard({ id: post.id, nextPostId: post.nextPostId, tagSlugs: post.tags.map((tag) => tag.slug) }, (fileName) => mediaUrl({ fileName })),
           cover: post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null,
         }}
       />

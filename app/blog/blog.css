@@ -107,3 +107,16 @@
 .author-links a { display: inline-block; padding: .2rem .7rem; border: 1px solid var(--rule); border-radius: 999px; color: var(--muted); font-size: .85rem; text-decoration: none; }
 .author-links a:hover { border-color: var(--paper); color: var(--paper); }
 @media (max-width: 480px) { .author-box { grid-template-columns: 1fr; } }
+
+/* Continue reading */
+.continue-reading { display: grid; gap: .6rem; margin-block-start: 1.5rem; }
+.post-body .continue-reading p { margin: 0; }
+.continue-card { display: grid; grid-template-columns: 240px 1fr; gap: 1.1rem; align-items: center; padding: 1rem; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); color: var(--case-text, #cdd5da); text-decoration: none; }
+.continue-card:is(:hover, :focus-visible) { border-color: var(--paper); }
+.continue-card--no-cover { grid-template-columns: 1fr; }
+.continue-card img { inline-size: 100%; block-size: auto; aspect-ratio: 1200 / 630; border-radius: 8px; object-fit: cover; }
+.continue-card > span { display: grid; gap: .35rem; }
+.continue-card strong { color: var(--paper); font: 600 1.3rem / 1.2 "Barlow Semi Condensed", var(--body); text-wrap: balance; }
+.continue-excerpt { font-size: .95rem; line-height: 1.45; }
+.continue-meta { color: var(--muted); font-size: .9rem; }
+@media (max-width: 640px) { .continue-card { grid-template-columns: 1fr; } }

@@ -6,7 +6,6 @@ import { getAuth } from "../../lib/auth";
 import { authorPath, getProfile } from "../../lib/blog/authors";
 import { getDb } from "../../lib/db";
 import { session } from "../../lib/db/schema";
-import { listMedia, mediaUrl } from "../../lib/studio/media";
 import { requireStudioUser } from "../../lib/studio/session";
 import { LocalTime } from "../local-time";
 import { StudioShell } from "../studio-shell";
@@ -28,7 +27,6 @@ export default async function ProfilePage() {
   const current = await getAuth().api.getSession({ headers: await headers() });
   const sessions = getDb().select().from(session).where(eq(session.userId, user.id)).orderBy(desc(session.updatedAt)).all()
     .filter((row) => row.expiresAt > new Date());
-  const library = listMedia(60).map((item) => ({ id: item.id, url: mediaUrl(item) }));
 
   return (
     <StudioShell user={user} section="profile">
@@ -42,7 +40,6 @@ export default async function ProfilePage() {
         </div>
         <div style={{ display: "grid", gap: "1.5rem" }}>
           <ProfileForm
-            library={library}
             profile={{
               displayName: profile?.displayName ?? user.name,
               jobTitle: profile?.jobTitle ?? "",

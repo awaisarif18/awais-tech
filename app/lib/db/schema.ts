@@ -10,16 +10,33 @@ const createdAt = () => integer("created_at", { mode: "timestamp_ms" }).notNull(
 export const postStatuses = ["draft", "review", "published", "archived"] as const;
 export type PostStatus = (typeof postStatuses)[number];
 
+/** One level of folders for the media library. Deleting a folder moves its images to "Unsorted". */
+export const mediaFolders = sqliteTable("media_folders", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull().unique(),
+  position: integer("position").notNull().default(0),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+});
+
 export const media = sqliteTable("media", {
   id: text("id").primaryKey(),
   fileName: text("file_name").notNull().unique(),
+  /** The name shown in the library. Renaming never changes the file's address. */
+  name: text("name").notNull().default(""),
+  originalName: text("original_name").notNull().default(""),
+  folderId: text("folder_id").references(() => mediaFolders.id, { onDelete: "set null" }),
+  /** Custom order inside a folder. */
+  position: integer("position").notNull().default(0),
+  /** Fingerprint of the uploaded file, to spot the same photo uploaded twice. */
+  sha256: text("sha256"),
   width: integer("width").notNull(),
   height: integer("height").notNull(),
   bytes: integer("bytes").notNull(),
   alt: text("alt").notNull().default(""),
   uploadedBy: text("uploaded_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: createdAt(),
-});
+}, (table) => [index("media_folder_idx").on(table.folderId, table.position), index("media_sha256_idx").on(table.sha256)]);
 
 export const posts = sqliteTable("posts", {
   id: text("id").primaryKey(),
@@ -36,6 +53,8 @@ export const posts = sqliteTable("posts", {
   noindex: integer("noindex", { mode: "boolean" }).notNull().default(false),
   coverMediaId: text("cover_media_id").references(() => media.id, { onDelete: "set null" }),
   authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+  /** The post suggested under "Continue reading". Null picks one automatically. */
+  nextPostId: text("next_post_id"),
   /** Whose name the public sees. Null means the site owner. */
   bylineId: text("byline_id").references(() => user.id, { onDelete: "set null" }),
   publishedAt: integer("published_at", { mode: "timestamp_ms" }),

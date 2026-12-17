@@ -109,6 +109,8 @@ export type PostPatch = {
   tags: string[];
   /** Whose name the public sees. Null means the site owner. Only editors can change it. */
   bylineId?: string | null;
+  /** The post suggested under "Continue reading". Null picks one automatically. */
+  nextPostId?: string | null;
 };
 
 function setTags(postId: string, names: string[]) {
@@ -134,6 +136,9 @@ function validatePatch(current: PostRow, patch: PostPatch): CleanPatch {
   }
   if (patch.bylineId && !db.select({ id: authorProfiles.userId }).from(authorProfiles).where(eq(authorProfiles.userId, patch.bylineId)).get()) {
     throw new PostError("The person in the byline no longer has an account.");
+  }
+  if (patch.nextPostId && (patch.nextPostId === current.id || !db.select({ id: posts.id }).from(posts).where(eq(posts.id, patch.nextPostId)).get())) {
+    throw new PostError("The “Continue reading” post no longer exists. Pick another.");
   }
   return {
     ...patch,
@@ -168,6 +173,7 @@ function applyPatch(current: PostRow, patch: CleanPatch, version: number) {
     coverMediaId: patch.coverMediaId,
     // Pending edits saved before bylines existed don't carry one: keep the current byline.
     bylineId: patch.bylineId === undefined ? current.bylineId : patch.bylineId,
+    nextPostId: patch.nextPostId === undefined ? current.nextPostId : patch.nextPostId,
     pendingJson: null,
     updatedAt: new Date(),
     version,
@@ -224,7 +230,7 @@ function revisionData(post: EditablePost): RevisionData {
   return {
     title: view.title, slug: view.slug, excerpt: view.excerpt, contentJson: view.contentJson as JSONContent,
     seoTitle: view.seoTitle, seoDescription: view.seoDescription, focusKeyword: view.focusKeyword, canonicalUrl: view.canonicalUrl,
-    noindex: view.noindex, coverMediaId: view.coverMediaId, tags: view.tags, bylineId: view.bylineId,
+    noindex: view.noindex, coverMediaId: view.coverMediaId, tags: view.tags, bylineId: view.bylineId, nextPostId: view.nextPostId,
   };
 }
 
@@ -420,6 +426,45 @@ export function findRedirect(slug: string) {
     .where(and(eq(redirects.fromSlug, slug), isLive()))
     .get();
   return row?.slug ?? null;
+}
+
+/**
+ * The post suggested at the end of another: the one chosen in the editor if it's live,
+ * otherwise the newest live post sharing a tag, otherwise the newest live post.
+ */
+export function getContinueReading(post: { id: string; nextPostId: string | null; tagSlugs: string[] }) {
+  const db = getDb();
+  const pick = (where: ReturnType<typeof and>) => db
+    .select({ id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription, contentText: posts.contentText, cover: media })
+    .from(posts)
+    .leftJoin(media, eq(posts.coverMediaId, media.id))
+    .where(and(isLive(), ne(posts.id, post.id), where))
+    .orderBy(desc(posts.publishedAt))
+    .limit(1)
+    .get();
+  if (post.nextPostId) {
+    const chosen = pick(eq(posts.id, post.nextPostId));
+    if (chosen) return chosen;
+  }
+  if (post.tagSlugs.length) {
+    const tagged = db.select({ id: postTags.postId }).from(postTags).innerJoin(tags, eq(postTags.tagId, tags.id)).where(inArray(tags.slug, post.tagSlugs)).all().map((row) => row.id);
+    const shared = tagged.length ? pick(inArray(posts.id, tagged)) : undefined;
+    if (shared) return shared;
+  }
+  return pick(undefined) ?? null;
+}
+
+/** The card data for "Continue reading", ready for the article. */
+export function continueReadingCard(post: { id: string; nextPostId: string | null; tagSlugs: string[] }, coverUrl: (fileName: string) => string) {
+  const next = getContinueReading(post);
+  if (!next) return null;
+  return {
+    href: `/blog/${next.slug}`,
+    title: next.title,
+    excerpt: next.excerpt || next.seoDescription,
+    minutes: Math.max(1, Math.round(next.contentText.split(/\s+/).filter(Boolean).length / 225)),
+    cover: next.cover ? { url: coverUrl(next.cover.fileName), alt: next.cover.alt, width: next.cover.width, height: next.cover.height } : null,
+  };
 }
 
 /** Posts credited to a person. Posts with no byline belong to the owner. */

@@ -52,4 +52,10 @@ export const can = {
   publish: (user: StudioUser) => user.role === "admin" || user.role === "editor",
   editAnyPost: (user: StudioUser) => user.role === "admin" || user.role === "editor",
   manageUsers: (user: StudioUser) => user.role === "admin",
+  /** Writers rename, move and edit alt text on their own uploads; editors and admins on any. */
+  editMedia: (user: StudioUser, item: { uploadedBy: string | null }) => user.role !== "writer" || item.uploadedBy === user.id,
+  reorderMedia: (user: StudioUser) => user.role !== "writer",
+  manageFolders: (user: StudioUser) => user.role !== "writer",
+  deleteFolders: (user: StudioUser) => user.role === "admin",
+  deleteMedia: (user: StudioUser) => user.role === "admin",
 };

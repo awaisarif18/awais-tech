@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
       headers: {
         "Content-Type": "image/webp",
         "Content-Length": String(body.byteLength),
-        // Every upload gets a new random name, so files never change.
+        // Every upload gets a new name with a random part, so files never change.
         "Cache-Control": "public, max-age=31536000, immutable",
         "X-Content-Type-Options": "nosniff",
       },

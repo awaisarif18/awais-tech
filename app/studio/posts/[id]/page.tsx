@@ -5,7 +5,7 @@ import { projects } from "../../../content/projects";
 import { services } from "../../../content/seo";
 import { listBylineOptions } from "../../../lib/blog/authors";
 import { getPostForEditor, listPublishedPosts, listReviews, PostError } from "../../../lib/blog/posts";
-import { listMedia, mediaUrl } from "../../../lib/studio/media";
+import { getMedia, mediaUrl } from "../../../lib/studio/media";
 import { can, requireStudioUser } from "../../../lib/studio/session";
 import { StudioShell } from "../../studio-shell";
 import { PostEditor } from "./post-editor";
@@ -33,7 +33,9 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
     ...listPublishedPosts({ limit: 100 }).filter((other) => other.id !== post.id).map((other) => ({ href: `/blog/${other.slug}`, label: other.title })),
   ];
 
-  const library = listMedia(120).map((item) => ({ id: item.id, url: mediaUrl(item), alt: item.alt, width: item.width, height: item.height }));
+  // The editor only needs the current cover; everything else comes from the library window.
+  const cover = post.coverMediaId ? getMedia(post.coverMediaId) : null;
+  const library = cover ? [{ id: cover.id, url: mediaUrl(cover), alt: cover.alt, width: cover.width, height: cover.height }] : [];
 
   return (
     <StudioShell user={user} section="editor">
@@ -58,11 +60,13 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           source: post.source,
           hasPending: post.hasPending,
           bylineId: post.bylineId,
+          nextPostId: post.nextPostId,
         }}
         canPublish={can.publish(user)}
         library={library}
         internalLinks={internalLinks}
         bylines={listBylineOptions()}
+        livePosts={listPublishedPosts({ limit: 300 }).filter((other) => other.id !== post.id).map((other) => ({ id: other.id, title: other.title }))}
         reviews={listReviews(post.id).map((review) => ({ ...review, createdAt: review.createdAt.toISOString() }))}
       />
     </StudioShell>

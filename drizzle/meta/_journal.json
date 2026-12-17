@@ -29,6 +29,13 @@
       "when": 1797520863038,
       "tag": "0003_indexnow_pings",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797522133711,
+      "tag": "0004_media_library",
+      "breakpoints": true
     }
   ]
 }

@@ -11,10 +11,19 @@ export type ArticleData = {
   excerpt: string;
   contentJson: JSONContent;
   author: ArticleAuthor;
+  next?: ArticleNext | null;
   publishedAt: Date | null;
   updatedAt: Date;
   cover: { url: string; alt: string; width: number; height: number } | null;
   tags: { slug: string; name: string }[];
+};
+
+export type ArticleNext = {
+  href: string;
+  title: string;
+  excerpt: string;
+  minutes: number;
+  cover: { url: string; alt: string; width: number; height: number } | null;
 };
 
 export type ArticleAuthor = {
@@ -87,6 +96,19 @@ export function PostArticle({ post }: { post: ArticleData }) {
             <div className="post-body">
               <PostBody doc={post.contentJson} />
               <AuthorBox author={post.author} />
+              {post.next && (
+                <aside className="continue-reading" aria-labelledby="continue-reading-title">
+                  <p className="author-label" id="continue-reading-title">Continue reading</p>
+                  <Link href={post.next.href} className={`continue-card${post.next.cover ? "" : " continue-card--no-cover"}`}>
+                    {post.next.cover && <Image src={post.next.cover.url} alt={post.next.cover.alt} width={post.next.cover.width} height={post.next.cover.height} sizes="(max-width: 760px) 92vw, 240px" />}
+                    <span>
+                      <strong>{post.next.title}</strong>
+                      {post.next.excerpt && <span className="continue-excerpt">{post.next.excerpt}</span>}
+                      <span className="continue-meta">{post.next.minutes} min read →</span>
+                    </span>
+                  </Link>
+                </aside>
+              )}
             </div>
           </div>
         </article>

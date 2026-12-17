@@ -7,7 +7,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { analyseContent, slugify } from "../../../lib/blog/content";
 import { runSeoChecks } from "../../../lib/blog/seo";
 import { LocalTime } from "../../local-time";
+import type { LibraryItem as PickedImage } from "../../media/library-types";
 import { uploadImage } from "../../media/media-client";
+import { MediaPicker } from "../../media/media-library";
 import { setMediaAlt } from "../../media/actions";
 import { changeStatusAction, deletePostAction, publishPostAction, restoreRevisionAction, savePostAction } from "../actions";
 import { editorExtensions } from "./editor-extensions";
@@ -28,6 +30,7 @@ export type EditorFields = {
   coverMediaId: string | null;
   tags: string;
   bylineId: string | null;
+  nextPostId: string | null;
 };
 
 type Initial = Omit<EditorFields, "tags"> & {
@@ -63,13 +66,14 @@ const toLocalInput = (iso: string | null) => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks, bylines, reviews: initialReviews }: {
+export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks, bylines, reviews: initialReviews, livePosts }: {
   initial: Initial;
   canPublish: boolean;
   library: LibraryItem[];
   internalLinks: { href: string; label: string }[];
   bylines: { id: string; name: string; isOwner: boolean }[];
   reviews: Review[];
+  livePosts: { id: string; title: string }[];
 }) {
   const [fields, setFields] = useState<EditorFields>({ ...initial, tags: initial.tags.join(", ") });
   const [doc, setDoc] = useState<JSONContent>(initial.contentJson);
@@ -91,7 +95,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   const slugTouched = useRef(Boolean(initial.publishedAt) || (initial.title.trim() !== "" && initial.slug !== slugify(initial.title)));
   const saving = useRef<Promise<boolean> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [picker, setPicker] = useState<"body" | "cover" | null>(null);
   const savedSnapshot = useRef(snapshot({ fields, doc }));
 
   useEffect(() => {
@@ -169,12 +173,12 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     try {
       for (const file of images) {
         const item = await uploadImage(file);
-        setLibrary((current) => [item, ...current]);
+        setLibrary((current) => (current.some((entry) => entry.id === item.id) ? current : [item, ...current]));
         const content = { type: "image", attrs: { src: item.url, alt: "", width: item.width, height: item.height } };
         if (position === undefined) editor.chain().focus().insertContent(content).run();
         else editor.chain().focus().insertContentAt(position, content).run();
       }
-      setMessage({ kind: "ok", text: "Image added. Write its alt text below the image." });
+      setMessage({ kind: "ok", text: "Image added and saved to the media library. Check its alt text below the image." });
     } catch (error) {
       setMessage({ kind: "error", text: error instanceof Error ? error.message : "Upload failed." });
     }
@@ -303,16 +307,18 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
       <datalist id={internalLinksListId}>
         {internalLinks.map((link) => <option key={link.href} value={link.href}>{link.label}</option>)}
       </datalist>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={(event) => {
-          const files = [...(event.target.files ?? [])];
-          event.target.value = "";
-          if (editor) void insertFiles(editor, files);
+      <MediaPicker
+        open={picker !== null}
+        title={picker === "cover" ? "Choose a cover image" : "Insert images"}
+        multiple={picker === "body"}
+        onClose={() => setPicker(null)}
+        onPick={(items: PickedImage[]) => {
+          setLibrary((current) => [...items.filter((item) => !current.some((entry) => entry.id === item.id)), ...current]);
+          if (picker === "cover") return set({ coverMediaId: items[0]?.id ?? null });
+          if (!editor || !items.length) return;
+          editor.chain().focus().insertContent(items.map((item) => ({ type: "image", attrs: { src: item.url, alt: item.alt, width: item.width, height: item.height } }))).run();
+          const missing = items.filter((item) => !item.alt.trim()).length;
+          setMessage({ kind: "ok", text: missing ? `Added ${items.length}. ${missing} still need${missing === 1 ? "s" : ""} alt text below the image.` : `Added ${items.length} image${items.length === 1 ? "" : "s"}.` });
         }}
       />
 
@@ -345,7 +351,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           readOnly={locked}
           onChange={(event) => set({ title: event.target.value.replace(/\n/g, " ") })}
         />
-        {editor && !locked && <Toolbar editor={editor} onPickImage={() => fileInput.current?.click()} />}
+        {editor && !locked && <Toolbar editor={editor} onPickImage={() => setPicker("body")} />}
         <EditorContent editor={editor} />
       </div>
 
@@ -460,6 +466,15 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
               <small>Separate with commas. Up to 8.</small>
             </label>
 
+            <label className="studio-field">
+              <span>Continue reading</span>
+              <select value={fields.nextPostId ?? ""} onChange={(event) => set({ nextPostId: event.target.value || null })}>
+                <option value="">Automatic: newest post with a shared tag</option>
+                {livePosts.map((post) => <option key={post.id} value={post.id}>{post.title || "Untitled"}</option>)}
+              </select>
+              <small>Shown as a card at the end of the post. If the chosen post is unpublished later, the automatic pick takes over.</small>
+            </label>
+
             <div className="studio-field">
               <span>Cover image</span>
               {cover ? (
@@ -481,17 +496,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
                   <button type="button" className="studio-button studio-button--ghost" onClick={() => set({ coverMediaId: null })}>Remove cover</button>
                 </div>
               ) : <small>Shown on the blog list and when the post is shared. 1200×630 or larger works best.</small>}
-              <details className="ed-picker">
-                <summary className="studio-button">Choose from media</summary>
-                <div className="ed-picker-grid">
-                  {library.map((item) => (
-                    <button type="button" key={item.id} onClick={() => set({ coverMediaId: item.id })} aria-label={item.alt || "Image without alt text"} aria-pressed={item.id === fields.coverMediaId}>
-                      {/* eslint-disable-next-line @next/next/no-img-element -- studio thumbnails */}
-                      <img src={item.url} alt="" loading="lazy" />
-                    </button>
-                  ))}
-                </div>
-              </details>
+              <button type="button" className="studio-button" onClick={() => setPicker("cover")}>{cover ? "Change cover" : "Choose from media library"}</button>
             </div>
 
             {status !== "published" && (
