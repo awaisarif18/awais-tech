@@ -1,0 +1,66 @@
+import type { JSONContent } from "@tiptap/core";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { projects } from "../../../content/projects";
+import { services } from "../../../content/seo";
+import { getPostForEditor, listPublishedPosts, PostError } from "../../../lib/blog/posts";
+import { listMedia, mediaUrl } from "../../../lib/studio/media";
+import { can, requireStudioUser } from "../../../lib/studio/session";
+import { StudioShell } from "../../studio-shell";
+import { PostEditor } from "./post-editor";
+
+export const metadata: Metadata = { title: "Edit post" };
+
+export default async function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireStudioUser();
+  const { id } = await params;
+  let post;
+  try {
+    post = getPostForEditor(user, id);
+  } catch (error) {
+    if (error instanceof PostError) notFound();
+    throw error;
+  }
+
+  const internalLinks = [
+    { href: "/", label: "Home" },
+    { href: "/projects", label: "Projects" },
+    { href: "/blog", label: "Blog" },
+    { href: "/forward-deployed-engineer", label: "What is a forward deployed engineer?" },
+    ...services.flatMap((service) => (service.link ? [{ href: service.link.href, label: service.name }] : [])),
+    ...projects.map((project) => ({ href: `/projects/${project.slug}`, label: `${project.title} (case study)` })),
+    ...listPublishedPosts({ limit: 100 }).filter((other) => other.id !== post.id).map((other) => ({ href: `/blog/${other.slug}`, label: other.title })),
+  ];
+
+  const library = listMedia(120).map((item) => ({ id: item.id, url: mediaUrl(item), alt: item.alt, width: item.width, height: item.height }));
+
+  return (
+    <StudioShell user={user} section="editor">
+      <PostEditor
+        initial={{
+          id: post.id,
+          version: post.version,
+          status: post.status,
+          publishedAt: post.publishedAt?.toISOString() ?? null,
+          title: post.title,
+          slug: post.slug,
+          excerpt: post.excerpt,
+          contentJson: post.contentJson as JSONContent,
+          seoTitle: post.seoTitle,
+          seoDescription: post.seoDescription,
+          focusKeyword: post.focusKeyword,
+          canonicalUrl: post.canonicalUrl,
+          noindex: post.noindex,
+          coverMediaId: post.coverMediaId,
+          tags: post.tags,
+          authorName: post.authorName ?? user.name,
+          source: post.source,
+          hasPending: post.hasPending,
+        }}
+        canPublish={can.publish(user)}
+        library={library}
+        internalLinks={internalLinks}
+      />
+    </StudioShell>
+  );
+}

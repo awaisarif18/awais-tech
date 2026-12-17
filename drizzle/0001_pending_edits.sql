@@ -1,0 +1,1 @@
+ALTER TABLE `posts` ADD `pending_json` text;

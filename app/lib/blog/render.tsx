@@ -1,0 +1,121 @@
+import "server-only";
+import type { JSONContent } from "@tiptap/core";
+import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { headingOutline } from "./content";
+import { blogExtensions, type FaqItem } from "./extensions";
+import { isInternalLink } from "./seo";
+
+const mediaPath = /^\/media\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.webp$/;
+
+function safeHref(href: unknown): string | null {
+  if (typeof href !== "string") return null;
+  const value = href.trim();
+  if (/^\/(?!\/)/.test(value)) return value;
+  try {
+    const url = new URL(value);
+    return ["https:", "http:", "mailto:"].includes(url.protocol) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Accepts the embed URLs the editor saves and plain watch links. */
+export function youtubeEmbed(src: unknown) {
+  if (typeof src !== "string") return null;
+  const id = src.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|watch\?(?:.*&)?v=)|youtu\.be\/)([\w-]{11})/)?.[1];
+  if (!id) return null;
+  const start = Number(src.match(/[?&](?:start|t)=(\d+)/)?.[1] ?? 0);
+  return { id, url: `https://www.youtube-nocookie.com/embed/${id}${start ? `?start=${start}` : ""}` };
+}
+
+function SmartLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+  if (href.startsWith("/")) return <Link href={href} className={className}>{children}</Link>;
+  const external = !isInternalLink(href);
+  return <a href={href} className={className} rel={external ? "noopener noreferrer" : undefined}>{children}</a>;
+}
+
+export function PostBody({ doc }: { doc: JSONContent }) {
+  const headings = headingOutline(doc);
+  let headingIndex = 0;
+
+  return renderToReactElement({
+    content: doc,
+    extensions: blogExtensions(),
+    options: {
+      nodeMapping: {
+        heading: ({ node, children }) => {
+          const id = headings[headingIndex++]?.id;
+          const level = Math.min(4, Math.max(2, Number(node.attrs.level)));
+          const Tag = `h${level}` as "h2" | "h3" | "h4";
+          return <Tag id={id}>{children}</Tag>;
+        },
+        image: ({ node }) => {
+          const src = String(node.attrs.src ?? "");
+          if (!mediaPath.test(src)) return null;
+          const width = Number(node.attrs.width) || 1600;
+          const height = Number(node.attrs.height) || 900;
+          return (
+            <figure className="post-figure">
+              <Image src={src} alt={String(node.attrs.alt ?? "")} width={width} height={height} sizes="(max-width: 800px) 92vw, 720px" />
+              {node.attrs.title && <figcaption>{String(node.attrs.title)}</figcaption>}
+            </figure>
+          );
+        },
+        youtube: ({ node }) => {
+          const video = youtubeEmbed(node.attrs.src);
+          if (!video) return null;
+          return (
+            <div className="post-video">
+              <iframe
+                src={video.url}
+                title="YouTube video"
+                loading="lazy"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+          );
+        },
+        callout: ({ node, children }) => <aside className={`post-callout post-callout--${["note", "tip", "warning"].includes(node.attrs.tone) ? node.attrs.tone : "note"}`}>{children}</aside>,
+        ctaButton: ({ node }) => {
+          const href = safeHref(node.attrs.href);
+          if (!href || !node.attrs.label) return null;
+          return (
+            <p className="post-cta">
+              <SmartLink href={href} className={`action${node.attrs.variant === "primary" ? " action--primary" : ""}`}>{String(node.attrs.label)}</SmartLink>
+            </p>
+          );
+        },
+        faq: ({ node }) => {
+          const items = ((node.attrs.items ?? []) as FaqItem[]).filter((item) => item.question?.trim() && item.answer?.trim());
+          if (!items.length) return null;
+          return (
+            <div className="post-faq">
+              {items.map((item, index) => (
+                <details key={index} open={index === 0}>
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))}
+            </div>
+          );
+        },
+        table: ({ children }) => (
+          <div className="post-table">
+            <table><tbody>{children}</tbody></table>
+          </div>
+        ),
+      },
+      markMapping: {
+        link: ({ mark, children }) => {
+          const href = safeHref(mark.attrs.href);
+          return href ? <SmartLink href={href}>{children}</SmartLink> : <>{children}</>;
+        },
+      },
+    },
+  });
+}

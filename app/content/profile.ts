@@ -4,6 +4,7 @@ export const sectionLinks = [
   { label: "Experience", href: "/#experience" },
   { label: "Projects", href: "/projects" },
   { label: "Services", href: "/#services" },
+  { label: "Blog", href: "/blog" },
   { label: "FAQ", href: "/#faq" },
   { label: "Contact", href: "/#contact" },
 ];

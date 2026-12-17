@@ -34,8 +34,14 @@ jobs:
           stage=.next/standalone
           cp -R public "$stage/public"
           cp -R .next/static "$stage/.next/static"
+          rm -rf "$stage/drizzle" && cp -R drizzle "$stage/drizzle"
+          test -f "$stage/node_modules/better-sqlite3/prebuilds/linux-arm64.node"
           printf '%s\n' "$GITHUB_SHA" > "$stage/public/release.txt"
-          (cd "$stage" && exec env HOSTNAME=127.0.0.1 PORT=3210 node server.js) &
+          data=$(mktemp -d)
+          (cd "$stage" && exec env HOSTNAME=127.0.0.1 PORT=3210 NODE_ENV=production \
+            BLOG_DB_PATH="$data/blog.db" BLOG_MEDIA_DIR="$data/media" \
+            BETTER_AUTH_SECRET="$(openssl rand -base64 32)" BETTER_AUTH_URL=http://127.0.0.1:3210 \
+            node server.js) &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:3210/
@@ -43,9 +49,11 @@ jobs:
             curl -fsS -o /dev/null "http://127.0.0.1:3210/projects/$path"
           done
           curl -fsS -o /dev/null -H 'Accept: image/webp' 'http://127.0.0.1:3210/_next/image?url=%2Fimages%2Fdeparture-horizon-mobile.webp&w=640&q=75'
-          for path in robots.txt sitemap.xml llms.txt; do
+          for path in robots.txt sitemap.xml llms.txt blog blog/rss.xml studio/login; do
             curl -fsS -o /dev/null "http://127.0.0.1:3210/$path"
           done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio)" = 307
+          test -f "$data/blog.db"
           test "$(curl -fsS http://127.0.0.1:3210/release.txt)" = "$GITHUB_SHA"
           tar -C "$stage" --exclude='./.next/cache' -czf portfolio-arm64.tar.gz .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -119,7 +127,7 @@ jobs:
                 curl -fsS --max-time 10 -o /dev/null "https://awaisarif.tech/projects/$path"
               done
               curl -fsS --max-time 10 -o /dev/null -H 'Accept: image/webp' 'https://awaisarif.tech/_next/image?url=%2Fimages%2Fdeparture-horizon-mobile.webp&w=640&q=75'
-              for path in robots.txt sitemap.xml llms.txt; do
+              for path in robots.txt sitemap.xml llms.txt blog blog/rss.xml studio/login; do
                 curl -fsS --max-time 10 -o /dev/null "https://awaisarif.tech/$path"
               done
               printf 'Verified commit `%s` at https://awaisarif.tech\n' "$live" >> "$GITHUB_STEP_SUMMARY"

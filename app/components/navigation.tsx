@@ -1,9 +1,9 @@
-import { BriefcaseBusiness, CalendarDays, CircleHelp, FolderOpen, Layers } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, CircleHelp, FolderOpen, Layers, NotebookPen } from "lucide-react";
 import { sectionLinks } from "../content/profile";
 import { FloatingNav } from "./aceternity/floating-navbar";
 import { BrandLogo } from "./brand-logo";
 
-const icons = [BriefcaseBusiness, FolderOpen, Layers, CircleHelp, CalendarDays];
+const icons = [BriefcaseBusiness, FolderOpen, Layers, NotebookPen, CircleHelp, CalendarDays];
 
 export function Navigation() {
   return (

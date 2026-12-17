@@ -15,3 +15,9 @@ sudo journalctl -u awais-tech-deploy.service -u awais-tech.service -n 60
 A release that fails its health check is replaced with the previous working release when one exists. To roll back an otherwise healthy release through CI, revert the offending commit and push the revert to `master`.
 
 The GitHub Actions secret `PORTFOLIO_RELEASE_SIGNING_KEY` holds the private key, and `/etc/awais-tech/release-signing.pub` holds the verification key on Oracle. To rotate the signing key, pause the deployment timer, update both keys, publish a fresh commit, then resume the timer and verify the HTTPS release marker. The managed application files are under `/srv/awais-tech/`, and the image cache is under `/var/cache/awais-tech/`.
+
+## Blog data
+
+The blog keeps its SQLite database and uploaded images in `/var/lib/awais-tech/`, outside the release folders, so deploys never touch them. `awais-tech-blog.conf` is installed as the drop-in `/etc/systemd/system/awais-tech.service.d/blog.conf`. It creates that folder and loads `/etc/awais-tech/blog.env` (root-owned, group `awais-web`, mode 0640), which holds `BETTER_AUTH_SECRET`, `STUDIO_SETUP_TOKEN` and `INDEXNOW_KEY`. Database migrations in `drizzle/` run when the app first opens the database.
+
+To create the first studio admin, read the token with `sudo grep STUDIO_SETUP_TOKEN /etc/awais-tech/blog.env` and open `https://awaisarif.tech/studio/setup`. The page only works while no account exists.

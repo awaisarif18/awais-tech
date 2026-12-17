@@ -4,8 +4,8 @@ import { siteUrl } from "./content/seo";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: "*", allow: "/" },
-      { userAgent: "OAI-SearchBot", allow: "/" },
+      { userAgent: "*", allow: "/", disallow: ["/studio", "/api/"] },
+      { userAgent: "OAI-SearchBot", allow: "/", disallow: ["/studio", "/api/"] },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,
   };

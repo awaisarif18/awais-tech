@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { projects } from "../content/projects";
 import { homeDescription, role, services, siteName, siteUrl } from "../content/seo";
+import { listPublishedPosts } from "../lib/blog/posts";
 
-export const dynamic = "force-static";
-
-export function GET() {
+export async function GET() {
+  await connection();
+  const posts = listPublishedPosts({ limit: 100 }).filter((post) => !post.noindex);
   const content = [
     `# ${siteName}`,
     "",
@@ -12,6 +14,8 @@ export function GET() {
     "## Articles",
     "",
     `- [What Is a Forward Deployed Engineer?](${siteUrl}/forward-deployed-engineer): What the role involves, how it differs from similar jobs, and examples from my projects.`,
+    ...posts.map((post) => `- [${post.title}](${siteUrl}/blog/${post.slug}): ${post.seoDescription || post.excerpt}`),
+    `- [All posts](${siteUrl}/blog)`,
     "",
     "## Services",
     "",

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Navigation } from "./components/navigation";
 import { DeferredCubes } from "./components/deferred-cubes";
+import { SiteChrome } from "./components/site-chrome";
 import { homeDescription, homeTitle, siteName, siteUrl } from "./content/seo";
 import "@fontsource-variable/zalando-sans-expanded/wght.css";
 import "@fontsource-variable/source-sans-3/wght.css";
@@ -23,8 +24,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" data-scroll-behavior="smooth">
       <body>
         <a className="skip-link" href="#main">Skip to Content</a>
-        <div className="site-cubes" aria-hidden="true"><DeferredCubes /></div>
-        <Navigation />
+        <SiteChrome>
+          <div className="site-cubes" aria-hidden="true"><DeferredCubes /></div>
+          <Navigation />
+        </SiteChrome>
         {children}
       </body>
     </html>

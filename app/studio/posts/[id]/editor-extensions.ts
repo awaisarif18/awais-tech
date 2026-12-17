@@ -1,0 +1,22 @@
+import type { Extensions } from "@tiptap/core";
+import { Placeholder } from "@tiptap/extensions";
+import { ReactNodeViewRenderer } from "@tiptap/react";
+import { blogExtensions, BlogImage, Callout, CtaButton, Faq } from "../../../lib/blog/extensions";
+import { CalloutView, CtaView, FaqView, ImageView } from "./node-views";
+
+const withViews: Record<string, Extensions[number]> = {
+  image: BlogImage.extend({ addNodeView: () => ReactNodeViewRenderer(ImageView) }),
+  callout: Callout.extend({ addNodeView: () => ReactNodeViewRenderer(CalloutView) }),
+  ctaButton: CtaButton.extend({ addNodeView: () => ReactNodeViewRenderer(CtaView) }),
+  faq: Faq.extend({ addNodeView: () => ReactNodeViewRenderer(FaqView) }),
+};
+
+/** The shared schema, with editing controls for the custom blocks. */
+export function editorExtensions(): Extensions {
+  return [
+    ...blogExtensions().map((extension) => withViews[extension.name] ?? extension),
+    Placeholder.configure({
+      placeholder: ({ node }) => (node.type.name === "heading" ? "Heading" : "Write, or paste text and images…"),
+    }),
+  ];
+}

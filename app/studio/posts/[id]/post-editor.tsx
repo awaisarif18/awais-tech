@@ -1,0 +1,394 @@
+"use client";
+
+import type { JSONContent } from "@tiptap/core";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { analyseContent, slugify } from "../../../lib/blog/content";
+import { runSeoChecks } from "../../../lib/blog/seo";
+import { LocalTime } from "../../local-time";
+import { uploadImage } from "../../media/media-client";
+import { setMediaAlt } from "../../media/actions";
+import { deletePostAction, publishPostAction, savePostAction, setStatusAction } from "../actions";
+import { editorExtensions } from "./editor-extensions";
+import { internalLinksListId } from "./node-views";
+import { SeoPanel } from "./seo-panel";
+import { Toolbar } from "./toolbar";
+
+export type EditorFields = {
+  title: string;
+  slug: string;
+  excerpt: string;
+  seoTitle: string;
+  seoDescription: string;
+  focusKeyword: string;
+  canonicalUrl: string;
+  noindex: boolean;
+  coverMediaId: string | null;
+  tags: string;
+};
+
+type Initial = Omit<EditorFields, "tags"> & {
+  id: string;
+  version: number;
+  status: "draft" | "review" | "published" | "archived";
+  publishedAt: string | null;
+  contentJson: JSONContent;
+  tags: string[];
+  authorName: string;
+  source: string;
+  hasPending: boolean;
+};
+
+type LibraryItem = { id: string; url: string; alt: string; width: number; height: number };
+type SaveState = "saved" | "dirty" | "saving" | "error";
+
+const snapshot = (value: { fields: EditorFields; doc: JSONContent }) => JSON.stringify(value);
+
+const toLocalInput = (iso: string | null) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+
+export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks }: {
+  initial: Initial;
+  canPublish: boolean;
+  library: LibraryItem[];
+  internalLinks: { href: string; label: string }[];
+}) {
+  const [fields, setFields] = useState<EditorFields>({ ...initial, tags: initial.tags.join(", ") });
+  const [doc, setDoc] = useState<JSONContent>(initial.contentJson);
+  const [status, setStatus] = useState(initial.status);
+  const [publishedAt, setPublishedAt] = useState(initial.publishedAt);
+  const [library, setLibrary] = useState(initialLibrary);
+  const [saveState, setSaveState] = useState<SaveState>("saved");
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [tab, setTab] = useState<"post" | "seo">("post");
+  const [schedule, setSchedule] = useState(toLocalInput(initial.publishedAt && new Date(initial.publishedAt) > new Date() ? initial.publishedAt : null));
+  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(initial.hasPending);
+
+  const version = useRef(initial.version);
+  const latest = useRef({ fields, doc });
+  // The slug follows the title until it is edited by hand or the post has been published.
+  const slugTouched = useRef(Boolean(initial.publishedAt) || (initial.title.trim() !== "" && initial.slug !== slugify(initial.title)));
+  const saving = useRef<Promise<boolean> | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const savedSnapshot = useRef(snapshot({ fields, doc }));
+
+  useEffect(() => {
+    latest.current = { fields, doc };
+  }, [fields, doc]);
+
+  const save = useCallback(async (): Promise<boolean> => {
+    if (saving.current) await saving.current;
+    if (timer.current) clearTimeout(timer.current);
+    const run = (async () => {
+      setSaveState("saving");
+      const { fields, doc } = latest.current;
+      const sent = snapshot({ fields, doc });
+      const result = await savePostAction(initial.id, version.current, {
+        ...fields,
+        tags: fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
+        // ProseMirror attrs have no prototype, which Server Actions reject. Send a plain copy.
+        contentJson: JSON.parse(JSON.stringify(doc)),
+      });
+      if (!result.ok) {
+        setSaveState("error");
+        setMessage({ kind: "error", text: result.error });
+        return false;
+      }
+      version.current = result.version;
+      setPending(result.pending);
+      if (result.slug !== latest.current.fields.slug) setFields((current) => ({ ...current, slug: result.slug }));
+      savedSnapshot.current = sent;
+      setSaveState(snapshot(latest.current) === sent ? "saved" : "dirty");
+      setMessage((current) => (current?.kind === "error" ? null : current));
+      return true;
+    })();
+    saving.current = run;
+    const ok = await run;
+    saving.current = null;
+    return ok;
+  }, [initial.id]);
+
+  // Autosave a moment after typing stops.
+  useEffect(() => {
+    if (snapshot({ fields, doc }) === savedSnapshot.current) return;
+    setSaveState("dirty");
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => void save(), 1500);
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, [fields, doc, save]);
+
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (saveState !== "saved") event.preventDefault();
+    };
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        void save();
+      }
+    };
+    window.addEventListener("beforeunload", warn);
+    window.addEventListener("keydown", shortcut);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("keydown", shortcut);
+    };
+  }, [saveState, save]);
+
+  const insertFiles = useCallback(async (editor: Editor, files: File[], position?: number) => {
+    const images = files.filter((file) => file.type.startsWith("image/"));
+    if (!images.length) return false;
+    setMessage({ kind: "ok", text: `Uploading ${images.length} image${images.length > 1 ? "s" : ""}…` });
+    try {
+      for (const file of images) {
+        const item = await uploadImage(file);
+        setLibrary((current) => [item, ...current]);
+        const content = { type: "image", attrs: { src: item.url, alt: "", width: item.width, height: item.height } };
+        if (position === undefined) editor.chain().focus().insertContent(content).run();
+        else editor.chain().focus().insertContentAt(position, content).run();
+      }
+      setMessage({ kind: "ok", text: "Image added. Write its alt text below the image." });
+    } catch (error) {
+      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Upload failed." });
+    }
+    return true;
+  }, []);
+
+  const editorRef = useRef<Editor | null>(null);
+  const editor = useEditor({
+    extensions: useMemo(() => editorExtensions(), []),
+    content: initial.contentJson,
+    immediatelyRender: false,
+    editorProps: {
+      attributes: { class: "ed-content post-body", "aria-label": "Post content" },
+      handlePaste: (_view, event) => {
+        const files = [...(event.clipboardData?.files ?? [])];
+        if (!files.some((file) => file.type.startsWith("image/")) || !editorRef.current) return false;
+        void insertFiles(editorRef.current, files);
+        return true;
+      },
+      handleDrop: (view, event) => {
+        const files = [...(event.dataTransfer?.files ?? [])];
+        if (!files.some((file) => file.type.startsWith("image/")) || !editorRef.current) return false;
+        const position = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+        event.preventDefault();
+        void insertFiles(editorRef.current, files, position);
+        return true;
+      },
+    },
+    onUpdate: ({ editor }) => setDoc(editor.getJSON()),
+  });
+  useEffect(() => {
+    editorRef.current = editor;
+    // Lets local browser tests drive the editor. Never shipped to production.
+    if (process.env.NODE_ENV === "development") (window as unknown as { __studioEditor?: Editor | null }).__studioEditor = editor;
+  }, [editor]);
+
+  const set = useCallback((patch: Partial<EditorFields>) => {
+    setFields((current) => {
+      const next = { ...current, ...patch };
+      if (patch.slug !== undefined) slugTouched.current = true;
+      if (patch.title !== undefined && !slugTouched.current) next.slug = slugify(patch.title) || current.slug;
+      return next;
+    });
+  }, []);
+
+  const stats = useMemo(() => analyseContent(doc), [doc]);
+  const coverAlt = library.find((item) => item.id === fields.coverMediaId)?.alt ?? "";
+  const checks = useMemo(() => runSeoChecks({ ...fields, coverAlt, contentJson: doc }, stats), [fields, coverAlt, doc, stats]);
+  const blocking = checks.filter((check) => check.blocking);
+  const live = status === "published" && publishedAt && new Date(publishedAt) <= new Date();
+  const scheduled = status === "published" && publishedAt && new Date(publishedAt) > new Date();
+  const cover = library.find((item) => item.id === fields.coverMediaId);
+
+  async function withSaved<T>(work: () => Promise<T>) {
+    setBusy(true);
+    setMessage(null);
+    const ok = saveState === "saved" ? true : await save();
+    const result = ok ? await work() : null;
+    setBusy(false);
+    return result;
+  }
+
+  async function publish(when: string | null) {
+    await withSaved(async () => {
+      const result = await publishPostAction(initial.id, version.current, when ? new Date(when).toISOString() : null);
+      if (!result.ok) return setMessage({ kind: "error", text: result.error });
+      version.current = result.version;
+      setStatus("published");
+      setPending(false);
+      setPublishedAt(result.publishedAt);
+      const future = new Date(result.publishedAt) > new Date();
+      setMessage({ kind: "ok", text: future ? `Scheduled for ${new Date(result.publishedAt).toLocaleString()}.` : "Published. It’s live on the blog now." });
+    });
+  }
+
+  async function changeStatus(next: "draft" | "review" | "archived") {
+    await withSaved(async () => {
+      const result = await setStatusAction(initial.id, version.current, next);
+      if (!result.ok) return setMessage({ kind: "error", text: result.error });
+      version.current = result.version;
+      setPending(false);
+      setStatus(next);
+      setMessage({ kind: "ok", text: next === "review" ? "Sent for review." : next === "draft" ? "Moved back to draft. It’s no longer on the blog." : "Archived." });
+    });
+  }
+
+  async function remove() {
+    if (!window.confirm("Delete this post permanently? This can’t be undone.")) return;
+    const result = await deletePostAction(initial.id);
+    if (result && !result.ok) setMessage({ kind: "error", text: result.error });
+  }
+
+  const saveLabel = { saved: "All changes saved", dirty: "Unsaved changes", saving: "Saving…", error: "Not saved" }[saveState];
+
+  return (
+    <div className="ed-layout">
+      <datalist id={internalLinksListId}>
+        {internalLinks.map((link) => <option key={link.href} value={link.href}>{link.label}</option>)}
+      </datalist>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(event) => {
+          const files = [...(event.target.files ?? [])];
+          event.target.value = "";
+          if (editor) void insertFiles(editor, files);
+        }}
+      />
+
+      <div className="ed-main">
+        <div className="ed-statusbar">
+          <Link href="/studio" className="studio-button studio-button--ghost">← Posts</Link>
+          <span className={`ed-save ed-save--${saveState}`} role="status">{saveLabel}</span>
+          {saveState === "error" && <button type="button" className="studio-button" onClick={() => void save()}>Retry save</button>}
+          <Link href={`/studio/posts/${initial.id}/preview`} target="_blank" className="studio-button" onClick={() => void save()}>Preview</Link>
+        </div>
+        {message && <p className={`studio-alert studio-alert--${message.kind}`} role="status">{message.text}</p>}
+        <textarea
+          className="ed-title"
+          rows={1}
+          value={fields.title}
+          maxLength={200}
+          placeholder="Post title"
+          aria-label="Post title"
+          onChange={(event) => set({ title: event.target.value.replace(/\n/g, " ") })}
+        />
+        {editor && <Toolbar editor={editor} onPickImage={() => fileInput.current?.click()} />}
+        <EditorContent editor={editor} />
+      </div>
+
+      <aside className="ed-side" aria-label="Post settings">
+        <div className="ed-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={tab === "post"} onClick={() => setTab("post")}>Post</button>
+          <button type="button" role="tab" aria-selected={tab === "seo"} onClick={() => setTab("seo")}>
+            SEO {blocking.length > 0 && <span className="studio-badge studio-badge--review">{blocking.length}</span>}
+          </button>
+        </div>
+
+        {tab === "seo" ? (
+          <SeoPanel fields={fields} set={set} checks={checks} stats={stats} />
+        ) : (
+          <div className="ed-panel">
+            <section className="ed-publish">
+              <p>
+                <span className={`studio-badge studio-badge--${scheduled ? "scheduled" : status}`}>{scheduled ? "scheduled" : status}</span>{" "}
+                {live && publishedAt && <span className="studio-hint">since <LocalTime iso={publishedAt} dateOnly /></span>}
+                {scheduled && publishedAt && <span className="studio-hint">for <LocalTime iso={publishedAt} /></span>}
+              </p>
+              {live && pending && <p className="studio-alert studio-alert--ok" style={{ color: "var(--studio-warn)", borderColor: "#5a4a22", background: "#211d13" }}>You have changes that aren’t live yet. Click “Update live post” to publish them.</p>}
+              <p className="studio-hint">By {initial.authorName}{initial.source !== "manual" && ` · created by ${initial.source}`}</p>
+
+              {canPublish ? (
+                <>
+                  <button type="button" className="studio-button studio-button--primary" disabled={busy || blocking.length > 0} onClick={() => void publish(null)}>
+                    {live ? (pending ? "Update live post" : "Republish") : "Publish now"}
+                  </button>
+                  {blocking.length > 0 && <small className="studio-hint">Fix {blocking.length} SEO {blocking.length === 1 ? "problem" : "problems"} first (see the SEO tab).</small>}
+                  <label className="studio-field">
+                    <span>Or schedule</span>
+                    <input type="datetime-local" value={schedule} onChange={(event) => setSchedule(event.target.value)} />
+                  </label>
+                  <button type="button" className="studio-button" disabled={busy || !schedule || blocking.length > 0} onClick={() => void publish(schedule)}>Schedule</button>
+                  {status === "published" && <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("draft")}>Unpublish</button>}
+                  {status === "review" && <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("draft")}>Send back to draft</button>}
+                </>
+              ) : status === "draft" ? (
+                <button type="button" className="studio-button studio-button--primary" disabled={busy} onClick={() => void changeStatus("review")}>Submit for review</button>
+              ) : status === "review" ? (
+                <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("draft")}>Withdraw from review</button>
+              ) : null}
+              {live && <a className="studio-button studio-button--ghost" href={`/blog/${fields.slug}`} target="_blank" rel="noreferrer">View live post ↗</a>}
+            </section>
+
+            <label className="studio-field">
+              <span>URL</span>
+              <div className="ed-slug"><span>/blog/</span><input type="text" value={fields.slug} maxLength={75} onChange={(event) => set({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} onBlur={() => set({ slug: slugify(fields.slug) })} /></div>
+              {initial.publishedAt && <small>Changing a published URL adds a redirect from the old one.</small>}
+            </label>
+
+            <label className="studio-field">
+              <span>Excerpt</span>
+              <textarea rows={3} value={fields.excerpt} maxLength={400} placeholder="One or two sentences for the blog list" onChange={(event) => set({ excerpt: event.target.value })} />
+            </label>
+
+            <label className="studio-field">
+              <span>Tags</span>
+              <input type="text" value={fields.tags} placeholder="RAG, Automation" onChange={(event) => set({ tags: event.target.value })} />
+              <small>Separate with commas. Up to 8.</small>
+            </label>
+
+            <div className="studio-field">
+              <span>Cover image</span>
+              {cover ? (
+                <div className="ed-cover">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- studio preview */}
+                  <img src={cover.url} alt={cover.alt} />
+                  <input
+                    type="text"
+                    aria-label="Cover image alt text"
+                    placeholder="Alt text: describe the cover image"
+                    value={cover.alt}
+                    maxLength={300}
+                    onChange={(event) => setLibrary((items) => items.map((item) => (item.id === cover.id ? { ...item, alt: event.target.value } : item)))}
+                    onBlur={async (event) => {
+                      const result = await setMediaAlt(cover.id, event.target.value);
+                      if (result.error) setMessage({ kind: "error", text: result.error });
+                    }}
+                  />
+                  <button type="button" className="studio-button studio-button--ghost" onClick={() => set({ coverMediaId: null })}>Remove cover</button>
+                </div>
+              ) : <small>Shown on the blog list and when the post is shared. 1200×630 or larger works best.</small>}
+              <details className="ed-picker">
+                <summary className="studio-button">Choose from media</summary>
+                <div className="ed-picker-grid">
+                  {library.map((item) => (
+                    <button type="button" key={item.id} onClick={() => set({ coverMediaId: item.id })} aria-label={item.alt || "Image without alt text"} aria-pressed={item.id === fields.coverMediaId}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- studio thumbnails */}
+                      <img src={item.url} alt="" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
+              </details>
+            </div>
+
+            {(status !== "published" || canPublish) && status !== "published" && (
+              <button type="button" className="studio-button studio-button--danger" onClick={() => void remove()}>Delete post</button>
+            )}
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
