@@ -1,9 +1,35 @@
 "use client";
 
 import { NodeViewContent, NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
+import { GripVertical } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { CalloutTone, CtaVariant, FaqItem } from "../../../lib/blog/extensions";
 
 export const internalLinksListId = "studio-internal-links";
+
+/**
+ * Only this grip drags a block. Making the whole block draggable stops the mouse
+ * from placing the cursor or selecting text in the block's fields.
+ */
+function DragHandle() {
+  return (
+    <span className="ed-grip" contentEditable={false} draggable data-drag-handle title="Drag to move" aria-hidden="true">
+      <GripVertical size={14} />
+    </span>
+  );
+}
+
+/** Same rule as the public page: site paths, https links and email addresses. */
+function validHref(href: string) {
+  const value = href.trim();
+  if (/^\/(?!\/)/.test(value)) return true;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" || url.protocol === "mailto:";
+  } catch {
+    return false;
+  }
+}
 
 /** Asks the editor to open the media library and put the chosen image at this position. */
 export const replaceImageEvent = "studio:replace-image";
@@ -12,9 +38,9 @@ export function ImageView({ node, updateAttributes, selected, getPos, deleteNode
   const alt = String(node.attrs.alt ?? "");
   if (node.attrs.missing || !node.attrs.src) {
     return (
-      <NodeViewWrapper className={`ed-block${selected ? " is-selected" : ""}`} data-drag-handle>
+      <NodeViewWrapper className={`ed-block${selected ? " is-selected" : ""}`} >
         <div contentEditable={false} className="ed-missing">
-          <strong>Missing image</strong>
+          <strong><DragHandle /> Missing image</strong>
           <code>{String(node.attrs.missing ?? "No file")}</code>
           {alt && <span className="studio-hint">Alt text: {alt}</span>}
           <div className="studio-toolbar-row">
@@ -27,7 +53,8 @@ export function ImageView({ node, updateAttributes, selected, getPos, deleteNode
     );
   }
   return (
-    <NodeViewWrapper className={`ed-block ed-image${selected ? " is-selected" : ""}`} data-drag-handle>
+    <NodeViewWrapper className={`ed-block ed-image${selected ? " is-selected" : ""}`}>
+      <div className="ed-block-title" contentEditable={false}><span><DragHandle /> Image</span></div>
       {/* eslint-disable-next-line @next/next/no-img-element -- editor preview */}
       <img src={node.attrs.src} alt={alt} draggable={false} />
       <div className="ed-block-fields" contentEditable={false}>
@@ -60,26 +87,98 @@ export function CalloutView({ node, updateAttributes }: ReactNodeViewProps) {
 
 export function CtaView({ node, updateAttributes, deleteNode, selected }: ReactNodeViewProps) {
   const variant = node.attrs.variant as CtaVariant;
+  const label = String(node.attrs.label ?? "");
+  const href = String(node.attrs.href ?? "");
+  const complete = Boolean(label.trim()) && validHref(href);
+  // New or unfinished buttons open with their fields; finished ones show as they will on the blog.
+  const [editing, setEditing] = useState(!complete);
+  const [tried, setTried] = useState(false);
+  const labelInput = useRef<HTMLInputElement>(null);
+
+  // A new, empty button: put the cursor in Label. The editor takes focus back right after
+  // inserting a block, so wait until it has, or the typing lands in the paragraph below.
+  useEffect(() => {
+    if (label || href) return;
+    // The block is drawn off-page first and attached a moment later, so retry briefly.
+    let tries = 0;
+    let timer = 0;
+    const focus = () => {
+      const input = labelInput.current;
+      if (input?.isConnected) {
+        input.focus();
+        if (document.activeElement === input) return;
+      }
+      if ((tries += 1) < 15) timer = window.setTimeout(focus, 40);
+    };
+    timer = window.setTimeout(focus, 40);
+    return () => window.clearTimeout(timer);
+    // Only when the block first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!editing) {
+    return (
+      <NodeViewWrapper className={`ed-block ed-cta ed-cta--preview${selected ? " is-selected" : ""}`}>
+        <div className="ed-block-title" contentEditable={false}>
+          <span><DragHandle /> Button</span>
+          <span className="ed-block-actions">
+            <button type="button" className="ed-block-edit" onClick={() => setEditing(true)}>Edit</button>
+            <button type="button" onClick={deleteNode} aria-label="Remove button">Remove</button>
+          </span>
+        </div>
+        <p className="post-cta ed-cta-sample" contentEditable={false}>
+          <span className={`action${variant === "primary" ? " action--primary" : ""}`}>{label}</span>
+          <small className="ed-cta-target">→ {href}</small>
+        </p>
+      </NodeViewWrapper>
+    );
+  }
+
   return (
-    <NodeViewWrapper className={`ed-block ed-cta${selected ? " is-selected" : ""}`} data-drag-handle>
-      <div className="ed-block-title" contentEditable={false}>Button <button type="button" onClick={deleteNode} aria-label="Remove button">Remove</button></div>
-      <div className="ed-block-fields ed-block-fields--row" contentEditable={false}>
+    <NodeViewWrapper className={`ed-block ed-cta${selected ? " is-selected" : ""}`}>
+      <div className="ed-block-title" contentEditable={false}>
+        <span><DragHandle /> Button</span>
+        <button type="button" onClick={deleteNode} aria-label="Remove button">Remove</button>
+      </div>
+      <form
+        className="ed-block-fields ed-block-fields--row"
+        contentEditable={false}
+        onSubmit={(event) => {
+          event.preventDefault();
+          setTried(true);
+          if (complete) {
+            updateAttributes({ label: label.trim(), href: href.trim() });
+            setEditing(false);
+          }
+        }}
+      >
         <label>
           <span>Label</span>
-          <input type="text" value={node.attrs.label} maxLength={60} onChange={(event) => updateAttributes({ label: event.target.value })} />
+          <input ref={labelInput} type="text" value={label} maxLength={60} placeholder="Try the live app" onChange={(event) => updateAttributes({ label: event.target.value })} />
         </label>
         <label>
           <span>Link</span>
-          <input type="text" list={internalLinksListId} value={node.attrs.href} placeholder="/rag-chatbots or https://…" onChange={(event) => updateAttributes({ href: event.target.value.trim() })} />
+          <input
+            type="text"
+            list={internalLinksListId}
+            value={href}
+            placeholder="/rag-chatbots or https://…"
+            onChange={(event) => updateAttributes({ href: event.target.value })}
+            onBlur={(event) => updateAttributes({ href: event.target.value.trim() })}
+          />
         </label>
         <label>
           <span>Style</span>
           <select value={variant} onChange={(event) => updateAttributes({ variant: event.target.value })}>
-            <option value="primary">Primary</option>
-            <option value="secondary">Secondary</option>
+            <option value="primary">Primary (orange)</option>
+            <option value="secondary">Secondary (dark)</option>
           </select>
         </label>
-      </div>
+        <div className="ed-cta-done">
+          {tried && !complete && <span className="ed-required">{label.trim() ? "Use a site path like /rag-chatbots or a full https:// link." : "Add a label."}</span>}
+          <button type="submit" className="studio-button studio-button--primary">Done</button>
+        </div>
+      </form>
     </NodeViewWrapper>
   );
 }
@@ -88,8 +187,8 @@ export function FaqView({ node, updateAttributes, deleteNode, selected }: ReactN
   const items = (node.attrs.items ?? []) as FaqItem[];
   const set = (next: FaqItem[]) => updateAttributes({ items: next });
   return (
-    <NodeViewWrapper className={`ed-block ed-faq${selected ? " is-selected" : ""}`} data-drag-handle>
-      <div className="ed-block-title" contentEditable={false}>FAQ <button type="button" onClick={deleteNode} aria-label="Remove FAQ">Remove</button></div>
+    <NodeViewWrapper className={`ed-block ed-faq${selected ? " is-selected" : ""}`}>
+      <div className="ed-block-title" contentEditable={false}><span><DragHandle /> FAQ</span> <button type="button" onClick={deleteNode} aria-label="Remove FAQ">Remove</button></div>
       <div className="ed-block-fields" contentEditable={false}>
         {items.map((item, index) => (
           <fieldset key={index} className="ed-faq-item">

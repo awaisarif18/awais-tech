@@ -7,7 +7,6 @@ import {
   Minus, Pilcrow, Quote, Redo2, Rows3, SquareCode, Strikethrough, Table, Trash2, Underline, Undo2, CirclePlay,
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { appointmentUrl } from "../../../content/profile";
 import { internalLinksListId } from "./node-views";
 
 type Bar = "link" | "youtube" | null;
@@ -100,7 +99,8 @@ export function Toolbar({ editor, onPickImage, onPasteMarkdown }: { editor: Edit
         <ToolButton label="YouTube video" onClick={() => open("youtube")}><CirclePlay size={17} /></ToolButton>
         <ToolButton label="Table" active={state.table} onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><Table size={17} /></ToolButton>
         <ToolButton label="Callout" active={state.callout} onClick={() => (state.callout ? chain().lift("callout").run() : chain().wrapIn("callout").run())}><Megaphone size={17} /></ToolButton>
-        <ToolButton label="Button" onClick={() => chain().insertContent({ type: "ctaButton", attrs: { label: "Book a Discovery Call", href: appointmentUrl, variant: "primary" } }).run()}>
+        {/* No focus() here: the new block puts the cursor in its Label field, and the editor would take it back. */}
+        <ToolButton label="Button" onClick={() => editor.chain().insertContent({ type: "ctaButton", attrs: { label: "", href: "", variant: "primary" } }).run()}>
           <span className="ed-tool-text">Button</span>
         </ToolButton>
         <ToolButton label="FAQ" onClick={() => chain().insertContent({ type: "faq", attrs: { items: [{ question: "", answer: "" }] } }).run()}><MessageCircleQuestion size={17} /></ToolButton>

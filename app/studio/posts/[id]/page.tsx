@@ -1,6 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { appointmentUrl } from "../../../content/profile";
 import { projects } from "../../../content/projects";
 import { services } from "../../../content/seo";
 import { listBylineOptions } from "../../../lib/blog/authors";
@@ -24,6 +25,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
   }
 
   const internalLinks = [
+    { href: appointmentUrl, label: "Book a discovery call (calendar)" },
     { href: "/", label: "Home" },
     { href: "/projects", label: "Projects" },
     { href: "/blog", label: "Blog" },

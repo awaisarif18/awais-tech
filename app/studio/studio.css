@@ -368,3 +368,15 @@
 .ed-missing { display: grid; gap: 0.5rem; justify-items: start; padding: 1rem; border: 2px dashed #6b3a35; border-radius: 8px; background: #2a1614; color: var(--paper); }
 .ed-missing code { overflow-wrap: anywhere; color: var(--studio-danger); }
 .ed-paste-dialog textarea { min-block-size: 280px; font-family: ui-monospace, monospace; font-size: 0.85rem; }
+
+/* Block handles and the button preview */
+.ed-block-title > span:first-child { display: inline-flex; gap: 0.35rem; align-items: center; }
+.ed-grip { display: inline-grid; place-items: center; inline-size: 20px; block-size: 20px; border-radius: 4px; color: var(--muted); cursor: grab; }
+.ed-grip:hover { background: var(--studio-panel-2); color: var(--paper); }
+.ed-grip:active { cursor: grabbing; }
+.ed-block-actions { display: inline-flex; gap: 0.9rem; }
+.ed-block-title .ed-block-edit { color: var(--teal); }
+.ed-cta-done { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: flex-end; grid-column: 1 / -1; }
+.ed-cta--preview { background: transparent; }
+.ed-content .ed-cta-sample { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 0.2rem 0; }
+.ed-cta-target { overflow: hidden; max-inline-size: 100%; color: var(--muted); font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; }
