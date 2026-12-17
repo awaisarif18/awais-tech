@@ -22,6 +22,13 @@
       "when": 1797518167831,
       "tag": "0002_team",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797520863038,
+      "tag": "0003_indexnow_pings",
+      "breakpoints": true
     }
   ]
 }

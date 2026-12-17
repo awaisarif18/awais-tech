@@ -3,9 +3,8 @@
 import { getSchema, type JSONContent } from "@tiptap/core";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { redirect } from "next/navigation";
-import { siteUrl } from "../../content/seo";
 import { blogExtensions } from "../../lib/blog/extensions";
-import { pingIndexNow } from "../../lib/blog/indexnow";
+import { announcePosts } from "../../lib/blog/announce";
 import {
   changeStatus, createPost, deletePost, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
 } from "../../lib/blog/posts";
@@ -81,7 +80,8 @@ export async function publishPostAction(id: string, version: number, publishAt: 
     if (when && Number.isNaN(when.getTime())) throw new PostError("The publish date is invalid.");
     const result = publishPost(user, String(id), Number(version), when);
     logAudit(user.id, "post.publish", String(id), result.publishedAt.toISOString());
-    if (result.publishedAt <= new Date()) void pingIndexNow([`${siteUrl}/blog/${result.slug}`, `${siteUrl}/blog`]);
+    // Live now: tell search engines straight away. Scheduled posts are announced when their time comes.
+    if (result.publishedAt <= new Date()) void announcePosts([{ id: String(id), slug: result.slug }]);
     return { version: result.version, publishedAt: result.publishedAt.toISOString() };
   });
 }

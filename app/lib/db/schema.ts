@@ -39,6 +39,8 @@ export const posts = sqliteTable("posts", {
   /** Whose name the public sees. Null means the site owner. */
   bylineId: text("byline_id").references(() => user.id, { onDelete: "set null" }),
   publishedAt: integer("published_at", { mode: "timestamp_ms" }),
+  /** When search engines were last told about this post through IndexNow. */
+  indexnowPingedAt: integer("indexnow_pinged_at", { mode: "timestamp_ms" }),
   createdAt: createdAt(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(now),
   version: integer("version").notNull().default(1),
