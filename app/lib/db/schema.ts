@@ -115,6 +115,7 @@ export const invites = sqliteTable("invites", {
 
 export type AuthorLinks = { website?: string; linkedin?: string; x?: string; github?: string };
 
+/** Before 0005. Kept only so the migration history stays consistent; use `authors`. */
 export const authorProfiles = sqliteTable("author_profiles", {
   userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
   slug: text("slug").notNull().unique(),
@@ -153,3 +154,45 @@ export const auditLog = sqliteTable("audit_log", {
   target: text("target").notNull().default(""),
   detail: text("detail").notNull().default(""),
 });
+
+/**
+ * Everyone who can be credited on a post. Team members share their account id;
+ * guest authors have no login (user_id is empty).
+ */
+export const authors = sqliteTable("authors", {
+  id: text("id").primaryKey(),
+  userId: text("user_id").unique().references(() => user.id, { onDelete: "set null" }),
+  slug: text("slug").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  jobTitle: text("job_title").notNull().default(""),
+  bio: text("bio").notNull().default(""),
+  avatarMediaId: text("avatar_media_id").references(() => media.id, { onDelete: "set null" }),
+  links: text("links", { mode: "json" }).$type<AuthorLinks>().notNull().default({}),
+  isOwner: integer("is_owner", { mode: "boolean" }).notNull().default(false),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(now),
+});
+
+/** Who is credited on a post, in order. The first is the lead author ("By A, with B"). */
+export const postAuthors = sqliteTable("post_authors", {
+  postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+  authorId: text("author_id").notNull().references(() => authors.id, { onDelete: "cascade" }),
+  position: integer("position").notNull().default(0),
+}, (table) => [primaryKey({ columns: [table.postId, table.authorId] }), index("post_authors_author_idx").on(table.authorId)]);
+
+export const subscriberStatuses = ["pending", "active", "unsubscribed"] as const;
+
+/** Newsletter subscribers: double opt-in, nothing stored beyond the email and its status. */
+export const newsletterSubscribers = sqliteTable("newsletter_subscribers", {
+  id: text("id").primaryKey(),
+  email: text("email").notNull().unique(),
+  status: text("status", { enum: subscriberStatuses }).notNull().default("pending"),
+  confirmTokenHash: text("confirm_token_hash"),
+  confirmSentAt: integer("confirm_sent_at", { mode: "timestamp_ms" }),
+  unsubscribeToken: text("unsubscribe_token").notNull().unique(),
+  source: text("source").notNull().default(""),
+  createdAt: createdAt(),
+  confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
+  unsubscribedAt: integer("unsubscribed_at", { mode: "timestamp_ms" }),
+}, (table) => [index("newsletter_status_idx").on(table.status)]);

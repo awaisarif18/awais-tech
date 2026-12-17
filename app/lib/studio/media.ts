@@ -6,7 +6,7 @@ import { asc, desc, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { slugify } from "../blog/content";
 import { dataPaths, getDb } from "../db";
-import { authorProfiles, media, mediaFolders, posts, user } from "../db/schema";
+import { authors, media, mediaFolders, posts, user } from "../db/schema";
 
 sharp.concurrency(1);
 
@@ -182,8 +182,9 @@ export function mediaUsage() {
     const pendingCover = (post.pending as { coverMediaId?: string | null } | null)?.coverMediaId;
     if (pendingCover) add(byId, pendingCover, { ...use, label: `${use.label} (cover)` });
   }
-  for (const profile of db.select({ avatar: authorProfiles.avatarMediaId, name: authorProfiles.displayName }).from(authorProfiles).all()) {
-    if (profile.avatar) add(byId, profile.avatar, { label: `Profile photo of ${profile.name}`, href: "/studio/profile" });
+  for (const author of db.select({ avatar: authors.avatarMediaId, name: authors.displayName, userId: authors.userId }).from(authors).all()) {
+    // Team members edit their photo on Profile; guest authors are edited on Authors.
+    if (author.avatar) add(byId, author.avatar, { label: `Photo of ${author.name}`, href: author.userId ? "/studio/profile" : "/studio/authors" });
   }
   return (item: Pick<MediaItem, "id" | "fileName">) => [...(byId.get(item.id) ?? []), ...(byFile.get(item.fileName) ?? [])];
 }

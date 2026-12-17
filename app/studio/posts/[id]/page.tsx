@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { appointmentUrl } from "../../../content/profile";
 import { projects } from "../../../content/projects";
 import { services } from "../../../content/seo";
-import { listBylineOptions } from "../../../lib/blog/authors";
+import { listAuthorOptions } from "../../../lib/blog/authors";
 import { getPostForEditor, listPublishedPosts, listReviews, PostError } from "../../../lib/blog/posts";
 import { getMedia, mediaUrl } from "../../../lib/studio/media";
 import { can, requireStudioUser } from "../../../lib/studio/session";
@@ -61,13 +61,13 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           authorName: post.authorName ?? user.name,
           source: post.source,
           hasPending: post.hasPending,
-          bylineId: post.bylineId,
+          authorIds: post.authorIds,
           nextPostId: post.nextPostId,
         }}
         canPublish={can.publish(user)}
         library={library}
         internalLinks={internalLinks}
-        bylines={listBylineOptions()}
+        authorOptions={listAuthorOptions()}
         livePosts={listPublishedPosts({ limit: 300 }).filter((other) => other.id !== post.id).map((other) => ({ id: other.id, title: other.title }))}
         reviews={listReviews(post.id).map((review) => ({ ...review, createdAt: review.createdAt.toISOString() }))}
       />

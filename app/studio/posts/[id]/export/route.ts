@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { loadAuthors } from "../../../../lib/blog/authors";
 import { postToMarkdown } from "../../../../lib/blog/markdown";
 import { getPostForEditor, PostError } from "../../../../lib/blog/posts";
 import { getMedia, mediaUrl } from "../../../../lib/studio/media";
@@ -29,6 +30,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     coverUrl: cover ? mediaUrl(cover) : null,
     coverAlt: cover?.alt ?? "",
     contentJson: post.contentJson as JSONContent,
+    authors: loadAuthors().credited(post.authorIds).map((author) => author.name),
   });
   return new Response(text, {
     headers: {

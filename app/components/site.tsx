@@ -21,7 +21,7 @@ export function Footer() {
         {sectionLinks.map(({ label, href }) => <Link key={label} href={href}>{label}</Link>)}
       </nav>
       <div className="footer-meta">
-        <p>© {new Date().getFullYear()} Awais Arif</p>
+        <p>© {new Date().getFullYear()} Awais Arif · <Link href="/privacy">Privacy</Link></p>
         <nav aria-label="Find Awais online">
           {socialLinks.map(({ label, href }) => <LinkPreview key={label} url={href} title={label === "Email" ? "Email Awais" : `Awais on ${label}`}>{label}</LinkPreview>)}
         </nav>

@@ -4,6 +4,7 @@ import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { CodeBlock, HeadingAnchor } from "../../blog/post-reading";
 import { headingOutline } from "./content";
 import { blogExtensions, type FaqItem } from "./extensions";
 import { isInternalLink } from "./seo";
@@ -37,9 +38,11 @@ function SmartLink({ href, className, children }: { href: string; className?: st
   return <a href={href} className={className} rel={external ? "noopener noreferrer" : undefined}>{children}</a>;
 }
 
-export function PostBody({ doc }: { doc: JSONContent }) {
+/** `code` is the server-highlighted HTML for each code block, in order (see highlight.ts). */
+export function PostBody({ doc, code = [] }: { doc: JSONContent; code?: { html: string; language: string }[] }) {
   const headings = headingOutline(doc);
   let headingIndex = 0;
+  let codeIndex = 0;
 
   return renderToReactElement({
     content: doc,
@@ -50,7 +53,11 @@ export function PostBody({ doc }: { doc: JSONContent }) {
           const id = headings[headingIndex++]?.id;
           const level = Math.min(4, Math.max(2, Number(node.attrs.level)));
           const Tag = `h${level}` as "h2" | "h3" | "h4";
-          return <Tag id={id}>{children}</Tag>;
+          return <Tag id={id}>{children}{id && <HeadingAnchor id={id} />}</Tag>;
+        },
+        codeBlock: ({ children }) => {
+          const highlighted = code[codeIndex++];
+          return highlighted ? <CodeBlock html={highlighted.html} language={highlighted.language} /> : <pre><code>{children}</code></pre>;
         },
         image: ({ node }) => {
           const src = String(node.attrs.src ?? "");

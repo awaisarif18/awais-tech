@@ -17,7 +17,7 @@ export async function GET() {
       <guid isPermaLink="true">${url}</guid>
       <pubDate>${(post.publishedAt ?? post.updatedAt).toUTCString()}</pubDate>
       <description>${escape(post.excerpt || post.seoDescription)}</description>
-      <dc:creator>${escape(authors.resolve(post.bylineId).name)}</dc:creator>
+${authors.credited(post.authorIds).map((author) => `      <dc:creator>${escape(author.name)}</dc:creator>`).join("\n")}
     </item>`;
   });
 

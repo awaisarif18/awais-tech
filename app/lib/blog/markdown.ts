@@ -38,6 +38,8 @@ export type ImportedFields = {
   canonicalUrl: string;
   cover: string;
   coverAlt: string;
+  /** Names or slugs, lead author first. Matched to existing authors on import. */
+  authors: string[];
 };
 
 const extensions = blogExtensions();
@@ -217,6 +219,7 @@ const str = (value: unknown, max: number) => (typeof value === "string" || typeo
 function readFields(data: Record<string, unknown>): ImportedFields {
   const tags = Array.isArray(data.tags) ? data.tags : typeof data.tags === "string" ? data.tags.split(",") : [];
   const canonical = str(data.canonical ?? data.canonical_url, 300);
+  const authorList = Array.isArray(data.authors) ? data.authors : typeof data.authors === "string" ? data.authors.split(",") : typeof data.author === "string" ? [data.author] : [];
   return {
     title: str(data.title, 200),
     seoTitle: str(data.seo_title ?? data.seoTitle, 120),
@@ -228,6 +231,7 @@ function readFields(data: Record<string, unknown>): ImportedFields {
     canonicalUrl: /^https:\/\//i.test(canonical) ? canonical : "",
     cover: str(data.cover ?? data.image ?? data.cover_image, 2000),
     coverAlt: str(data.cover_alt ?? data.coverAlt ?? data.image_alt, 300),
+    authors: authorList.map((name) => str(name, 80)).filter(Boolean).slice(0, 5),
   };
 }
 
@@ -303,9 +307,10 @@ function toPlainBlocks(nodes: JSONContent[] = []): JSONContent[] {
 
 export function postToMarkdown(post: {
   title: string; slug: string; excerpt: string; seoTitle: string; seoDescription: string; focusKeyword: string;
-  canonicalUrl: string; tags: string[]; coverUrl: string | null; coverAlt: string; contentJson: JSONContent;
+  canonicalUrl: string; tags: string[]; coverUrl: string | null; coverAlt: string; contentJson: JSONContent; authors?: string[];
 }) {
   const front: Record<string, unknown> = { title: post.title, slug: post.slug };
+  if (post.authors?.length) front.authors = post.authors;
   if (post.seoTitle) front.seo_title = post.seoTitle;
   if (post.seoDescription) front.description = post.seoDescription;
   if (post.excerpt) front.excerpt = post.excerpt;

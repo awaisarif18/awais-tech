@@ -7,6 +7,7 @@ import "../../../../blog/blog.css";
 import { PostArticle } from "../../../../blog/post-article";
 import { articleAuthor, loadAuthors } from "../../../../lib/blog/authors";
 import { slugify } from "../../../../lib/blog/content";
+import { highlightCodeBlocks } from "../../../../lib/blog/highlight";
 import { continueReadingCard, getPostForEditor, PostError } from "../../../../lib/blog/posts";
 import { getMedia, mediaUrl } from "../../../../lib/studio/media";
 import { requireStudioUser } from "../../../../lib/studio/session";
@@ -33,7 +34,8 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
           title: post.title,
           excerpt: post.excerpt,
           contentJson: post.contentJson as JSONContent,
-          author: articleAuthor(loadAuthors().resolve(post.bylineId)),
+          authors: loadAuthors().credited(post.authorIds).map(articleAuthor),
+          code: await highlightCodeBlocks(post.contentJson as JSONContent),
           next: continueReadingCard({ id: post.id, nextPostId: post.nextPostId, tagSlugs: post.tags.map((name) => slugify(name, 40)) }, (fileName) => mediaUrl({ fileName })),
           publishedAt: post.publishedAt,
           updatedAt: post.updatedAt,

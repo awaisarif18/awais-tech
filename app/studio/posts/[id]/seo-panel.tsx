@@ -16,7 +16,7 @@ const icons = {
   fail: <CircleX size={16} aria-label="Problem" />,
 };
 
-export function SeoPanel({ fields, set, checks, stats }: { fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; stats: ContentStats }) {
+export function SeoPanel({ fields, set, checks, stats, coverUrl }: { fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; stats: ContentStats; coverUrl?: string | null }) {
   const title = effectiveTitle(fields) || "Untitled post";
   const description = fields.seoDescription.trim() || fields.excerpt.trim() || stats.firstParagraph.slice(0, 155) || "Add a meta description to control what Google shows here.";
   const order = { fail: 0, warn: 1, pass: 2 };
@@ -29,6 +29,24 @@ export function SeoPanel({ fields, set, checks, stats }: { fields: EditorFields;
         <p className="ed-serp-site">awaisarif.tech › blog › {fields.slug || "…"}</p>
         <p className="ed-serp-title">{title}{titleSuffix}</p>
         <p className="ed-serp-description">{description.length > 160 ? `${description.slice(0, 157)}…` : description}</p>
+      </section>
+
+      <section className="ed-social" aria-label="Social share preview">
+        <p className="ed-social-label">LinkedIn, X and WhatsApp</p>
+        <div className="ed-social-card">
+          {coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- studio preview
+            <img src={coverUrl} alt="" />
+          ) : (
+            <div className="ed-social-generated"><span>Awais Arif</span><strong>{title}</strong></div>
+          )}
+          <div className="ed-social-text">
+            <span>awaisarif.tech</span>
+            <strong>{title}</strong>
+            <p>{description.length > 120 ? `${description.slice(0, 117)}…` : description}</p>
+          </div>
+        </div>
+        {!coverUrl && <small className="studio-hint">No cover image, so a card with the title is generated. A cover of 1200×630 looks best.</small>}
       </section>
 
       <label className="studio-field">

@@ -25,7 +25,7 @@ const loadAuthor = cache(async (slug: string) => {
   await connection();
   const author = getAuthorBySlug(slug);
   if (!author) return null;
-  const posts = listPublishedPosts({ byline: { userId: author.userId, isOwner: author.isOwner } });
+  const posts = listPublishedPosts({ author: { id: author.id, isOwner: author.isOwner } });
   return posts.length ? { author, posts } : null;
 });
 

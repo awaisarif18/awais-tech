@@ -8,8 +8,10 @@ import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../blog.css";
 import { JsonLd } from "../../components/json-ld";
 import { personId, siteName, siteUrl } from "../../content/seo";
-import { articleAuthor, authorSchema, loadAuthors } from "../../lib/blog/authors";
-import { continueReadingCard, findRedirect, getPublishedPost } from "../../lib/blog/posts";
+import { articleAuthor, authorPath, authorSchema, loadAuthors } from "../../lib/blog/authors";
+import { highlightCodeBlocks } from "../../lib/blog/highlight";
+import { continueReadingCard, findRedirect, getPublishedPost, getRelatedPosts } from "../../lib/blog/posts";
+import { newsletterEnabled } from "../../lib/newsletter";
 import { mediaUrl } from "../../lib/studio/media";
 import { PostArticle } from "../post-article";
 
@@ -18,7 +20,7 @@ type Props = { params: Promise<{ slug: string }> };
 const loadPost = cache(async (slug: string) => {
   await connection();
   const post = getPublishedPost(slug);
-  return post ? { ...post, author: loadAuthors().resolve(post.bylineId) } : null;
+  return post ? { ...post, authors: loadAuthors().credited(post.authorIds) } : null;
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -38,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     alternates: { canonical: post.canonicalUrl || path, types: { "application/rss+xml": "/blog/rss.xml" } },
     robots: post.noindex ? { index: false, follow: true } : undefined,
-    authors: [{ name: post.author.name, url: `${siteUrl}/blog/authors/${post.author.slug}` }],
+    authors: post.authors.map((author) => ({ name: author.name, url: `${siteUrl}${authorPath(author)}` })),
     openGraph: {
       type: "article",
       title,
@@ -47,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       siteName,
       publishedTime: post.publishedAt?.toISOString(),
       modifiedTime: post.updatedAt.toISOString(),
-      authors: [post.author.name],
+      authors: post.authors.map((author) => author.name),
       tags: post.tags.map((tag) => tag.name),
       images: [image],
     },
@@ -81,7 +83,7 @@ export default async function BlogPostPage({ params }: Props) {
         dateModified: post.updatedAt.toISOString(),
         keywords: post.tags.map((tag) => tag.name).join(", ") || undefined,
         wordCount: post.contentText.split(/\s+/).filter(Boolean).length,
-        author: authorSchema(post.author),
+        author: post.authors.length === 1 ? authorSchema(post.authors[0]) : post.authors.map(authorSchema),
         publisher: { "@type": "Person", "@id": personId, name: siteName },
       },
       {
@@ -95,6 +97,11 @@ export default async function BlogPostPage({ params }: Props) {
     ],
   };
 
+  const tagSlugs = post.tags.map((tag) => tag.slug);
+  const next = continueReadingCard({ id: post.id, nextPostId: post.nextPostId, tagSlugs }, (fileName) => mediaUrl({ fileName }));
+  const related = getRelatedPosts({ id: post.id, tagSlugs }, next?.id ? [next.id] : [])
+    .map((item) => ({ href: `/blog/${item.slug}`, title: item.title, date: item.publishedAt ?? new Date() }));
+
   return (
     <>
       <JsonLd data={schema} />
@@ -102,8 +109,12 @@ export default async function BlogPostPage({ params }: Props) {
         post={{
           ...post,
           contentJson: post.contentJson as JSONContent,
-          author: articleAuthor(post.author),
-          next: continueReadingCard({ id: post.id, nextPostId: post.nextPostId, tagSlugs: post.tags.map((tag) => tag.slug) }, (fileName) => mediaUrl({ fileName })),
+          authors: post.authors.map(articleAuthor),
+          code: await highlightCodeBlocks(post.contentJson as JSONContent),
+          related,
+          shareUrl: url,
+          newsletterSource: newsletterEnabled() ? `/blog/${post.slug}` : null,
+          next,
           cover: post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null,
         }}
       />

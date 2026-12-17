@@ -14,6 +14,8 @@ import { MediaPicker } from "../../media/media-library";
 import { setMediaAlt } from "../../media/actions";
 import { changeStatusAction, convertMarkdownAction, deletePostAction, publishPostAction, restoreRevisionAction, savePostAction } from "../actions";
 import { editorExtensions } from "./editor-extensions";
+import { AuthorsField, type AuthorOption } from "./authors-field";
+import { SelectionMenu } from "./bubble-menu";
 import { HistoryPanel } from "./history-panel";
 import { internalLinksListId, replaceImageEvent } from "./node-views";
 import { SeoPanel } from "./seo-panel";
@@ -30,7 +32,7 @@ export type EditorFields = {
   noindex: boolean;
   coverMediaId: string | null;
   tags: string;
-  bylineId: string | null;
+  authorIds: string[];
   nextPostId: string | null;
 };
 
@@ -67,12 +69,12 @@ const toLocalInput = (iso: string | null) => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks, bylines, reviews: initialReviews, livePosts }: {
+export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks, authorOptions, reviews: initialReviews, livePosts }: {
   initial: Initial;
   canPublish: boolean;
   library: LibraryItem[];
   internalLinks: { href: string; label: string }[];
-  bylines: { id: string; name: string; isOwner: boolean }[];
+  authorOptions: AuthorOption[];
   reviews: Review[];
   livePosts: { id: string; title: string }[];
 }) {
@@ -333,7 +335,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     return null;
   }
 
-  const bylineName = (id: string | null | undefined) => bylines.find((person) => (id ? person.id === id : person.isOwner))?.name ?? "Site owner";
+  const authorNames = (ids: string[] | undefined) => (ids ?? []).map((id) => authorOptions.find((option) => option.id === id)?.name ?? "Removed author").join(", ");
   const lastReview = reviews.at(-1);
 
   async function remove() {
@@ -419,6 +421,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           onChange={(event) => set({ title: event.target.value.replace(/\n/g, " ") })}
         />
         {editor && !locked && <Toolbar editor={editor} onPickImage={() => setPicker("body")} onPasteMarkdown={() => setPasteOpen(true)} />}
+        {editor && !locked && <SelectionMenu editor={editor} />}
         <EditorContent editor={editor} />
       </div>
 
@@ -435,13 +438,13 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           <HistoryPanel
             postId={initial.id}
             current={{ ...fields, tags: fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean), contentJson: doc }}
-            bylineName={bylineName}
+            authorNames={authorNames}
             canRestore={!locked}
             onRestore={restore}
           />
         ) : tab === "seo" ? (
           <fieldset disabled={locked} className="ed-fieldset">
-            <SeoPanel fields={fields} set={set} checks={checks} stats={stats} />
+            <SeoPanel fields={fields} set={set} checks={checks} stats={stats} coverUrl={cover?.url ?? null} />
           </fieldset>
         ) : (
           <div className="ed-panel">
@@ -505,16 +508,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
             </section>
 
             <fieldset disabled={locked} className="ed-fieldset">
-            {canPublish && (
-              <label className="studio-field">
-                <span>Byline</span>
-                <select value={fields.bylineId ?? ""} onChange={(event) => set({ bylineId: event.target.value || null })}>
-                  {bylines.map((person) => <option key={person.id} value={person.isOwner ? "" : person.id}>{person.name}{person.isOwner ? " (site owner)" : ""}</option>)}
-                  {!bylines.some((person) => person.isOwner) && <option value="">Site owner</option>}
-                </select>
-                <small>The name readers see. Defaults to you; the writer stays recorded in the studio.</small>
-              </label>
-            )}
+            <AuthorsField value={fields.authorIds} options={authorOptions} onChange={(authorIds) => set({ authorIds })} />
 
             <label className="studio-field">
               <span>URL</span>

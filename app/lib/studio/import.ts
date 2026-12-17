@@ -8,6 +8,7 @@ import { Unzip, UnzipInflate } from "fflate";
 import { siteUrl } from "../../content/seo";
 import { slugify } from "../blog/content";
 import { markdownToPost, MarkdownError, type ImageResolver, type ImportReport } from "../blog/markdown";
+import { findAuthorsByName } from "../blog/authors";
 import { createPost, savePost, uniqueSlug } from "../blog/posts";
 import { getDb } from "../db";
 import { media } from "../db/schema";
@@ -252,6 +253,14 @@ export async function importMarkdown(user: StudioUser, upload: Upload & { folder
     } else merged.missingImages.push(`${fields.cover} (cover)`);
   }
 
+  // "authors:" in the front matter credits existing authors; unknown names are listed in the report.
+  let authorIds: string[] | undefined;
+  if (fields.authors.length) {
+    const { found, unknown } = findAuthorsByName(fields.authors);
+    if (found.length) authorIds = found.map((author) => author.id);
+    if (unknown.length) merged.warnings.push(`Not credited (no author with that name yet): ${unknown.join(", ")}. Add them under Authors, then credit them in the Post tab.`);
+  }
+
   const fileTitle = path.posix.basename(source.fileName).replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
   const title = fields.title || fileTitle || "Imported post";
   const id = createPost(user, { title, source: "import", sourceRef: source.fileName.slice(0, 200), contentJson: doc });
@@ -268,7 +277,7 @@ export async function importMarkdown(user: StudioUser, upload: Upload & { folder
     noindex: false,
     coverMediaId,
     tags: fields.tags,
-    bylineId: null,
+    authorIds,
     nextPostId: null,
   });
   logAudit(user.id, "post.import", id, `${source.fileName.slice(0, 120)} · ${merged.imagesAdded} new images · ${merged.missingImages.length} missing`);

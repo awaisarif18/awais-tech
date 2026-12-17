@@ -34,6 +34,19 @@ ssh -t oracle-devbox "sudo /usr/local/sbin/awais-tech-studio-recover --email you
 
 `--reset-2fa` turns 2FA off and signs the account out everywhere. `--reset-link` prints a password reset link that works once for an hour. Both are written to the activity log.
 
+## Newsletter and studio email
+
+The newsletter list lives in the site's own database. Emails go out through Resend. The signup form at the end of every post only appears once a key is set:
+
+1. In Resend, verify the domain `awaisarif.tech` (its DNS records go in the domain registrar's DNS panel) and create an API key with **Sending access** for that domain.
+2. Install `awais-tech-email-credentials` to `/usr/local/sbin/` (root, mode 0755), then run it and paste the key at the hidden prompt:
+
+```bash
+ssh -t oracle-devbox "sudo /usr/local/sbin/awais-tech-email-credentials"
+```
+
+It adds `RESEND_API_KEY` and `NEWSLETTER_FROM` to `/etc/awais-tech/blog.env` and restarts the site. Admins manage the list at `/studio/newsletter`, including CSV export.
+
 ## Blog backups
 
 `awais-tech-backup.timer` runs `awais-tech-backup` every night at 02:30 UTC. It snapshots the database as `awais-web`, checks the snapshot's integrity, and uploads it gzipped to the `awais-tech-backups` bucket in Oracle Object Storage (Dubai). It keeps 14 daily and about 8 weekly copies, and copies new images to `media/` without ever deleting from the backup.

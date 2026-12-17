@@ -5,7 +5,7 @@ import { siteUrl } from "../../content/seo";
 import { getAuth, studioRoles, type StudioRole } from "../auth";
 import { createProfile } from "../blog/authors";
 import { getDb } from "../db";
-import { auditLog, authorProfiles, invites, twoFactor, user } from "../db/schema";
+import { auditLog, authors, invites, twoFactor, user } from "../db/schema";
 import { logAudit } from "./audit";
 import type { StudioUser } from "./session";
 
@@ -146,11 +146,11 @@ export function listTeam() {
   const members = db
     .select({
       id: user.id, name: user.name, email: user.email, role: user.role, banned: user.banned,
-      twoFactorEnabled: user.twoFactorEnabled, createdAt: user.createdAt, lastSignIn: lastSignIn.at, isOwner: authorProfiles.isOwner,
+      twoFactorEnabled: user.twoFactorEnabled, createdAt: user.createdAt, lastSignIn: lastSignIn.at, isOwner: authors.isOwner,
     })
     .from(user)
     .leftJoin(lastSignIn, eq(lastSignIn.userId, user.id))
-    .leftJoin(authorProfiles, eq(authorProfiles.userId, user.id))
+    .leftJoin(authors, eq(authors.userId, user.id))
     .orderBy(user.createdAt)
     .all();
   const pending = db.select().from(invites)
@@ -160,8 +160,8 @@ export function listTeam() {
 }
 
 export function getMember(userId: string) {
-  return getDb().select({ id: user.id, email: user.email, role: user.role, isOwner: authorProfiles.isOwner })
-    .from(user).leftJoin(authorProfiles, eq(authorProfiles.userId, user.id)).where(eq(user.id, userId)).get();
+  return getDb().select({ id: user.id, email: user.email, role: user.role, isOwner: authors.isOwner })
+    .from(user).leftJoin(authors, eq(authors.userId, user.id)).where(eq(user.id, userId)).get();
 }
 
 export function listActivity(filter: { userId?: string; limit?: number } = {}) {

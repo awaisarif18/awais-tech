@@ -1,9 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { JSONContent } from "@tiptap/core";
-import { and, asc, count, desc, eq, inArray, isNull, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { getDb } from "../db";
-import { authorProfiles, media, posts, postReviews, postRevisions, postTags, redirects, tags, user, type reviewActions } from "../db/schema";
+import { authors, media, postAuthors, posts, postReviews, postRevisions, postTags, redirects, tags, user, type reviewActions } from "../db/schema";
 import { can, type StudioUser } from "../studio/session";
 import { analyseContent, emptyDoc, slugify } from "./content";
 import { blockingProblems, runSeoChecks, slugPattern } from "./seo";
@@ -16,7 +16,7 @@ export class PostError extends Error {
   }
 }
 
-export type EditablePost = PostRow & { tags: string[]; authorName: string | null };
+export type EditablePost = PostRow & { tags: string[]; authorName: string | null; authorIds: string[] };
 
 function tagsFor(postId: string) {
   return getDb()
@@ -28,6 +28,29 @@ function tagsFor(postId: string) {
     .map((row) => row.name);
 }
 
+/** Credited authors in order. */
+function authorIdsOf(postId: string) {
+  return getDb().select({ id: postAuthors.authorId }).from(postAuthors).where(eq(postAuthors.postId, postId)).orderBy(asc(postAuthors.position)).all().map((row) => row.id);
+}
+
+const ownerAuthorId = () => getDb().select({ id: authors.id }).from(authors).where(eq(authors.isOwner, true)).get()?.id ?? null;
+
+function setAuthors(postId: string, ids: string[]) {
+  const db = getDb();
+  db.delete(postAuthors).where(eq(postAuthors.postId, postId)).run();
+  ids.forEach((authorId, position) => db.insert(postAuthors).values({ postId, authorId, position }).run());
+}
+
+/** Pending edits and revisions saved before multiple authors carry a single bylineId instead. */
+function authorIdsFromPatch(patch: Partial<PostPatch> & { bylineId?: string | null }): string[] | undefined {
+  if (Array.isArray(patch.authorIds)) return patch.authorIds;
+  if (patch.bylineId !== undefined) {
+    const owner = ownerAuthorId();
+    return patch.bylineId ? [patch.bylineId] : owner ? [owner] : [];
+  }
+  return undefined;
+}
+
 function load(id: string) {
   const row = getDb()
     .select({ post: posts, authorName: user.name })
@@ -36,7 +59,7 @@ function load(id: string) {
     .where(eq(posts.id, id))
     .get();
   if (!row) throw new PostError("This post no longer exists.", "not-found");
-  return { ...row.post, authorName: row.authorName, tags: tagsFor(id) } satisfies EditablePost;
+  return { ...row.post, authorName: row.authorName, tags: tagsFor(id), authorIds: authorIdsOf(id) } satisfies EditablePost;
 }
 
 function assertCanEdit(editor: StudioUser, post: PostRow) {
@@ -57,17 +80,37 @@ export function getPostForEditor(editor: StudioUser, id: string) {
   return withPending(post);
 }
 
+/**
+ * The posts list, with what the list shows at a glance: SEO problems, words, missing alt text
+ * and credited authors. Uses pending edits on live posts, as the editor does.
+ */
 export function listStudioPosts(editor: StudioUser) {
   const db = getDb();
   const query = db
-    .select({
-      id: posts.id, title: posts.title, slug: posts.slug, status: posts.status,
-      publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, authorName: user.name, source: posts.source,
-    })
+    .select({ post: posts, writerName: user.name, coverAlt: media.alt })
     .from(posts)
     .leftJoin(user, eq(posts.authorId, user.id))
+    .leftJoin(media, eq(posts.coverMediaId, media.id))
     .orderBy(desc(posts.updatedAt));
-  return (can.editAnyPost(editor) ? query : query.where(eq(posts.authorId, editor.id))).all();
+  const rows = (can.editAnyPost(editor) ? query : query.where(eq(posts.authorId, editor.id))).all();
+  const credits = authorIdsByPost(rows.map((row) => row.post.id));
+  return rows.map(({ post, writerName, coverAlt }) => {
+    const view = { ...post, ...((post.pendingJson as Partial<PostRow> | null) ?? {}) };
+    const content = view.contentJson as JSONContent;
+    const stats = analyseContent(content);
+    const checks = runSeoChecks({ ...view, coverAlt: coverAlt ?? "", contentJson: content }, stats);
+    const pendingAuthors = authorIdsFromPatch((post.pendingJson as Partial<PostPatch> | null) ?? {});
+    return {
+      id: post.id, title: view.title, slug: view.slug, status: post.status, source: post.source,
+      publishedAt: post.publishedAt, updatedAt: post.updatedAt, createdAt: post.createdAt, writerName,
+      authorIds: pendingAuthors ?? credits.get(post.id) ?? [],
+      words: stats.words,
+      problems: checks.filter((check) => check.blocking).length,
+      warnings: checks.filter((check) => check.status === "warn").length,
+      missingAlt: stats.images.some((image) => image.src && !image.alt) || Boolean(view.coverMediaId && !coverAlt?.trim()),
+      hasPending: Boolean(post.pendingJson),
+    };
+  });
 }
 
 export function uniqueSlug(base: string, exceptId?: string) {
@@ -92,6 +135,9 @@ export function createPost(author: StudioUser, init: Partial<Pick<PostRow, "titl
     source: init.source ?? "manual",
     sourceRef: init.sourceRef ?? null,
   }).run();
+  // New posts are credited to the site owner until someone changes the authors.
+  const owner = ownerAuthorId();
+  if (owner) setAuthors(id, [owner]);
   return id;
 }
 
@@ -107,8 +153,8 @@ export type PostPatch = {
   noindex: boolean;
   coverMediaId: string | null;
   tags: string[];
-  /** Whose name the public sees. Null means the site owner. Only editors can change it. */
-  bylineId?: string | null;
+  /** Credited authors in order: the lead first, then "with" the rest. */
+  authorIds?: string[];
   /** The post suggested under "Continue reading". Null picks one automatically. */
   nextPostId?: string | null;
 };
@@ -134,14 +180,20 @@ function validatePatch(current: PostRow, patch: PostPatch): CleanPatch {
   if (patch.coverMediaId && !db.select({ id: media.id }).from(media).where(eq(media.id, patch.coverMediaId)).get()) {
     throw new PostError("The cover image no longer exists.");
   }
-  if (patch.bylineId && !db.select({ id: authorProfiles.userId }).from(authorProfiles).where(eq(authorProfiles.userId, patch.bylineId)).get()) {
-    throw new PostError("The person in the byline no longer has an account.");
+  let authorIds = authorIdsFromPatch(patch);
+  if (authorIds) {
+    authorIds = [...new Set(authorIds)];
+    if (!authorIds.length) throw new PostError("Credit at least one author.");
+    if (authorIds.length > 5) throw new PostError("A post can credit up to 5 authors.");
+    const known = db.select({ id: authors.id }).from(authors).where(inArray(authors.id, authorIds)).all().length;
+    if (known !== authorIds.length) throw new PostError("One of the credited authors no longer exists.");
   }
   if (patch.nextPostId && (patch.nextPostId === current.id || !db.select({ id: posts.id }).from(posts).where(eq(posts.id, patch.nextPostId)).get())) {
     throw new PostError("The “Continue reading” post no longer exists. Pick another.");
   }
   return {
     ...patch,
+    authorIds,
     slug,
     title: patch.title.trim().slice(0, 200),
     excerpt: patch.excerpt.trim().slice(0, 400),
@@ -171,21 +223,21 @@ function applyPatch(current: PostRow, patch: CleanPatch, version: number) {
     canonicalUrl: patch.canonicalUrl,
     noindex: patch.noindex,
     coverMediaId: patch.coverMediaId,
-    // Pending edits saved before bylines existed don't carry one: keep the current byline.
-    bylineId: patch.bylineId === undefined ? current.bylineId : patch.bylineId,
     nextPostId: patch.nextPostId === undefined ? current.nextPostId : patch.nextPostId,
     pendingJson: null,
     updatedAt: new Date(),
     version,
   }).where(eq(posts.id, current.id)).run();
   setTags(current.id, patch.tags);
+  const ids = authorIdsFromPatch(patch);
+  if (ids?.length) setAuthors(current.id, ids);
 }
 
 /** The post as the editor should see it: pending edits on top of the live version. */
 function withPending(post: EditablePost): EditablePost & { hasPending: boolean } {
   const pending = post.pendingJson as CleanPatch | null;
   if (!pending) return { ...post, hasPending: false };
-  return { ...post, ...pending, tags: pending.tags, hasPending: true };
+  return { ...post, ...pending, tags: pending.tags, authorIds: authorIdsFromPatch(pending) ?? post.authorIds, hasPending: true };
 }
 
 /**
@@ -207,10 +259,9 @@ export function savePost(editor: StudioUser, id: string, baseVersion: number, pa
 /** Stores a patch: on a live post it waits as a pending edit, otherwise it goes straight in. */
 function writePatch(editor: StudioUser, current: EditablePost, patch: PostPatch) {
   const db = getDb();
+  // Writers may credit themselves or others on drafts they can edit; editors see it in review.
   const editorView = withPending(current);
-  // Only editors choose the byline. Everyone else keeps what's there.
-  const bylineId = can.publish(editor) ? patch.bylineId ?? null : editorView.bylineId;
-  const clean = validatePatch(current, { ...patch, bylineId });
+  const clean = validatePatch(current, { ...patch, authorIds: patch.authorIds ?? editorView.authorIds });
   const version = current.version + 1;
   if (current.status === "published") {
     db.update(posts).set({ pendingJson: clean, version }).where(eq(posts.id, current.id)).run();
@@ -230,7 +281,7 @@ function revisionData(post: EditablePost): RevisionData {
   return {
     title: view.title, slug: view.slug, excerpt: view.excerpt, contentJson: view.contentJson as JSONContent,
     seoTitle: view.seoTitle, seoDescription: view.seoDescription, focusKeyword: view.focusKeyword, canonicalUrl: view.canonicalUrl,
-    noindex: view.noindex, coverMediaId: view.coverMediaId, tags: view.tags, bylineId: view.bylineId, nextPostId: view.nextPostId,
+    noindex: view.noindex, coverMediaId: view.coverMediaId, tags: view.tags, authorIds: view.authorIds, nextPostId: view.nextPostId,
   };
 }
 
@@ -397,14 +448,25 @@ export function deletePost(editor: StudioUser, id: string) {
 
 /* Public queries: only published posts whose time has come. */
 
-function bylineFilter(byline: { userId: string | null; isOwner: boolean }) {
-  if (!byline.userId) return isNull(posts.bylineId);
-  return byline.isOwner ? or(isNull(posts.bylineId), eq(posts.bylineId, byline.userId)) : eq(posts.bylineId, byline.userId);
+/** Posts crediting an author. Posts with no credits at all belong to the owner. */
+function authorFilter(author: { id: string; isOwner: boolean }) {
+  const credited = sql`exists (select 1 from ${postAuthors} where ${postAuthors.postId} = ${posts.id} and ${postAuthors.authorId} = ${author.id})`;
+  if (!author.isOwner) return credited;
+  return or(credited, sql`not exists (select 1 from ${postAuthors} where ${postAuthors.postId} = ${posts.id})`);
+}
+
+/** Author ids per post, in order. */
+function authorIdsByPost(postIds: string[]) {
+  const map = new Map<string, string[]>();
+  if (!postIds.length) return map;
+  const rows = getDb().select().from(postAuthors).where(inArray(postAuthors.postId, postIds)).orderBy(asc(postAuthors.position)).all();
+  for (const row of rows) map.set(row.postId, [...(map.get(row.postId) ?? []), row.authorId]);
+  return map;
 }
 
 const isLive = () => and(eq(posts.status, "published"), lte(posts.publishedAt, new Date()));
 
-export type PublicPost = PostRow & { tags: { slug: string; name: string }[]; cover: typeof media.$inferSelect | null };
+export type PublicPost = PostRow & { tags: { slug: string; name: string }[]; cover: typeof media.$inferSelect | null; authorIds: string[] };
 
 export function getPublishedPost(slug: string): PublicPost | null {
   const row = getDb()
@@ -415,7 +477,7 @@ export function getPublishedPost(slug: string): PublicPost | null {
     .get();
   if (!row) return null;
   const postTagRows = getDb().select({ slug: tags.slug, name: tags.name }).from(postTags).innerJoin(tags, eq(postTags.tagId, tags.id)).where(eq(postTags.postId, row.post.id)).all();
-  return { ...row.post, cover: row.cover, tags: postTagRows };
+  return { ...row.post, cover: row.cover, tags: postTagRows, authorIds: authorIdsOf(row.post.id) };
 }
 
 export function findRedirect(slug: string) {
@@ -459,6 +521,7 @@ export function continueReadingCard(post: { id: string; nextPostId: string | nul
   const next = getContinueReading(post);
   if (!next) return null;
   return {
+    id: next.id,
     href: `/blog/${next.slug}`,
     title: next.title,
     excerpt: next.excerpt || next.seoDescription,
@@ -467,30 +530,53 @@ export function continueReadingCard(post: { id: string; nextPostId: string | nul
   };
 }
 
-/** Posts credited to a person. Posts with no byline belong to the owner. */
-export function listPublishedPosts(options: { tag?: string; limit?: number; byline?: { userId: string | null; isOwner: boolean } } = {}) {
+/**
+ * Up to 3 other live posts sharing the most tags, newest first among equals.
+ * Skips the post itself and anything already suggested under "Continue reading".
+ */
+export function getRelatedPosts(post: { id: string; tagSlugs: string[] }, exclude: string[] = [], limit = 3) {
+  if (!post.tagSlugs.length) return [];
+  const db = getDb();
+  const shared = sql<number>`count(*)`;
+  const ranked = db.select({ id: postTags.postId, shared })
+    .from(postTags).innerJoin(tags, eq(postTags.tagId, tags.id)).innerJoin(posts, eq(postTags.postId, posts.id))
+    .where(and(inArray(tags.slug, post.tagSlugs), isLive(), notInArray(posts.id, [post.id, ...exclude])))
+    .groupBy(postTags.postId)
+    .orderBy(desc(shared), desc(posts.publishedAt))
+    .limit(limit)
+    .all();
+  if (!ranked.length) return [];
+  const rows = db.select({ id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription, publishedAt: posts.publishedAt, cover: media })
+    .from(posts).leftJoin(media, eq(posts.coverMediaId, media.id)).where(inArray(posts.id, ranked.map((row) => row.id))).all();
+  return ranked.map((row) => rows.find((item) => item.id === row.id)!).filter(Boolean);
+}
+
+/** Live posts, newest first, optionally by tag or by credited author. */
+export function listPublishedPosts(options: { tag?: string; limit?: number; author?: { id: string; isOwner: boolean } } = {}) {
   const db = getDb();
   let ids: string[] | null = null;
   if (options.tag) {
     ids = db.select({ id: postTags.postId }).from(postTags).innerJoin(tags, eq(postTags.tagId, tags.id)).where(eq(tags.slug, options.tag)).all().map((row) => row.id);
     if (!ids.length) return [];
   }
-  return db
+  const rows = db
     .select({
       id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription,
       publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, contentText: posts.contentText, noindex: posts.noindex,
-      bylineId: posts.bylineId, cover: media,
+      cover: media,
     })
     .from(posts)
     .leftJoin(media, eq(posts.coverMediaId, media.id))
     .where(and(
       isLive(),
       ids ? inArray(posts.id, ids) : undefined,
-      options.byline ? bylineFilter(options.byline) : undefined,
+      options.author ? authorFilter(options.author) : undefined,
     ))
     .orderBy(desc(posts.publishedAt))
     .limit(options.limit ?? 200)
     .all();
+  const credits = authorIdsByPost(rows.map((row) => row.id));
+  return rows.map((row) => ({ ...row, authorIds: credits.get(row.id) ?? [] }));
 }
 
 export function listTagsInUse() {

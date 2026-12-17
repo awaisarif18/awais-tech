@@ -14,8 +14,20 @@ type Profile = {
   links: { website?: string; linkedin?: string; x?: string; github?: string };
 };
 
-export function ProfileForm({ profile }: { profile: Profile }) {
-  const [state, action, pending] = useActionState<ProfileState, FormData>(saveProfileAction, {});
+/** Used for your own profile and, with another action, for guest authors. */
+export function ProfileForm({ profile, saveAction = saveProfileAction, heading = "Author profile", intro, submitLabel = "Save profile", onSaved }: {
+  profile: Profile;
+  saveAction?: (state: ProfileState, form: FormData) => Promise<ProfileState>;
+  heading?: string;
+  intro?: string;
+  submitLabel?: string;
+  onSaved?: () => void;
+}) {
+  const [state, action, pending] = useActionState<ProfileState, FormData>(async (previous, form) => {
+    const result = await saveAction(previous, form);
+    if (result.ok) onSaved?.();
+    return result;
+  }, {});
   const [avatar, setAvatar] = useState(profile.avatar);
   const [bio, setBio] = useState(profile.bio);
   const [picking, setPicking] = useState(false);
@@ -23,8 +35,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
   return (
     <>
     <form action={action} className="studio-card">
-      <h2>Author profile</h2>
-      <p className="studio-hint">Shown in the author box under posts that carry your name, and on your author page.</p>
+      <h2>{heading}</h2>
+      <p className="studio-hint">{intro ?? "Shown in the author box under posts that carry your name, and on your author page."}</p>
       <div className="profile-avatar">
         {avatar ? (
           // eslint-disable-next-line @next/next/no-img-element -- studio preview
@@ -50,8 +62,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
         <label className="studio-field"><span>GitHub</span><input type="url" name="github" defaultValue={profile.links.github} placeholder="https://github.com/…" /></label>
       </fieldset>
       {state.error && <p className="studio-alert studio-alert--error" role="alert">{state.error}</p>}
-      {state.ok && <p className="studio-alert studio-alert--ok" role="status">Profile saved.</p>}
-      <div><button className="studio-button studio-button--primary" disabled={pending}>{pending ? "Saving…" : "Save profile"}</button></div>
+      {state.ok && <p className="studio-alert studio-alert--ok" role="status">Saved.</p>}
+      <div><button className="studio-button studio-button--primary" disabled={pending}>{pending ? "Saving…" : submitLabel}</button></div>
     </form>
       <MediaPicker
         open={picking}

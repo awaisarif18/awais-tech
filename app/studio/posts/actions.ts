@@ -45,7 +45,7 @@ function cleanPatch(raw: PostPatch): PostPatch {
     noindex: raw.noindex === true,
     coverMediaId: typeof raw.coverMediaId === "string" && raw.coverMediaId ? raw.coverMediaId : null,
     tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 8) : [],
-    bylineId: typeof raw.bylineId === "string" && raw.bylineId ? raw.bylineId : null,
+    authorIds: Array.isArray(raw.authorIds) ? raw.authorIds.filter((id): id is string => typeof id === "string").slice(0, 5) : undefined,
     nextPostId: typeof raw.nextPostId === "string" && raw.nextPostId ? raw.nextPostId : null,
   };
 }

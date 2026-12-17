@@ -9,7 +9,7 @@ import "./blog.css";
 import { Footer } from "../components/site";
 import { JsonLd } from "../components/json-ld";
 import { homeImage, personId, siteName, siteUrl } from "../content/seo";
-import { loadAuthors } from "../lib/blog/authors";
+import { bylineText, loadAuthors } from "../lib/blog/authors";
 import { listPublishedPosts, listTagsInUse } from "../lib/blog/posts";
 import { mediaUrl } from "../lib/studio/media";
 import { longDate } from "./post-article";
@@ -49,7 +49,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
       href: `/blog/${post.slug}`,
       title: post.title,
       excerpt: post.excerpt || post.seoDescription,
-      author: authors.resolve(post.bylineId).name,
+      author: bylineText(authors.credited(post.authorIds)),
       date: post.publishedAt ?? post.updatedAt,
       minutes: Math.max(1, Math.round(post.contentText.split(/\s+/).filter(Boolean).length / 225)),
       cover: post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null,

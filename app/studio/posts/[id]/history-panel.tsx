@@ -10,7 +10,7 @@ import { getRevisionAction, listRevisionsAction } from "../actions";
 type Revision = { id: string; createdAt: string; note: string; kind: "milestone" | "checkpoint"; editorName: string | null };
 type RevisionData = {
   title: string; slug: string; excerpt: string; contentJson: JSONContent; seoTitle: string; seoDescription: string; focusKeyword: string;
-  canonicalUrl: string; noindex: boolean; coverMediaId: string | null; tags: string[]; bylineId?: string | null;
+  canonicalUrl: string; noindex: boolean; coverMediaId: string | null; tags: string[]; authorIds?: string[]; bylineId?: string | null;
 };
 export type CurrentPost = Omit<RevisionData, "tags"> & { tags: string[] };
 
@@ -75,7 +75,7 @@ function BodyDiff({ before, after }: { before: JSONContent; after: JSONContent }
   return <div className="hist-body">{out}</div>;
 }
 
-function fieldChanges(before: RevisionData, after: CurrentPost, bylineName: (id: string | null | undefined) => string) {
+function fieldChanges(before: RevisionData, after: CurrentPost, authorNames: (ids: string[] | undefined) => string) {
   const rows: [string, string, string][] = [];
   const add = (label: string, a: string, b: string) => { if (a !== b) rows.push([label, a || "(empty)", b || "(empty)"]); };
   add("Title", before.title, after.title);
@@ -88,14 +88,14 @@ function fieldChanges(before: RevisionData, after: CurrentPost, bylineName: (id:
   add("Hidden from search", before.noindex ? "Yes" : "No", after.noindex ? "Yes" : "No");
   add("Cover image", before.coverMediaId ? "An image" : "", after.coverMediaId ? (after.coverMediaId === before.coverMediaId ? "An image" : "A different image") : "");
   add("Tags", before.tags.join(", "), after.tags.join(", "));
-  if (before.bylineId !== undefined) add("Byline", bylineName(before.bylineId), bylineName(after.bylineId));
+  if (before.authorIds) add("Authors", authorNames(before.authorIds), authorNames(after.authorIds));
   return rows;
 }
 
-export function HistoryPanel({ postId, current, bylineName, canRestore, onRestore }: {
+export function HistoryPanel({ postId, current, authorNames, canRestore, onRestore }: {
   postId: string;
   current: CurrentPost;
-  bylineName: (id: string | null | undefined) => string;
+  authorNames: (ids: string[] | undefined) => string;
   canRestore: boolean;
   onRestore: (revisionId: string) => Promise<string | null>;
 }) {
@@ -136,7 +136,7 @@ export function HistoryPanel({ postId, current, bylineName, canRestore, onRestor
     if (failure) setError(failure);
   }
 
-  const changes = open ? fieldChanges(open.data, current, bylineName) : [];
+  const changes = open ? fieldChanges(open.data, current, authorNames) : [];
 
   return (
     <div className="ed-panel">

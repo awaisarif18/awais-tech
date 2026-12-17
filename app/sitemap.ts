@@ -19,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/projects"),
     page("/blog", latestPost),
     page("/forward-deployed-engineer"),
+    page("/privacy", new Date("2026-12-18T12:00:00Z")),
     ...services.flatMap(({ link }) => (link && !link.href.startsWith("/projects/") ? [page(link.href)] : [])),
     ...projects.map(({ slug }) => page(`/projects/${slug}`)),
     ...posts.map((post) => page(`/blog/${post.slug}`, post.updatedAt)),
@@ -27,13 +28,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 }
 
 /** Author pages for everyone credited on an indexable post, dated by their newest post. */
-function authorPages(posts: { bylineId: string | null; updatedAt: Date }[]) {
+function authorPages(posts: { authorIds: string[]; updatedAt: Date }[]) {
   const authors = loadAuthors();
   const latest = new Map<string, Date>();
   for (const post of posts) {
-    const path = authorPath(authors.resolve(post.bylineId));
-    const current = latest.get(path);
-    if (!current || post.updatedAt > current) latest.set(path, post.updatedAt);
+    for (const author of authors.credited(post.authorIds)) {
+      const path = authorPath(author);
+      const current = latest.get(path);
+      if (!current || post.updatedAt > current) latest.set(path, post.updatedAt);
+    }
   }
   return [...latest].map(([path, lastModified]) => ({ url: `${siteUrl}${path}`, lastModified }));
 }
