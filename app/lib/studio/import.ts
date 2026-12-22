@@ -250,6 +250,8 @@ export async function importMarkdown(user: StudioUser, upload: Upload & { folder
     tags: fields.tags,
     authorIds,
     nextPostId: null,
+    seriesName: fields.series,
+    seriesPart: fields.part,
   });
   logAudit(user.id, "post.import", id, `${source.fileName.slice(0, 120)} · ${merged.imagesAdded} new images · ${merged.missingImages.length} missing`);
   return { id, report: { ...merged, fileName: source.fileName } };

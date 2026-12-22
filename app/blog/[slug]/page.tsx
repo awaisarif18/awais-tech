@@ -10,7 +10,7 @@ import { JsonLd } from "../../components/json-ld";
 import { personId, siteName, siteUrl } from "../../content/seo";
 import { articleAuthor, authorPath, authorSchema, loadAuthors } from "../../lib/blog/authors";
 import { highlightCodeBlocks } from "../../lib/blog/highlight";
-import { continueReadingCard, findRedirect, getPublishedPost, getRelatedPosts } from "../../lib/blog/posts";
+import { continueReadingCard, findRedirect, getPublishedPost, getRelatedPosts, getSeries } from "../../lib/blog/posts";
 import { newsletterEnabled } from "../../lib/newsletter";
 import { mediaUrl } from "../../lib/studio/media";
 import { PostArticle } from "../post-article";
@@ -68,6 +68,7 @@ export default async function BlogPostPage({ params }: Props) {
   }
 
   const url = `${siteUrl}/blog/${post.slug}`;
+  const series = getSeries(post);
   const image = post.cover ? `${siteUrl}${mediaUrl(post.cover)}` : `${siteUrl}/og/blog/${post.slug}`;
   const schema = {
     "@context": "https://schema.org",
@@ -85,6 +86,7 @@ export default async function BlogPostPage({ params }: Props) {
         keywords: post.tags.map((tag) => tag.name).join(", ") || undefined,
         wordCount: post.contentText.split(/\s+/).filter(Boolean).length,
         author: post.authors.length === 1 ? authorSchema(post.authors[0]) : post.authors.map(authorSchema),
+        ...(series && { position: series.position, isPartOf: { "@type": "CreativeWorkSeries", name: series.name } }),
         publisher: { "@type": "Person", "@id": personId, name: siteName },
       },
       {
@@ -99,8 +101,8 @@ export default async function BlogPostPage({ params }: Props) {
   };
 
   const tagSlugs = post.tags.map((tag) => tag.slug);
-  const next = continueReadingCard({ id: post.id, nextPostId: post.nextPostId, tagSlugs }, (fileName) => mediaUrl({ fileName }));
-  const related = getRelatedPosts({ id: post.id, tagSlugs }, next?.id ? [next.id] : [])
+  const next = continueReadingCard({ id: post.id, nextPostId: post.nextPostId, tagSlugs, series }, (fileName) => mediaUrl({ fileName }));
+  const related = getRelatedPosts({ id: post.id, tagSlugs }, [...(next ? [next.id] : []), ...(series?.parts.map((part) => part.id) ?? [])])
     .map((item) => ({ href: `/blog/${item.slug}`, title: item.title, date: item.publishedAt ?? new Date() }));
 
   return (
@@ -116,6 +118,7 @@ export default async function BlogPostPage({ params }: Props) {
           shareUrl: url,
           newsletterSource: newsletterEnabled() ? `/blog/${post.slug}` : null,
           next,
+          series,
           cover: post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null,
         }}
       />

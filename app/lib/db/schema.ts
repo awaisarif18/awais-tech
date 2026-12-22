@@ -59,6 +59,9 @@ export const posts = sqliteTable("posts", {
   featured: integer("featured", { mode: "boolean" }).notNull().default(false),
   /** The post suggested under "Continue reading". Null picks one automatically. */
   nextPostId: text("next_post_id"),
+  /** Posts with the same name here form a series, in order of `seriesPart`. Empty means none. */
+  seriesName: text("series_name").notNull().default(""),
+  seriesPart: integer("series_part"),
   /** Where visitors of an archived post are sent, if anywhere. Cleared when the post is restored. */
   archivedToId: text("archived_to_id"),
   /** Service pages and case studies that list this post, as site paths (see content/post-pages.ts). */

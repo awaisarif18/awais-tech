@@ -40,6 +40,9 @@ export type ImportedFields = {
   coverAlt: string;
   /** Names or slugs, lead author first. Matched to existing authors on import. */
   authors: string[];
+  series: string;
+  /** Null puts the post last in its series. */
+  part: number | null;
 };
 
 const extensions = blogExtensions();
@@ -292,6 +295,8 @@ function readFields(data: Record<string, unknown>): ImportedFields {
     cover: str(data.cover ?? data.image ?? data.cover_image, 2000),
     coverAlt: str(data.cover_alt ?? data.coverAlt ?? data.image_alt, 300),
     authors: authorList.map((name) => str(name, 80)).filter(Boolean).slice(0, 5),
+    series: str(data.series, 80),
+    part: Number.isInteger(Number(data.part)) && Number(data.part) >= 1 && Number(data.part) <= 99 ? Number(data.part) : null,
   };
 }
 
@@ -367,7 +372,7 @@ function toPlainBlocks(nodes: JSONContent[] = []): JSONContent[] {
 
 export function postToMarkdown(post: {
   title: string; slug: string; excerpt: string; seoTitle: string; seoDescription: string; focusKeyword: string;
-  canonicalUrl: string; tags: string[]; coverUrl: string | null; coverAlt: string; contentJson: JSONContent; authors?: string[];
+  canonicalUrl: string; tags: string[]; coverUrl: string | null; coverAlt: string; contentJson: JSONContent; authors?: string[]; seriesName?: string; seriesPart?: number | null;
 }) {
   const front: Record<string, unknown> = { title: post.title, slug: post.slug };
   if (post.authors?.length) front.authors = post.authors;
@@ -376,6 +381,10 @@ export function postToMarkdown(post: {
   if (post.excerpt) front.excerpt = post.excerpt;
   if (post.tags.length) front.tags = post.tags;
   if (post.focusKeyword) front.focus_keyword = post.focusKeyword;
+  if (post.seriesName) {
+    front.series = post.seriesName;
+    if (post.seriesPart) front.part = post.seriesPart;
+  }
   if (post.canonicalUrl) front.canonical = post.canonicalUrl;
   if (post.coverUrl) {
     front.cover = absolute(post.coverUrl);

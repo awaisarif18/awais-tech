@@ -5,6 +5,7 @@ import Link from "next/link";
 import { analyseContent } from "../lib/blog/content";
 import { longDate } from "../lib/blog/dates";
 import { tagPath } from "../lib/blog/list-pages";
+import type { SeriesView } from "../lib/blog/posts";
 import { PostBody } from "../lib/blog/render";
 import { NewsletterForm } from "../components/newsletter-form";
 import { PostToc, ReadingProgress, ShareLinks } from "./post-reading";
@@ -16,6 +17,7 @@ export type ArticleData = {
   contentJson: JSONContent;
   authors: ArticleAuthor[];
   next?: ArticleNext | null;
+  series?: SeriesView | null;
   /** Server-highlighted code blocks, in order. */
   code?: { html: string; language: string }[];
   /** Other posts sharing tags. */
@@ -32,6 +34,8 @@ export type ArticleData = {
 
 export type ArticleNext = {
   id?: string;
+  /** It's the next part of this post's series. */
+  inSeries?: boolean;
   href: string;
   title: string;
   excerpt: string;
@@ -123,12 +127,22 @@ export function PostArticle({ post }: { post: ArticleData }) {
             <div className="post-layout">
               {toc.length >= 2 ? <div className="post-toc-wrap"><PostToc items={toc} /></div> : <div />}
               <div className="post-body">
+                {post.series && (
+                  <details className="post-series">
+                    <summary>Part {post.series.position} of {post.series.parts.length} · {post.series.name}</summary>
+                    <ol>
+                      {post.series.parts.map((part, index) => (
+                        <li key={part.id}>{index + 1 === post.series!.position ? <span aria-current="page">{part.title || "Untitled post"}</span> : <Link href={`/blog/${part.slug}`}>{part.title}</Link>}</li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
                 <PostBody doc={post.contentJson} code={post.code} />
                 {post.shareUrl && <ShareLinks url={post.shareUrl} title={post.title} />}
                 {post.authors.map((author, index) => <AuthorBox key={author.href} author={author} label={index === 0 ? "Written by" : "With"} />)}
                 {post.next && (
                   <aside className="continue-reading" aria-labelledby="continue-reading-title">
-                    <p className="author-label" id="continue-reading-title">Continue reading</p>
+                    <p className="author-label" id="continue-reading-title">{post.next.inSeries ? "Next in this series" : "Continue reading"}</p>
                     <Link href={post.next.href} className={`continue-card${post.next.cover ? "" : " continue-card--no-cover"}`}>
                       {post.next.cover && <Image src={post.next.cover.url} alt={post.next.cover.alt} width={post.next.cover.width} height={post.next.cover.height} sizes="(max-width: 760px) 92vw, 240px" style={{ objectPosition: post.next.cover.position }} />}
                       <span>

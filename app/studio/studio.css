@@ -506,3 +506,15 @@ body:has(.ed-layout.is-focus) .studio-bar { display: none; }
 .templates-list span { color: var(--muted); }
 .posts-duplicate { padding: 0; border: 0; background: none; color: var(--teal); font: inherit; cursor: pointer; }
 .posts-duplicate:hover { text-decoration: underline; }
+
+/* Series */
+.ed-series > label { font-weight: 600; }
+.ed-series > div { display: flex; gap: 0.6rem; align-items: center; }
+.ed-series > div > input { flex: 1; min-inline-size: 0; }
+.ed-series > div > label { display: flex; gap: 0.4rem; align-items: center; font-size: 0.9rem; font-weight: 400; }
+.studio .ed-series input[type="number"] { inline-size: 4.2rem; padding: 0.6rem 0.5rem; border: 1px solid var(--studio-line); border-radius: 8px; background: #0b1117; color: var(--paper); font: inherit; }
+.ed-series ol { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; font-weight: 400; }
+.ed-series li { padding-inline-start: 1.4rem; text-indent: -1.4rem; }
+.ed-series li > span { display: inline-block; inline-size: 1.4rem; color: var(--muted); text-indent: 0; }
+.ed-series em { color: var(--muted); font-style: normal; }
+.ed-series .ed-series-clash { color: var(--studio-warn); }

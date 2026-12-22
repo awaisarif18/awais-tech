@@ -8,7 +8,7 @@ import { PostArticle } from "../../../../blog/post-article";
 import { articleAuthor, loadAuthors } from "../../../../lib/blog/authors";
 import { slugify } from "../../../../lib/blog/content";
 import { highlightCodeBlocks } from "../../../../lib/blog/highlight";
-import { continueReadingCard, getPostForEditor, PostError } from "../../../../lib/blog/posts";
+import { continueReadingCard, getPostForEditor, getSeries, PostError } from "../../../../lib/blog/posts";
 import { getMedia, mediaUrl } from "../../../../lib/studio/media";
 import { requireStudioUser } from "../../../../lib/studio/session";
 
@@ -24,6 +24,7 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
     if (error instanceof PostError) notFound();
     throw error;
   }
+  const series = getSeries(post);
   const cover = post.coverMediaId ? getMedia(post.coverMediaId) : null;
 
   return (
@@ -36,7 +37,8 @@ export default async function PreviewPage({ params }: { params: Promise<{ id: st
           contentJson: post.contentJson as JSONContent,
           authors: loadAuthors().credited(post.authorIds).map(articleAuthor),
           code: await highlightCodeBlocks(post.contentJson as JSONContent),
-          next: continueReadingCard({ id: post.id, nextPostId: post.nextPostId, tagSlugs: post.tags.map((name) => slugify(name, 40)) }, (fileName) => mediaUrl({ fileName })),
+          next: continueReadingCard({ id: post.id, nextPostId: post.nextPostId, tagSlugs: post.tags.map((name) => slugify(name, 40)), series }, (fileName) => mediaUrl({ fileName })),
+          series,
           publishedAt: post.publishedAt,
           updatedAt: post.updatedAt,
           cover: cover ? { url: mediaUrl(cover), alt: cover.alt, width: cover.width, height: cover.height } : null,

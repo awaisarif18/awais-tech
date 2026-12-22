@@ -30,6 +30,7 @@ cover_alt: What the cover image shows
 - `tags`: up to 8, each 40 characters or fewer.
 - `authors`: optional, up to 5 names, lead author first ("By A, with B"). Use names exactly as they appear in the studio. Leave it out to credit Awais Arif.
 - `cover`: an `https://` image address, or a path inside the zip (see Images). Leave it out if there's no cover.
+- `series` and `part`: only when I say the post belongs to a series. `series` is its exact name and `part` is a number, for example `series: RAG Basics` and `part: 2`.
 - Never add `canonical`, `status`, `date`, `author` or `category`. Never mention any domain other than awaisarif.tech.
 
 **Body**

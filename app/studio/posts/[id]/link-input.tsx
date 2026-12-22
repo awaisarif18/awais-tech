@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useId, useMemo, useState, type Ref } from "react";
 
-export type LinkTarget = { href: string; label: string; kind: string };
+/** `terms` are phrases that should link there (see link-hints.ts). */
+export type LinkTarget = { href: string; label: string; kind: string; terms?: string[] };
 
 /** Your own pages and live posts, for every link field in the editor. */
 export const LinkTargets = createContext<LinkTarget[]>([]);

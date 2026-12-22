@@ -30,6 +30,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     coverUrl: cover ? mediaUrl(cover) : null,
     coverAlt: cover?.alt ?? "",
     contentJson: post.contentJson as JSONContent,
+    seriesName: post.seriesName,
+    seriesPart: post.seriesPart,
     authors: loadAuthors().credited(post.authorIds).map((author) => author.name),
   });
   return new Response(text, {

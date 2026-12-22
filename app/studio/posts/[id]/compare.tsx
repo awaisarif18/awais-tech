@@ -7,7 +7,7 @@ import { nodeText } from "../../../lib/blog/content";
 
 export type PostVersion = {
   title: string; slug: string; excerpt: string; contentJson: JSONContent; seoTitle: string; seoDescription: string; focusKeyword: string;
-  canonicalUrl: string; noindex: boolean; coverMediaId: string | null; coverFocus?: string; tags: string[]; authorIds?: string[]; bylineId?: string | null; showOn?: string[]; nextPostId?: string | null;
+  canonicalUrl: string; noindex: boolean; coverMediaId: string | null; coverFocus?: string; tags: string[]; authorIds?: string[]; bylineId?: string | null; showOn?: string[]; nextPostId?: string | null; seriesName?: string; seriesPart?: number | null;
 };
 
 const wrap: Record<string, string> = { bold: "**", italic: "*", strike: "~~", code: "`", underline: "__" };
@@ -105,6 +105,8 @@ function fieldChanges(before: PostVersion, after: PostVersion, names: Names) {
   add("Tags", before.tags.join(", "), after.tags.join(", "));
   if (before.authorIds) add("Authors", names.authors(before.authorIds), names.authors(after.authorIds));
   if (before.showOn) add("Shown on pages", before.showOn.join(", "), (after.showOn ?? []).join(", "));
+  const series = (version: PostVersion) => (version.seriesName ? `${version.seriesName}${version.seriesPart ? `, part ${version.seriesPart}` : ""}` : "");
+  if (before.seriesName !== undefined) add("Series", series(before), series(after));
   if (before.nextPostId !== undefined) add("Continue reading", names.post(before.nextPostId), names.post(after.nextPostId));
   return rows;
 }

@@ -30,8 +30,11 @@ import { editableFields, readCopy, removeCopy, removeOldCopies, sameContent, wri
 import { NewsletterPanel } from "./newsletter-panel";
 import { replaceImageEvent } from "./node-views";
 import { SeoPanel } from "./seo-panel";
+import { LinkHintList } from "./link-hint-list";
+import { findLinkHints } from "./link-hints";
 import { findLongParts } from "./readability";
 import { ReadabilityCheck } from "./readability-check";
+import { SeriesField, type SeriesOption } from "./series-field";
 import { ShortcutList } from "./shortcuts";
 import { SlashMenu } from "./slash-menu";
 import { useSpeedChecks } from "./speed";
@@ -52,6 +55,8 @@ export type EditorFields = {
   authorIds: string[];
   nextPostId: string | null;
   showOn: string[];
+  seriesName: string;
+  seriesPart: number | null;
 };
 
 type Initial = Omit<EditorFields, "tags"> & {
@@ -100,11 +105,12 @@ const toLocalInput = (iso: string | null) => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-export function PostEditor({ initial, canPublish, library: initialLibrary, linkTargets, userId, authorOptions, reviews: initialReviews, livePosts, newsletter }: {
+export function PostEditor({ initial, canPublish, library: initialLibrary, linkTargets, seriesOptions, userId, authorOptions, reviews: initialReviews, livePosts, newsletter }: {
   initial: Initial;
   canPublish: boolean;
   library: LibraryItem[];
   linkTargets: LinkTarget[];
+  seriesOptions: SeriesOption[];
   userId: string;
   authorOptions: AuthorOption[];
   reviews: Review[];
@@ -374,6 +380,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
 
   const stats = useMemo(() => analyseContent(doc), [doc]);
   const longParts = useMemo(() => (editor && tab === "seo" ? findLongParts(editor.schema.nodeFromJSON(doc)) : []), [editor, doc, tab]);
+  const linkHints = useMemo(
+    () => (editor && tab === "seo" ? findLinkHints(editor.schema.nodeFromJSON(doc), linkTargets, fields.focusKeyword, [...stats.links, ...stats.ctas.map((cta) => cta.href)]) : []),
+    [editor, doc, tab, linkTargets, fields.focusKeyword, stats],
+  );
   const coverAlt = library.find((item) => item.id === fields.coverMediaId)?.alt ?? "";
   const checks = useMemo(() => runSeoChecks({ ...fields, coverAlt, contentJson: doc }, stats), [fields, coverAlt, doc, stats]);
   const blocking = checks.filter((check) => check.blocking);
@@ -664,6 +674,16 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
                   }}
                 />
               )}
+              linkHints={(
+                <LinkHintList
+                  hints={linkHints}
+                  onShow={(place) => reveal({ ...place, block: false })}
+                  onAdd={(place, href) => {
+                    editor?.chain().setTextSelection(place).setLink({ href }).run();
+                    reveal({ ...place, block: false });
+                  }}
+                />
+              )}
               linkResults={linkResults} setLinkResults={setLinkResults} onShowLink={showLink} />
           </fieldset>
         ) : (
@@ -768,10 +788,12 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
               <small>Separate with commas. Up to 8.</small>
             </label>
 
+            <SeriesField name={fields.seriesName} part={fields.seriesPart} title={fields.title} options={seriesOptions} onChange={set} />
+
             <label className="studio-field">
               <span>Continue reading</span>
               <select value={fields.nextPostId ?? ""} onChange={(event) => set({ nextPostId: event.target.value || null })}>
-                <option value="">Automatic: newest post with a shared tag</option>
+                <option value="">Automatic: next part of the series, or newest post with a shared tag</option>
                 {livePosts.map((post) => <option key={post.id} value={post.id}>{post.title || "Untitled"}</option>)}
               </select>
               <small>Shown as a card at the end of the post. If the chosen post is unpublished later, the automatic pick takes over.</small>

@@ -150,13 +150,20 @@ The 2 that aren't indexed:
 |---|---|---|
 | 3 | **A "+" and a drag grip on every paragraph** (Notion-style). | M–L |
 | 5 | **Image gallery block** (2–3 images side by side). | M |
-| 7 | **Related-link hints** based on the focus keyword. | M |
+| 7 ✓ | **Related-link hints** based on the focus keyword. | M |
 | 14 | **Inline review comments** that editors leave and writers resolve. | L |
-| 23 | **Series:** "Part 2 of 4" navigation. | M |
+| 23 ✓ | **Series:** "Part 2 of 4" navigation. | M |
 | 25 | **Light reading mode** toggle. | M |
 | 28 | **Blog search.** | M |
 | 31 | **Calendar** of scheduled posts. | M |
 | 32 | **Views per post** in the studio (consented analytics only). | M–L |
+
+### #7 and #23 as built (23 Dec 2026)
+
+- **Series:** in the Post tab, pick a series or type a new name, and set the part number (the next free one is filled in). The other parts are listed there. Changes on a live post wait for "Update live post".
+- **For readers:** once two parts are live, each part shows "Part 2 of 4" with a list of all parts above the text, and "Next in this series" at the end. A post chosen by hand under Continue reading still comes first. Only live parts are counted, so numbers never point to a missing post.
+- **Markdown:** `series:` and `part:` work in import and export. Duplicating a post doesn't copy its series.
+- **Pages to link to:** the SEO tab suggests up to 5 of your pages and posts that the post doesn't link to yet. **Add link** links the phrase it found in the text. Pages that only fit the focus keyword are listed without that button. The phrases for service pages and case studies are in `app/content/link-terms.ts`; posts use their focus keyword and title.
 
 ## After phase 3: automation
 API keys, the draft API (it reuses the Markdown converter) and the YouTube-to-draft worker, as planned in `blog-studio-plan.md`.

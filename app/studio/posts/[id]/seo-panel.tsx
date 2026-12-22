@@ -35,8 +35,8 @@ function CheckList({ checks }: { checks: SeoCheck[] }) {
   );
 }
 
-export function SeoPanel({ fields, set, checks, speed, stats, coverUrl, readability, linkResults, setLinkResults, onShowLink }: {
-  fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; speed: SeoCheck[] | null; stats: ContentStats; coverUrl?: string | null; readability: ReactNode;
+export function SeoPanel({ fields, set, checks, speed, stats, coverUrl, readability, linkHints, linkResults, setLinkResults, onShowLink }: {
+  fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; speed: SeoCheck[] | null; stats: ContentStats; coverUrl?: string | null; readability: ReactNode; linkHints: ReactNode;
   linkResults: LinkResults; setLinkResults: (update: (current: LinkResults) => LinkResults) => void; onShowLink: (href: string) => void;
 }) {
   const links = [...new Set([...stats.links, ...stats.ctas.map((cta) => cta.href)].map((href) => href.trim()).filter(Boolean))];
@@ -104,6 +104,8 @@ export function SeoPanel({ fields, set, checks, speed, stats, coverUrl, readabil
           : speed.length ? <CheckList checks={speed} />
           : <p className="studio-hint">No images or videos to slow this post down.</p>}
       </section>
+
+      {linkHints}
 
       <LinkCheck links={links} results={linkResults} setResults={setLinkResults} onShow={onShowLink} />
 

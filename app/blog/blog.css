@@ -206,3 +206,8 @@ html:has(.lightbox[open]) { overflow: hidden; scrollbar-gutter: stable; }
 .lightbox-bar { position: fixed; inset-block-start: .75rem; inset-inline-end: 1.5rem; display: flex; gap: .5rem; }
 .lightbox-bar button { display: grid; place-items: center; min-inline-size: 44px; min-block-size: 44px; padding-inline: .8rem; border: 1px solid var(--rule); border-radius: 999px; background: #101a22; color: var(--paper); font: 600 .9rem/1 var(--body); cursor: pointer; }
 .lightbox-bar button:hover { border-color: var(--paper); }
+
+/* Series */
+.post-series { padding: .8rem 1.1rem; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); }
+.post-series summary { color: var(--paper); font-weight: 650; cursor: pointer; }
+.post-series ol { margin-block: .7rem .2rem; padding-inline-start: 1.4em; }

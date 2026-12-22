@@ -113,7 +113,7 @@ export function listStudioPosts(editor: StudioUser) {
       problems: checks.filter((check) => check.blocking).length,
       warnings: checks.filter((check) => check.status === "warn").length,
       missingAlt: stats.images.some((image) => image.src && !image.alt) || Boolean(view.coverMediaId && !coverAlt?.trim()),
-      hasPending: Boolean(post.pendingJson), featured: post.featured,
+      hasPending: Boolean(post.pendingJson), featured: post.featured, seriesName: view.seriesName, seriesPart: view.seriesPart,
     };
   });
 }
@@ -148,7 +148,7 @@ export function createPost(author: StudioUser, init: Partial<Pick<PostRow, "titl
 
 /**
  * A new draft with another post's text and settings, including edits still waiting on a live post.
- * Left out: the address, a canonical link, "Continue reading" and the pages it's shown on.
+ * Left out: the address, a canonical link, the series, "Continue reading" and the pages it's shown on.
  */
 export function duplicatePost(editor: StudioUser, id: string) {
   const source = getPostForEditor(editor, id);
@@ -186,7 +186,23 @@ export type PostPatch = {
   nextPostId?: string | null;
   /** Service pages and case studies that list this post. */
   showOn?: string[];
+  /** Left out, the post stays where it is. An empty name takes it out of its series. */
+  seriesName?: string;
+  /** Left out with a name set, the post goes last. */
+  seriesPart?: number | null;
 };
+
+/** Uses the spelling other parts already have, so "rag basics" joins "RAG Basics". */
+function cleanSeries(postId: string, patch: PostPatch): Pick<PostPatch, "seriesName" | "seriesPart"> {
+  if (patch.seriesName === undefined) return {};
+  const typed = patch.seriesName.trim().replace(/\s+/g, " ").slice(0, 80);
+  const key = slugify(typed, 80);
+  if (!key) return { seriesName: "", seriesPart: null };
+  const others = getDb().select({ name: posts.seriesName, part: posts.seriesPart }).from(posts).where(and(ne(posts.seriesName, ""), ne(posts.id, postId))).all()
+    .filter((row) => slugify(row.name, 80) === key);
+  const part = patch.seriesPart ?? Math.max(0, ...others.map((row) => row.part ?? 0)) + 1;
+  return { seriesName: others[0]?.name ?? typed, seriesPart: Math.min(99, Math.max(1, Math.trunc(part) || 1)) };
+}
 
 function setTags(postId: string, names: string[]) {
   const db = getDb();
@@ -225,6 +241,7 @@ function validatePatch(current: PostRow, patch: PostPatch): CleanPatch {
     coverFocus: cleanFocus(patch.coverFocus) ?? (patch.coverMediaId === current.coverMediaId ? current.coverFocus : centreFocus),
     authorIds,
     showOn: patch.showOn && cleanPostPages(patch.showOn),
+    ...cleanSeries(current.id, patch),
     slug,
     title: patch.title.trim().slice(0, 200),
     excerpt: patch.excerpt.trim().slice(0, 400),
@@ -257,6 +274,8 @@ function applyPatch(current: PostRow, patch: CleanPatch, version: number) {
     coverFocus: patch.coverFocus ?? current.coverFocus,
     nextPostId: patch.nextPostId === undefined ? current.nextPostId : patch.nextPostId,
     showOn: patch.showOn ?? current.showOn,
+    seriesName: patch.seriesName ?? current.seriesName,
+    seriesPart: patch.seriesName === undefined ? current.seriesPart : patch.seriesPart ?? null,
     pendingJson: null,
     updatedAt: new Date(),
     version,
@@ -317,6 +336,7 @@ function revisionData(post: EditablePost): RevisionData {
     title: view.title, slug: view.slug, excerpt: view.excerpt, contentJson: view.contentJson as JSONContent,
     seoTitle: view.seoTitle, seoDescription: view.seoDescription, focusKeyword: view.focusKeyword, canonicalUrl: view.canonicalUrl,
     noindex: view.noindex, coverMediaId: view.coverMediaId, coverFocus: view.coverFocus, tags: view.tags, authorIds: view.authorIds, nextPostId: view.nextPostId, showOn: view.showOn,
+    seriesName: view.seriesName, seriesPart: view.seriesPart,
   };
 }
 
@@ -571,11 +591,47 @@ export function findRedirect(slug: string): { slug: string; permanent: boolean }
   return null;
 }
 
+export type SeriesView = { name: string; position: number; parts: { id: string; slug: string; title: string }[] };
+
 /**
- * The post suggested at the end of another: the one chosen in the editor if it's live,
- * otherwise the newest live post sharing a tag, otherwise the newest live post.
+ * The live parts of a post's series, in order. Null until there are two, counting the post itself,
+ * which is always included so a preview shows where a draft would go.
  */
-export function getContinueReading(post: { id: string; nextPostId: string | null; tagSlugs: string[] }) {
+export function getSeries(post: { id: string; slug: string; title: string; seriesName: string; seriesPart: number | null; publishedAt: Date | null }): SeriesView | null {
+  if (!post.seriesName) return null;
+  const others = getDb()
+    .select({ id: posts.id, slug: posts.slug, title: posts.title, seriesPart: posts.seriesPart, publishedAt: posts.publishedAt })
+    .from(posts).where(and(isLive(), eq(posts.seriesName, post.seriesName), ne(posts.id, post.id))).all();
+  if (!others.length) return null;
+  const parts = [...others, post]
+    .sort((a, b) => (a.seriesPart ?? 100) - (b.seriesPart ?? 100) || (a.publishedAt?.getTime() ?? Infinity) - (b.publishedAt?.getTime() ?? Infinity) || a.id.localeCompare(b.id));
+  return { name: post.seriesName, position: parts.indexOf(post) + 1, parts: parts.map(({ id, slug, title }) => ({ id, slug, title })) };
+}
+
+/** Every series with its parts, for the editor. Writers don't see other people's unpublished posts. */
+export function listSeries(editor: StudioUser, exceptId: string) {
+  const rows = getDb()
+    .select({ id: posts.id, title: posts.title, status: posts.status, authorId: posts.authorId, publishedAt: posts.publishedAt, seriesName: posts.seriesName, seriesPart: posts.seriesPart, pending: posts.pendingJson })
+    .from(posts).where(and(ne(posts.id, exceptId), ne(posts.status, "archived"))).all();
+  const series = new Map<string, { id: string; title: string; part: number | null; label: string }[]>();
+  for (const { pending, ...row } of rows) {
+    const live = row.status === "published" && wasLive(row);
+    if (!live && !can.editAnyPost(editor) && row.authorId !== editor.id) continue;
+    const view = { ...row, ...((pending as Partial<PostRow> | null) ?? {}) };
+    if (!view.seriesName) continue;
+    const label = live ? "live" : row.status === "published" ? "scheduled" : row.status === "review" ? "in review" : "draft";
+    series.set(view.seriesName, [...(series.get(view.seriesName) ?? []), { id: row.id, title: view.title || "Untitled", part: view.seriesPart, label }]);
+  }
+  return [...series].map(([name, parts]) => ({ name, parts: parts.sort((a, b) => (a.part ?? 100) - (b.part ?? 100)) })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+type ReadingFrom = { id: string; nextPostId: string | null; tagSlugs: string[]; series: SeriesView | null };
+
+/**
+ * The post suggested at the end of another: the one chosen in the editor if it's live, otherwise the
+ * next part of the series, the newest live post sharing a tag, or the newest live post.
+ */
+export function getContinueReading(post: ReadingFrom) {
   const db = getDb();
   const pick = (where: ReturnType<typeof and>) => db
     .select({ id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription, contentText: posts.contentText, coverFocus: posts.coverFocus, cover: media })
@@ -589,6 +645,11 @@ export function getContinueReading(post: { id: string; nextPostId: string | null
     const chosen = pick(eq(posts.id, post.nextPostId));
     if (chosen) return chosen;
   }
+  const nextPart = post.series?.parts[post.series.position];
+  if (nextPart) {
+    const found = pick(eq(posts.id, nextPart.id));
+    if (found) return found;
+  }
   if (post.tagSlugs.length) {
     const tagged = db.select({ id: postTags.postId }).from(postTags).innerJoin(tags, eq(postTags.tagId, tags.id)).where(inArray(tags.slug, post.tagSlugs)).all().map((row) => row.id);
     const shared = tagged.length ? pick(inArray(posts.id, tagged)) : undefined;
@@ -598,11 +659,12 @@ export function getContinueReading(post: { id: string; nextPostId: string | null
 }
 
 /** The card data for "Continue reading", ready for the article. */
-export function continueReadingCard(post: { id: string; nextPostId: string | null; tagSlugs: string[] }, coverUrl: (fileName: string) => string) {
+export function continueReadingCard(post: ReadingFrom, coverUrl: (fileName: string) => string) {
   const next = getContinueReading(post);
   if (!next) return null;
   return {
     id: next.id,
+    inSeries: next.id === post.series?.parts[post.series.position]?.id,
     href: `/blog/${next.slug}`,
     title: next.title,
     excerpt: next.excerpt || next.seoDescription,
@@ -658,7 +720,7 @@ export function listPublishedPosts(options: { tag?: string; limit?: number; auth
   const rows = db
     .select({
       id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription,
-      publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, contentText: posts.contentText, noindex: posts.noindex, featured: posts.featured,
+      publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, contentText: posts.contentText, noindex: posts.noindex, featured: posts.featured, focusKeyword: posts.focusKeyword,
       coverFocus: posts.coverFocus, cover: media,
     })
     .from(posts)

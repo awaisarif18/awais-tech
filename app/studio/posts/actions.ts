@@ -56,6 +56,8 @@ function cleanPatch(raw: PostPatch): PostPatch {
     authorIds: Array.isArray(raw.authorIds) ? raw.authorIds.filter((id): id is string => typeof id === "string").slice(0, 5) : undefined,
     nextPostId: typeof raw.nextPostId === "string" && raw.nextPostId ? raw.nextPostId : null,
     showOn: Array.isArray(raw.showOn) ? cleanPostPages(raw.showOn) : undefined,
+    seriesName: typeof raw.seriesName === "string" ? raw.seriesName.slice(0, 80) : undefined,
+    seriesPart: Number.isInteger(raw.seriesPart) ? raw.seriesPart : null,
   };
 }
 

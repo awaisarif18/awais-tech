@@ -1,11 +1,12 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { linkTerms } from "../../../content/link-terms";
 import { appointmentUrl } from "../../../content/profile";
 import { projects } from "../../../content/projects";
 import { services } from "../../../content/seo";
 import { listAuthorOptions } from "../../../lib/blog/authors";
-import { getPostForEditor, listPublishedPosts, listReviews, PostError } from "../../../lib/blog/posts";
+import { getPostForEditor, listPublishedPosts, listReviews, listSeries, PostError } from "../../../lib/blog/posts";
 import { listSends } from "../../../lib/newsletter-send";
 import { broadcastsEnabled } from "../../../lib/newsletter-sync";
 import { getMedia, mediaUrl } from "../../../lib/studio/media";
@@ -34,8 +35,8 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
     { href: "/forward-deployed-engineer", label: "What is a forward deployed engineer?", kind: "Article" },
     ...services.flatMap((service) => (service.link && !service.link.href.startsWith("/projects/") ? [{ href: service.link.href, label: service.name, kind: "Service" }] : [])),
     ...projects.map((project) => ({ href: `/projects/${project.slug}`, label: project.title, kind: "Case study" })),
-    ...listPublishedPosts({ limit: 100 }).filter((other) => other.id !== post.id).map((other) => ({ href: `/blog/${other.slug}`, label: other.title, kind: "Post" })),
-  ];
+    ...listPublishedPosts({ limit: 100 }).filter((other) => other.id !== post.id).map((other) => ({ href: `/blog/${other.slug}`, label: other.title, kind: "Post", terms: [other.focusKeyword, other.title].filter(Boolean) })),
+  ].map((target) => ({ terms: linkTerms[target.href], ...target }));
 
   // The editor only needs the current cover; everything else comes from the library window.
   const cover = post.coverMediaId ? getMedia(post.coverMediaId) : null;
@@ -67,6 +68,8 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           authorIds: post.authorIds,
           nextPostId: post.nextPostId,
           showOn: post.showOn,
+          seriesName: post.seriesName,
+          seriesPart: post.seriesPart,
           archivedToId: post.archivedToId,
           featured: post.featured,
         }}
@@ -74,6 +77,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
         canPublish={can.publish(user)}
         library={library}
         linkTargets={linkTargets}
+        seriesOptions={listSeries(user, post.id)}
         userId={user.id}
         authorOptions={listAuthorOptions()}
         livePosts={listPublishedPosts({ limit: 300 }).filter((other) => other.id !== post.id).map((other) => ({ id: other.id, title: other.title }))}
