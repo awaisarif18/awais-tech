@@ -1,7 +1,8 @@
 "use client";
 
-import { Check, Copy, Link2 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { Check, Copy, Link2, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 /** Copies text. Falls back to the older method where the clipboard is blocked, as in some in-app browsers. */
 async function copyText(text: string) {
@@ -126,6 +127,58 @@ export function CodeBlock({ html, language }: { html: string; language: string }
       </div>
       <div dangerouslySetInnerHTML={{ __html: html }} />
     </div>
+  );
+}
+
+type FullImage = { src: string; alt: string; width: number; height: number; caption: string };
+
+/** An image in a post. Clicking it opens the full file over the page. */
+export function ZoomImage({ children, ...image }: FullImage & { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="zoom-button" aria-haspopup="dialog" aria-label={`${image.alt || "Image"}. View full size`} onClick={() => setOpen(true)}>{children}</button>
+      {open && createPortal(<Lightbox {...image} onClose={() => setOpen(false)} />, document.body)}
+    </>
+  );
+}
+
+function Lightbox({ src, alt, width, height, caption, onClose }: FullImage & { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const picture = useRef<HTMLImageElement>(null);
+  // Where the image was clicked, as a share of its size, so zooming in goes to that spot.
+  const [spot, setSpot] = useState<{ x: number; y: number } | null>(null);
+  const larger = width > window.innerWidth || height > window.innerHeight;
+
+  useEffect(() => dialog.current?.showModal(), []);
+  useLayoutEffect(() => {
+    if (!spot || !dialog.current || !picture.current) return;
+    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = picture.current;
+    dialog.current.scrollTo(offsetLeft + offsetWidth * spot.x - window.innerWidth / 2, offsetTop + offsetHeight * spot.y - window.innerHeight / 2);
+  }, [spot]);
+
+  function zoom(event: MouseEvent) {
+    if (!larger) return dialog.current?.close();
+    const box = event.currentTarget.getBoundingClientRect();
+    setSpot(spot ? null : { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height });
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className={`lightbox${spot ? " lightbox--actual" : ""}`}
+      aria-label={alt || "Image"}
+      onClose={onClose}
+      onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- the original file, loaded only when opened */}
+      <img ref={picture} src={src} alt={alt} width={width} height={height} onClick={zoom} />
+      {caption && !spot && <p>{caption}</p>}
+      <div className="lightbox-bar">
+        {larger && <button type="button" onClick={() => setSpot(spot ? null : { x: 0.5, y: 0.5 })}>{spot ? "Fit to screen" : "Actual size"}</button>}
+        <button type="button" aria-label="Close" onClick={() => dialog.current?.close()}><X size={18} aria-hidden="true" /></button>
+      </div>
+    </dialog>
   );
 }
 

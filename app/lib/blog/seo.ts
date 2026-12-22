@@ -72,6 +72,9 @@ export function runSeoChecks(input: SeoInput, stats: ContentStats = analyseConte
   const missingAlt = stats.images.filter((image) => image.src && !image.alt).length;
   add("alt", missingAlt ? `${missingAlt} image${missingAlt > 1 ? "s" : ""} missing alt text` : "Every image has alt text", missingAlt ? "fail" : "pass", true);
 
+  const soft = stats.images.filter((image) => image.size && image.width && image.width < (image.size === "full" ? 1600 : 1020)).length;
+  if (soft) add("soft-images", `${soft} image${soft > 1 ? "s are" : " is"} too small for the chosen width`, "warn", false, "It will look blurry on a large screen. Use Normal width, or a file at least 1020 px (Wide) or 1600 px (Full) across.");
+
   const brokenCtas = stats.ctas.filter((cta) => !cta.label.trim() || !cta.href.trim()).length;
   if (stats.ctas.length) add("cta", brokenCtas ? "A button is missing its label or link" : "Buttons have labels and links", brokenCtas ? "fail" : "pass", true);
 

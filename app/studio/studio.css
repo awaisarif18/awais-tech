@@ -455,3 +455,13 @@
 .link-check-actions :is(button, a) { padding: 0; border: 0; background: none; color: var(--teal); font: inherit; text-decoration: underline; cursor: pointer; }
 .ed-check--unknown svg { color: var(--muted); }
 .ed-unsaved { position: fixed; z-index: 30; inset-block-end: 1rem; inset-inline-start: 1rem; margin: 0; padding: 0.5rem 0.9rem; border: 1px solid #6b3a35; border-radius: 999px; background: #2a1614; color: var(--studio-danger); font-size: 0.875rem; font-weight: 600; pointer-events: none; }
+
+.studio .ed-block input.ed-caption[type="text"] { inline-size: 100%; padding: 0.3rem 0.1rem; border: 0; border-block-end: 1px dashed transparent; border-radius: 0; background: none; color: var(--muted); font: 400 0.92em / 1.4 var(--body); }
+.studio .ed-block input.ed-caption[type="text"]:is(:hover, :focus) { border-block-end-color: var(--studio-line); }
+.ed-image-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 0.6rem; align-items: start; }
+.ed-focus { display: grid; gap: 0.45rem; }
+.ed-focus-image { position: relative; justify-self: center; padding: 0; border: 0; border-radius: 8px; background: none; cursor: crosshair; touch-action: none; }
+.ed-focus .ed-focus-image img { display: block; inline-size: auto; max-inline-size: 100%; max-block-size: 320px; aspect-ratio: auto; object-fit: fill; }
+.ed-focus-image span { position: absolute; inline-size: 26px; block-size: 26px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px #000a, inset 0 0 0 2px #000a; translate: -50% -50%; pointer-events: none; }
+.studio fieldset:disabled .ed-focus-image { cursor: default; }
+@media (max-width: 720px) { .ed-image-options { grid-template-columns: minmax(0, 1fr); } }

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { cleanPostPages } from "../../content/post-pages";
+import { cleanFocus } from "../../lib/blog/content";
 import { blogExtensions } from "../../lib/blog/extensions";
 import { announcePosts } from "../../lib/blog/announce";
 import { pagesWithPosts } from "../../lib/blog/refresh";
@@ -49,6 +50,7 @@ function cleanPatch(raw: PostPatch): PostPatch {
     canonicalUrl: text(raw.canonicalUrl, 300),
     noindex: raw.noindex === true,
     coverMediaId: typeof raw.coverMediaId === "string" && raw.coverMediaId ? raw.coverMediaId : null,
+    coverFocus: cleanFocus(raw.coverFocus),
     tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 8) : [],
     authorIds: Array.isArray(raw.authorIds) ? raw.authorIds.filter((id): id is string => typeof id === "string").slice(0, 5) : undefined,
     nextPostId: typeof raw.nextPostId === "string" && raw.nextPostId ? raw.nextPostId : null,

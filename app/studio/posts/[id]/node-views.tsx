@@ -35,6 +35,7 @@ export const replaceImageEvent = "studio:replace-image";
 
 export function ImageView({ node, updateAttributes, selected, getPos, deleteNode }: ReactNodeViewProps) {
   const alt = String(node.attrs.alt ?? "");
+  const href = String(node.attrs.href ?? "");
   if (node.attrs.missing || !node.attrs.src) {
     return (
       <NodeViewWrapper className={`ed-block${selected ? " is-selected" : ""}`} >
@@ -53,18 +54,52 @@ export function ImageView({ node, updateAttributes, selected, getPos, deleteNode
   }
   return (
     <NodeViewWrapper className={`ed-block ed-image${selected ? " is-selected" : ""}`}>
-      <div className="ed-block-title" contentEditable={false}><span><DragHandle /> Image</span></div>
+      <div className="ed-block-title" contentEditable={false}>
+        <span><DragHandle /> Image</span>
+        <span className="ed-block-actions">
+          <button type="button" className="ed-block-edit" onClick={() => window.dispatchEvent(new CustomEvent(replaceImageEvent, { detail: { pos: getPos() } }))}>Replace</button>
+          <button type="button" onClick={() => deleteNode()} aria-label="Remove image">Remove</button>
+        </span>
+      </div>
       {/* eslint-disable-next-line @next/next/no-img-element -- editor preview */}
       <img src={node.attrs.src} alt={alt} draggable={false} />
+      <input
+        className="ed-caption"
+        contentEditable={false}
+        type="text"
+        aria-label="Caption"
+        value={node.attrs.title ?? ""}
+        maxLength={300}
+        placeholder="Write a caption (optional)"
+        onChange={(event) => updateAttributes({ title: event.target.value || null })}
+      />
       <div className="ed-block-fields" contentEditable={false}>
         <label>
           <span>Alt text {!alt.trim() && <b className="ed-required">Required</b>}</span>
           <input type="text" value={alt} maxLength={300} placeholder="Describe what the image shows" onChange={(event) => updateAttributes({ alt: event.target.value })} />
         </label>
-        <label>
-          <span>Caption (optional)</span>
-          <input type="text" value={node.attrs.title ?? ""} maxLength={300} onChange={(event) => updateAttributes({ title: event.target.value || null })} />
-        </label>
+        <div className="ed-image-options">
+          <label>
+            <span>Width</span>
+            <select value={node.attrs.size ?? ""} onChange={(event) => updateAttributes({ size: event.target.value || null })}>
+              <option value="">Normal</option>
+              <option value="wide">Wide: the whole article</option>
+              <option value="full">Full: edge to edge</option>
+            </select>
+          </label>
+          <label>
+            <span>Link (optional)</span>
+            <LinkInput
+              value={href}
+              hint={alt}
+              placeholder="Opens full size unless you add a link"
+              onChange={(value) => updateAttributes({ href: value || null })}
+              onPick={(value) => updateAttributes({ href: value })}
+              onBlur={(value) => updateAttributes({ href: value.trim() || null })}
+            />
+            {href && !validHref(href) && <small className="ed-required">Use a site path like /rag-chatbots or a full https:// link.</small>}
+          </label>
+        </div>
       </div>
     </NodeViewWrapper>
   );

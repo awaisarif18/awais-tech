@@ -35,7 +35,7 @@ export type ArticleNext = {
   title: string;
   excerpt: string;
   minutes: number;
-  cover: { url: string; alt: string; width: number; height: number } | null;
+  cover: { url: string; alt: string; width: number; height: number; position: string } | null;
 };
 
 export type ArticleAuthor = {
@@ -94,74 +94,76 @@ export function PostArticle({ post }: { post: ArticleData }) {
   return (
     <>
       <ReadingProgress />
-      <main className="case-shell" id="main">
-        <div className="case-topbar">
-          <Link href="/blog"><ArrowLeft size={17} aria-hidden="true" /> Blog</Link>
-        </div>
-        <article>
-          <header className="case-header">
-            <h1>{post.title || "Untitled post"}</h1>
-            {post.excerpt && <p>{post.excerpt}</p>}
-            <p className="article-meta">
-              <Byline authors={post.authors} /> · <time dateTime={published.toISOString()}>{longDate.format(published)}</time>
-              {updatedLater && <> · Updated <time dateTime={post.updatedAt.toISOString()}>{longDate.format(post.updatedAt)}</time></>}
-              {" "}· {stats.readingMinutes} min read
-            </p>
-            {post.tags.length > 0 && (
-              <ul className="post-tags" aria-label="Tags">
-                {post.tags.map((tag) => <li key={tag.slug}><Link href={`/blog?tag=${tag.slug}`}>{tag.name}</Link></li>)}
-              </ul>
+      <div className="post-page">
+        <main className="case-shell" id="main">
+          <div className="case-topbar">
+            <Link href="/blog"><ArrowLeft size={17} aria-hidden="true" /> Blog</Link>
+          </div>
+          <article>
+            <header className="case-header">
+              <h1>{post.title || "Untitled post"}</h1>
+              {post.excerpt && <p>{post.excerpt}</p>}
+              <p className="article-meta">
+                <Byline authors={post.authors} /> · <time dateTime={published.toISOString()}>{longDate.format(published)}</time>
+                {updatedLater && <> · Updated <time dateTime={post.updatedAt.toISOString()}>{longDate.format(post.updatedAt)}</time></>}
+                {" "}· {stats.readingMinutes} min read
+              </p>
+              {post.tags.length > 0 && (
+                <ul className="post-tags" aria-label="Tags">
+                  {post.tags.map((tag) => <li key={tag.slug}><Link href={`/blog?tag=${tag.slug}`}>{tag.name}</Link></li>)}
+                </ul>
+              )}
+            </header>
+            {post.cover && (
+              <figure className="post-cover">
+                <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} sizes="(max-width: 1080px) 92vw, 1020px" loading="eager" fetchPriority="high" />
+              </figure>
             )}
-          </header>
-          {post.cover && (
-            <figure className="post-cover">
-              <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} sizes="(max-width: 1080px) 92vw, 1020px" loading="eager" fetchPriority="high" />
-            </figure>
-          )}
-          <div className="post-layout">
-            {toc.length >= 2 ? <div className="post-toc-wrap"><PostToc items={toc} /></div> : <div />}
-            <div className="post-body">
-              <PostBody doc={post.contentJson} code={post.code} />
-              {post.shareUrl && <ShareLinks url={post.shareUrl} title={post.title} />}
-              {post.authors.map((author, index) => <AuthorBox key={author.href} author={author} label={index === 0 ? "Written by" : "With"} />)}
-              {post.next && (
-                <aside className="continue-reading" aria-labelledby="continue-reading-title">
-                  <p className="author-label" id="continue-reading-title">Continue reading</p>
-                  <Link href={post.next.href} className={`continue-card${post.next.cover ? "" : " continue-card--no-cover"}`}>
-                    {post.next.cover && <Image src={post.next.cover.url} alt={post.next.cover.alt} width={post.next.cover.width} height={post.next.cover.height} sizes="(max-width: 760px) 92vw, 240px" />}
-                    <span>
-                      <strong>{post.next.title}</strong>
-                      {post.next.excerpt && <span className="continue-excerpt">{post.next.excerpt}</span>}
-                      <span className="continue-meta">{post.next.minutes} min read →</span>
-                    </span>
-                  </Link>
-                </aside>
-              )}
-              {post.related && post.related.length > 0 && (
-                <aside className="related-posts" aria-labelledby="related-title">
-                  <p className="author-label" id="related-title">More on this topic</p>
-                  <ul>
-                    {post.related.map((item) => (
-                      <li key={item.href}>
-                        <Link href={item.href}>{item.title}</Link>
-                        <time dateTime={item.date.toISOString()}>{longDate.format(item.date)}</time>
-                      </li>
-                    ))}
-                  </ul>
-                </aside>
-              )}
-              {post.newsletterSource && <NewsletterForm source={post.newsletterSource} />}
+            <div className="post-layout">
+              {toc.length >= 2 ? <div className="post-toc-wrap"><PostToc items={toc} /></div> : <div />}
+              <div className="post-body">
+                <PostBody doc={post.contentJson} code={post.code} />
+                {post.shareUrl && <ShareLinks url={post.shareUrl} title={post.title} />}
+                {post.authors.map((author, index) => <AuthorBox key={author.href} author={author} label={index === 0 ? "Written by" : "With"} />)}
+                {post.next && (
+                  <aside className="continue-reading" aria-labelledby="continue-reading-title">
+                    <p className="author-label" id="continue-reading-title">Continue reading</p>
+                    <Link href={post.next.href} className={`continue-card${post.next.cover ? "" : " continue-card--no-cover"}`}>
+                      {post.next.cover && <Image src={post.next.cover.url} alt={post.next.cover.alt} width={post.next.cover.width} height={post.next.cover.height} sizes="(max-width: 760px) 92vw, 240px" style={{ objectPosition: post.next.cover.position }} />}
+                      <span>
+                        <strong>{post.next.title}</strong>
+                        {post.next.excerpt && <span className="continue-excerpt">{post.next.excerpt}</span>}
+                        <span className="continue-meta">{post.next.minutes} min read →</span>
+                      </span>
+                    </Link>
+                  </aside>
+                )}
+                {post.related && post.related.length > 0 && (
+                  <aside className="related-posts" aria-labelledby="related-title">
+                    <p className="author-label" id="related-title">More on this topic</p>
+                    <ul>
+                      {post.related.map((item) => (
+                        <li key={item.href}>
+                          <Link href={item.href}>{item.title}</Link>
+                          <time dateTime={item.date.toISOString()}>{longDate.format(item.date)}</time>
+                        </li>
+                      ))}
+                    </ul>
+                  </aside>
+                )}
+                {post.newsletterSource && <NewsletterForm source={post.newsletterSource} />}
+              </div>
             </div>
-          </div>
-        </article>
-        <section className="case-section case-discovery">
-          <h2>Want this working on your own data?</h2>
-          <div className="case-prose">
-            <p>Bring one task and a real example. We can work out what a first version would handle and how you’d know it works.</p>
-            <BookingLink />
-          </div>
-        </section>
-      </main>
+          </article>
+          <section className="case-section case-discovery">
+            <h2>Want this working on your own data?</h2>
+            <div className="case-prose">
+              <p>Bring one task and a real example. We can work out what a first version would handle and how you’d know it works.</p>
+              <BookingLink />
+            </div>
+          </section>
+        </main>
+      </div>
       <Footer />
     </>
   );

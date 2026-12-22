@@ -49,7 +49,8 @@ cover_alt: What the cover image shows
   - Alt text is required and describes what the image shows.
   - The address is `https://…` or a path relative to the .md file. If you use local paths, deliver a .zip with the .md and its image folder.
   - JPG, PNG, WebP, AVIF or GIF up to 10 MB. No HEIC.
-  - No captions in Markdown; I add those in the editor.
+  - To make an image a link, wrap it: `[![alt text](address)](/rag-chatbots)`. Only when it helps the reader.
+  - No captions or image widths in Markdown; I add those in the editor.
 - FAQ: make it the last `##` section, titled `## FAQs`. Each question is a `###` heading followed by its answer as plain paragraphs. Answers lose links and formatting, so keep important links in the body.
 - Don't use raw HTML, iframes, scripts, footnotes, task-list checkboxes, emoji in headings, or embeds other than YouTube.
 - Don't write buttons or a closing "book a call" or "about the author" section. The site adds those itself. If a button should go somewhere, say where in your chat reply and I'll add it in the editor.

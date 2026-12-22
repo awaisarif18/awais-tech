@@ -47,7 +47,11 @@ const schema = getSchema(extensions);
 let manager: MarkdownManager | null = null;
 const markdown = () => (manager ??= new MarkdownManager({ extensions }));
 
-type Token = { type: string; raw: string; depth?: number; text?: string };
+type Token = { type: string; raw: string; depth?: number; text?: string; href?: string; title?: string | null; tokens?: Token[]; items?: Token[] };
+
+/** The parser drops links around images, and Markdown wraps them around the whole image, so the link travels at the end of the image's address. */
+const linkMarker = "#studio-link-";
+const escapeBrackets = (text: string) => text.replace(/[[\]]/g, "\\$&");
 
 const youtubeLink = /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?[^\s]*v=|shorts\/|embed\/)|youtu\.be\/)[\w-]{11}[^\s]*$/i;
 const alertMarker = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*\n?/i;
@@ -69,6 +73,25 @@ function htmlBlockToMarkdown(html: string) {
   const text = decodeEntities(html.replace(/<(script|style|iframe|object|embed|noscript)[\s\S]*?<\/\1\s*>/gi, "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " "))
     .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
   return text ? `${text}\n\n` : "";
+}
+
+/** `[![alt](image)](link)`: moves each link into its image's address, for liftImages to pick up. */
+function markLinkedImages(token: Token): string {
+  let raw = token.raw;
+  for (const child of [...(token.tokens ?? []), ...(token.items ?? [])]) {
+    let next = markLinkedImages(child);
+    if (child.type === "link" && child.href) {
+      const inside = (child.tokens ?? []).filter((part) => part.type !== "text" || part.raw.trim());
+      const images = inside.filter((part) => part.type === "image" && part.href).map((image) => {
+        const title = image.title ? ` "${image.title.replace(/"/g, "\\\"")}"` : "";
+        return `![${escapeBrackets(image.text ?? "")}](<${image.href}${linkMarker}${encodeURIComponent(child.href!)}>${title})`;
+      });
+      const words = inside.filter((part) => part.type !== "image").map((part) => part.raw).join("");
+      if (images.length) next = `${images.join(" ")}${words ? ` [${words.trim()}](<${child.href}>)` : ""}`;
+    }
+    if (next !== child.raw) raw = raw.replace(child.raw, () => next);
+  }
+  return raw;
 }
 
 /**
@@ -96,12 +119,12 @@ function prepare(source: string, report: ImportReport, takeTitle: boolean) {
       const depth = Math.min(4, Math.max(2, token.depth ?? 2));
       out += `${"#".repeat(depth)} ${text}\n\n`;
     } else if (token.type === "list") {
-      out += token.raw.replace(/^(\s*(?:[-*+]|\d+[.)]))\s+\[[ xX]\](?=\s)/gm, "$1");
+      out += markLinkedImages(token).replace(/^(\s*(?:[-*+]|\d+[.)]))\s+\[[ xX]\](?=\s)/gm, "$1");
     } else if (token.type === "html") {
       report.htmlRemoved += 1;
       out += htmlBlockToMarkdown(token.raw);
     } else {
-      out += token.raw;
+      out += markLinkedImages(token);
     }
   }
   if (notes.length) out += `\n\n## Notes\n\n${notes.map((line) => `- [${line.replace(/^([^.]+)\. /, "$1] ")}`).join("\n")}\n`;
@@ -146,6 +169,43 @@ function toCallout(node: JSONContent): JSONContent | null {
     return text ? [{ type: "paragraph", content: [{ type: "text", text }] }] : [];
   });
   return { type: "callout", attrs: { tone }, content: paragraphs.length ? paragraphs : [{ type: "paragraph" }] };
+}
+
+/**
+ * Images are blocks here, but Markdown allows them inside a line of text and inside links.
+ * Splits such paragraphs around their images. A linked image keeps its link.
+ */
+function liftImages(nodes: JSONContent[] = []): JSONContent[] {
+  const withLink = (image: JSONContent) => {
+    const [src, link] = String(image.attrs?.src ?? "").split(linkMarker);
+    const href = link ? decodeURIComponent(link) : "";
+    return { ...image, attrs: { ...image.attrs, src, href: /^(https?:\/\/|mailto:|\/(?!\/))/i.test(href) ? href : null } };
+  };
+  return nodes.flatMap((node): JSONContent[] => {
+    if (node.type === "image") return [withLink(node)];
+    if (node.type !== "paragraph" || !node.content?.some((child) => child.type === "image")) {
+      if (!node.content || node.type === "paragraph" || node.type === "heading") return [node];
+      const content = liftImages(node.content);
+      // A list item has to start with text.
+      return [{ ...node, content: node.type === "listItem" && content[0]?.type === "image" ? [{ type: "paragraph" }, ...content] : content }];
+    }
+    const out: JSONContent[] = [];
+    let text: JSONContent[] = [];
+    const flush = () => {
+      if (text.some((child) => child.type !== "text" || child.text?.trim())) out.push({ ...node, content: text });
+      text = [];
+    };
+    for (const child of node.content) {
+      if (child.type !== "image") {
+        text.push(child);
+        continue;
+      }
+      flush();
+      out.push(withLink(child));
+    }
+    flush();
+    return out;
+  });
 }
 
 /** A paragraph that is only a YouTube link becomes a video embed, keeping a ?t= start time. */
@@ -252,7 +312,7 @@ export async function markdownToPost(source: string, options: { resolveImage: Im
     throw new MarkdownError("This file couldn’t be read as Markdown.");
   }
   tidyText(doc, report);
-  const content = (doc.content ?? []).flatMap((node) => {
+  const content = liftImages(doc.content).flatMap((node) => {
     if (node.type === "blockquote") return [toCallout(node) ?? node];
     if (node.type === "paragraph" && !node.content?.length) return [];
     return [toYoutube(node) ?? node];
@@ -298,7 +358,7 @@ function toPlainBlocks(nodes: JSONContent[] = []): JSONContent[] {
         return url ? [{ type: "paragraph", content: [{ type: "text", text: url, marks: [{ type: "link", attrs: { href: url } }] }] }] : [];
       }
       case "image":
-        return node.attrs?.src ? [{ ...node, attrs: { ...node.attrs, src: absolute(String(node.attrs.src)) } }] : [];
+        return node.attrs?.src ? [{ ...node, attrs: { ...node.attrs, src: absolute(String(node.attrs.src)) + (node.attrs.href ? linkMarker + encodeURIComponent(absolute(String(node.attrs.href))).replace(/[()]/g, (bracket) => (bracket === "(" ? "%28" : "%29")) : "") } }] : [];
       default:
         return [node.content ? { ...node, content: toPlainBlocks(node.content) } : node];
     }
@@ -322,6 +382,7 @@ export function postToMarkdown(post: {
     if (post.coverAlt) front.cover_alt = post.coverAlt;
   }
   const body = markdown().serialize({ type: "doc", content: toPlainBlocks(post.contentJson.content) })
+    .replace(new RegExp(`!\\[(.*?)\\]\\((\\S+?)${linkMarker}(\\S+?)((?: ".*")?\\))[ \\t]*$`, "gm"), (_all, alt: string, src: string, href: string, end: string) => `[![${escapeBrackets(alt)}](${src}${end}](<${decodeURIComponent(href)}>)`)
     // Keep callout markers and bare video links readable, so the file imports back the same way.
     .replace(/^> \\\[!(NOTE|TIP|WARNING)\\\]\n>\n> /gm, "> [!$1]\n> ")
     .replace(/\[(https?:\/\/[^\]\s]+)\]\((https?:\/\/[^)\s]+)\)/g, (all, text: string, href: string) => (text.replace(/&amp;/g, "&") === href ? href : all))

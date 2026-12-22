@@ -59,6 +59,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           canonicalUrl: post.canonicalUrl,
           noindex: post.noindex,
           coverMediaId: post.coverMediaId,
+          coverFocus: post.coverFocus,
           tags: post.tags,
           authorName: post.authorName ?? user.name,
           source: post.source,

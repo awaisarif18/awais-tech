@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import { imageSize, type ImageSize } from "./image-size";
 
 /** Pure helpers over the saved editor JSON. Safe in the browser and on the server. */
 
@@ -28,6 +29,26 @@ export function slugify(text: string, max = 75) {
     .replace(/-+$/g, "");
 }
 
+export const centreFocus = "50 50";
+
+/** A cover focus point as "across down" in percent, or undefined for anything else. */
+export function cleanFocus(value: unknown) {
+  const match = typeof value === "string" ? value.match(/^(\d{1,3}) (\d{1,3})$/) : null;
+  return match && Number(match[1]) <= 100 && Number(match[2]) <= 100 ? `${Number(match[1])} ${Number(match[2])}` : undefined;
+}
+
+/** The shape every cover is cropped to on cards. */
+export const cardRatio = 1200 / 630;
+
+/** CSS `object-position` that puts the focus point as near the middle of a card as the image allows. */
+export function focusPosition(focus: string, image: { width: number; height: number }) {
+  const [x, y] = (cleanFocus(focus) ?? centreFocus).split(" ").map((part) => Number(part) / 100);
+  const ratio = image.width / image.height / cardRatio;
+  // How much of the image the card shows along each side. Only one side is ever cropped.
+  const along = (point: number, shown: number) => (shown >= 1 ? 50 : Math.round(Math.min(1, Math.max(0, (point - shown / 2) / (1 - shown))) * 1000) / 10);
+  return `${along(x, 1 / ratio)}% ${along(y, ratio)}%`;
+}
+
 export type Heading = { level: number; text: string; id: string };
 
 /** Headings in document order with unique ids. The renderer uses the same order. */
@@ -51,7 +72,7 @@ export type ContentStats = {
   readingMinutes: number;
   headings: Heading[];
   firstParagraph: string;
-  images: { src: string; alt: string }[];
+  images: { src: string; alt: string; size: ImageSize | null; width: number }[];
   links: string[];
   videos: number;
   ctas: { label: string; href: string }[];
@@ -77,7 +98,8 @@ export function analyseContent(doc: JSONContent): ContentStats {
         break;
       }
       case "image":
-        images.push({ src: String(node.attrs?.src ?? ""), alt: String(node.attrs?.alt ?? "").trim() });
+        images.push({ src: String(node.attrs?.src ?? ""), alt: String(node.attrs?.alt ?? "").trim(), size: imageSize(node.attrs?.size), width: Number(node.attrs?.width) || 0 });
+        if (node.attrs?.href) links.push(String(node.attrs.href));
         break;
       case "youtube":
         videos += 1;

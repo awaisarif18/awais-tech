@@ -4,7 +4,7 @@ import type { JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { analyseContent, slugify } from "../../../lib/blog/content";
+import { analyseContent, centreFocus, slugify } from "../../../lib/blog/content";
 import { runSeoChecks } from "../../../lib/blog/seo";
 import type { SendView } from "../../../lib/newsletter-send";
 import { LocalTime } from "../../local-time";
@@ -20,6 +20,7 @@ import { AuthorsField, type AuthorOption } from "./authors-field";
 import { SelectionMenu } from "./bubble-menu";
 import { PagesField } from "./pages-field";
 import { CompareDialog, type PostVersion } from "./compare";
+import { CoverFocus } from "./cover-focus";
 import { HistoryPanel } from "./history-panel";
 import type { LinkResults } from "./link-check";
 import { LinkTargets, type LinkTarget } from "./link-input";
@@ -27,6 +28,7 @@ import { editableFields, readCopy, removeCopy, removeOldCopies, sameContent, wri
 import { NewsletterPanel } from "./newsletter-panel";
 import { replaceImageEvent } from "./node-views";
 import { SeoPanel } from "./seo-panel";
+import { useSpeedChecks } from "./speed";
 import { Toolbar } from "./toolbar";
 
 export type EditorFields = {
@@ -39,6 +41,7 @@ export type EditorFields = {
   canonicalUrl: string;
   noindex: boolean;
   coverMediaId: string | null;
+  coverFocus: string;
   tags: string;
   authorIds: string[];
   nextPostId: string | null;
@@ -342,6 +345,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
   const coverAlt = library.find((item) => item.id === fields.coverMediaId)?.alt ?? "";
   const checks = useMemo(() => runSeoChecks({ ...fields, coverAlt, contentJson: doc }, stats), [fields, coverAlt, doc, stats]);
   const blocking = checks.filter((check) => check.blocking);
+  const speed = useSpeedChecks(stats, library.find((item) => item.id === fields.coverMediaId)?.url ?? null);
+  const slow = speed?.filter((check) => check.status !== "pass").length ?? 0;
   const live = status === "published" && publishedAt && new Date(publishedAt) <= new Date();
   const scheduled = status === "published" && publishedAt && new Date(publishedAt) > new Date();
   const cover = library.find((item) => item.id === fields.coverMediaId);
@@ -436,13 +441,13 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
     setMessage({ kind: "ok", text: "Your unsaved changes are back and will be saved now." });
   }
 
-  /** Selects the first link or button with this address and scrolls to it. */
+  /** Selects the first link, button or image with this address and scrolls to it. */
   function showLink(href: string) {
     if (!editor) return;
     let found: { from: number; to: number; block: boolean } | null = null;
     editor.state.doc.descendants((node, pos) => {
       if (found) return false;
-      if (node.type.name === "ctaButton" && String(node.attrs.href).trim() === href) found = { from: pos, to: pos, block: true };
+      if (["ctaButton", "image"].includes(node.type.name) && String(node.attrs.href ?? "").trim() === href) found = { from: pos, to: pos, block: true };
       else if (node.marks.some((mark) => mark.type.name === "link" && String(mark.attrs.href).trim() === href)) found = { from: pos, to: pos + node.nodeSize, block: false };
     });
     if (!found) return setMessage({ kind: "error", text: "That link isn’t in the post any more." });
@@ -489,23 +494,24 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
       )}
       <MediaPicker
         open={picker !== null}
-        title={picker === "cover" ? "Choose a cover image" : picker === "replace" ? "Choose the missing image" : "Insert images"}
+        title={picker === "cover" ? "Choose a cover image" : picker === "replace" ? "Choose an image" : "Insert images"}
         multiple={picker === "body"}
         onClose={() => setPicker(null)}
         onPick={(items: PickedImage[]) => {
           setLibrary((current) => [...items.filter((item) => !current.some((entry) => entry.id === item.id)), ...current]);
-          if (picker === "cover") return set({ coverMediaId: items[0]?.id ?? null });
+          if (picker === "cover") return set({ coverMediaId: items[0]?.id ?? null, ...(items[0]?.id === fields.coverMediaId ? {} : { coverFocus: centreFocus }) });
           if (picker === "replace") {
             const item = items[0];
             const pos = replacePos.current;
             if (!editor || !item || pos === null) return;
+            const wasMissing = Boolean(editor.state.doc.nodeAt(pos)?.attrs.missing);
             editor.chain().focus().command(({ tr }) => {
               const node = tr.doc.nodeAt(pos);
               if (node?.type.name !== "image") return false;
-              tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: item.url, width: item.width, height: item.height, alt: node.attrs.alt || item.alt, missing: null });
+              tr.setNodeMarkup(pos, undefined, { ...node.attrs, src: item.url, width: item.width, height: item.height, alt: (wasMissing ? node.attrs.alt || item.alt : item.alt || node.attrs.alt), missing: null });
               return true;
             }).run();
-            return setMessage({ kind: "ok", text: "Image replaced." });
+            return setMessage({ kind: "ok", text: wasMissing ? "Image replaced." : "Image replaced. Check that the alt text and caption still fit." });
           }
           if (!editor || !items.length) return;
           editor.chain().focus().insertContent(items.map((item) => ({ type: "image", attrs: { src: item.url, alt: item.alt, width: item.width, height: item.height } }))).run();
@@ -580,7 +586,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
           />
         ) : tab === "seo" ? (
           <fieldset disabled={locked} className="ed-fieldset">
-            <SeoPanel fields={fields} set={set} checks={checks} stats={stats} coverUrl={cover?.url ?? null} linkResults={linkResults} setLinkResults={setLinkResults} onShowLink={showLink} />
+            <SeoPanel fields={fields} set={set} checks={checks} speed={speed} stats={stats} coverUrl={cover?.url ?? null} linkResults={linkResults} setLinkResults={setLinkResults} onShowLink={showLink} />
           </fieldset>
         ) : (
           <div className="ed-panel">
@@ -605,6 +611,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
                   </button>
                   {status === "published" && pending && <button type="button" className="studio-button" disabled={busy} onClick={() => void compareWithLive()}>See what will change</button>}
                   {blocking.length > 0 && <small className="studio-hint">Fix {blocking.length} SEO {blocking.length === 1 ? "problem" : "problems"} first (see the SEO tab).</small>}
+                  {slow > 0 && <small className="studio-hint">Speed check: {slow} {slow === 1 ? "thing" : "things"} to look at (see the SEO tab).</small>}
                   <label className="studio-field">
                     <span>Or schedule</span>
                     <input type="datetime-local" value={schedule} onChange={(event) => setSchedule(event.target.value)} />
@@ -629,6 +636,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
                   </label>
                   <button type="button" className="studio-button studio-button--primary" disabled={busy || blocking.length > 0} onClick={() => void changeStatus("submit")}>Submit for review</button>
                   {blocking.length > 0 && <small className="studio-hint">Fix {blocking.length} SEO {blocking.length === 1 ? "problem" : "problems"} first (see the SEO tab).</small>}
+                  {slow > 0 && <small className="studio-hint">Speed check: {slow} {slow === 1 ? "thing" : "things"} to look at (see the SEO tab).</small>}
                 </div>
               ) : status === "review" ? (
                 <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("withdraw")}>Withdraw from review</button>
@@ -688,8 +696,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
               <span>Cover image</span>
               {cover ? (
                 <div className="ed-cover">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- studio preview */}
-                  <img src={cover.url} alt={cover.alt} />
+                  <CoverFocus cover={cover} value={fields.coverFocus} onChange={(coverFocus) => set({ coverFocus })} />
                   <input
                     type="text"
                     aria-label="Cover image alt text"

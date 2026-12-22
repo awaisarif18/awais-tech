@@ -164,7 +164,7 @@
 .zapier-notes { color: var(--case-text); }
 .zapier-notes p + p { margin-block-start: .7rem; font-size: 1rem; }
 
-.case-shell + .site-footer { width: min(100% - 2 * var(--gutter), 1020px); margin-inline: auto; }
+:is(.case-shell, .post-page) + .site-footer { width: min(100% - 2 * var(--gutter), 1020px); margin-inline: auto; }
 
 @media (max-width: 800px) {
   .spread, .spread:nth-of-type(even) {

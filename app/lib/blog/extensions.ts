@@ -3,6 +3,7 @@ import Image from "@tiptap/extension-image";
 import { TableKit } from "@tiptap/extension-table";
 import Youtube from "@tiptap/extension-youtube";
 import StarterKit from "@tiptap/starter-kit";
+import { imageSize } from "./image-size";
 
 /** Used by both the editor and the server renderer, so saved JSON always matches the schema. */
 
@@ -82,6 +83,18 @@ export const BlogImage = Image.extend({
       height: { default: null },
       /** Set by Markdown import when an image couldn't be found: the original path. Never rendered. */
       missing: { default: null, rendered: false },
+      /** "wide" or "full". Null is the normal width. */
+      size: {
+        default: null,
+        parseHTML: (element) => imageSize(element.getAttribute("data-size")),
+        renderHTML: (attributes) => (attributes.size ? { "data-size": attributes.size } : {}),
+      },
+      /** Where the image leads when clicked. Null opens it full size. */
+      href: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("data-href"),
+        renderHTML: (attributes) => (attributes.href ? { "data-href": attributes.href } : {}),
+      },
     };
   },
 }).configure({ inline: false, allowBase64: false });

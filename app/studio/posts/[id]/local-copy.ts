@@ -11,8 +11,8 @@ const maxAge = 30 * 24 * 60 * 60 * 1000;
 
 /** Only what the editor can change. The editor's state also carries the post's id, version and status. */
 export function editableFields(fields: EditorFields): EditorFields {
-  const { title, slug, excerpt, seoTitle, seoDescription, focusKeyword, canonicalUrl, noindex, coverMediaId, tags, authorIds, nextPostId, showOn } = fields;
-  return { title, slug, excerpt, seoTitle, seoDescription, focusKeyword, canonicalUrl, noindex, coverMediaId, tags, authorIds, nextPostId, showOn };
+  const { title, slug, excerpt, seoTitle, seoDescription, focusKeyword, canonicalUrl, noindex, coverMediaId, coverFocus, tags, authorIds, nextPostId, showOn } = fields;
+  return { title, slug, excerpt, seoTitle, seoDescription, focusKeyword, canonicalUrl, noindex, coverMediaId, coverFocus, tags, authorIds, nextPostId, showOn };
 }
 
 export function readCopy(userId: string, postId: string): LocalCopy | null {

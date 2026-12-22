@@ -4,9 +4,10 @@ import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { CodeBlock, HeadingAnchor } from "../../blog/post-reading";
+import { CodeBlock, HeadingAnchor, ZoomImage } from "../../blog/post-reading";
 import { headingOutline } from "./content";
 import { blogExtensions, type FaqItem } from "./extensions";
+import { imageSize, imageSizes } from "./image-size";
 import { isInternalLink } from "./seo";
 
 const mediaPath = /^\/media\/\d{4}\/\d{2}\/[a-z0-9][a-z0-9-]{0,90}\.webp$/;
@@ -64,10 +65,17 @@ export function PostBody({ doc, code = [] }: { doc: JSONContent; code?: { html: 
           if (!mediaPath.test(src)) return null;
           const width = Number(node.attrs.width) || 1600;
           const height = Number(node.attrs.height) || 900;
+          const alt = String(node.attrs.alt ?? "");
+          const caption = String(node.attrs.title ?? "");
+          const size = imageSize(node.attrs.size);
+          const href = safeHref(node.attrs.href);
+          const picture = <Image src={src} alt={alt} width={width} height={height} sizes={imageSizes[size ?? "normal"]} />;
           return (
-            <figure className="post-figure">
-              <Image src={src} alt={String(node.attrs.alt ?? "")} width={width} height={height} sizes="(max-width: 800px) 92vw, 720px" />
-              {node.attrs.title && <figcaption>{String(node.attrs.title)}</figcaption>}
+            <figure className={`post-figure${size ? ` post-figure--${size}` : ""}`}>
+              {href
+                ? <SmartLink href={href} className="post-image-link">{picture}</SmartLink>
+                : <ZoomImage src={src} alt={alt} width={width} height={height} caption={caption}>{picture}</ZoomImage>}
+              {caption && <figcaption>{caption}</figcaption>}
             </figure>
           );
         },

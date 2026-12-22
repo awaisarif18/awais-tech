@@ -11,6 +11,7 @@ import { JsonLd } from "../components/json-ld";
 import { staticArticles } from "../content/post-pages";
 import { homeImage, personId, siteName, siteUrl } from "../content/seo";
 import { bylineText, loadAuthors } from "../lib/blog/authors";
+import { focusPosition } from "../lib/blog/content";
 import { listPublishedPosts, listTagsInUse } from "../lib/blog/posts";
 import { mediaUrl } from "../lib/studio/media";
 import { longDate } from "../lib/blog/dates";
@@ -42,7 +43,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
       author: bylineText(authors.credited(post.authorIds)),
       date: post.publishedAt ?? post.updatedAt,
       minutes: Math.max(1, Math.round(post.contentText.split(/\s+/).filter(Boolean).length / 225)),
-      cover: post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null,
+      cover: post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height, position: focusPosition(post.coverFocus, post.cover) } : null,
     })),
     ...(activeTag ? [] : staticArticles.map((article) => ({ href: article.slug, title: article.title, excerpt: article.excerpt, author: authors.owner.name, date: article.publishedAt, minutes: article.minutes, cover: null }))),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
@@ -82,7 +83,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
           <div className="blog-list">
             {entries.map((entry) => (
               <Link key={entry.href} href={entry.href} className={`blog-card${entry.cover ? "" : " blog-card--no-cover"}`}>
-                {entry.cover && <Image src={entry.cover.url} alt={entry.cover.alt} width={entry.cover.width} height={entry.cover.height} sizes="(max-width: 760px) 92vw, 330px" />}
+                {entry.cover && <Image src={entry.cover.url} alt={entry.cover.alt} width={entry.cover.width} height={entry.cover.height} sizes="(max-width: 760px) 92vw, 330px" style={{ objectPosition: entry.cover.position }} />}
                 <div>
                   <p className="blog-meta">{entry.author} · <time dateTime={entry.date.toISOString()}>{longDate.format(entry.date)}</time> · {entry.minutes} min read</p>
                   <h2>{entry.title}</h2>

@@ -26,7 +26,7 @@ Phase 1 is live (commits 5179f4d and bc7d559). Email is set up: verified domain,
 Build order, updated 22 Dec 2026:
 1. ~~**LK** (links to blog posts) and **V** (leftover phase 1 checks)~~: done 22 Dec 2026.
 2. ~~**N2** (newsletter sending), **AR** (archive posts) and **E** (studio emails, including the backup alert)~~: built 22 Dec 2026.
-3. The editor and blog upgrades in the rest of the table. ~~#6, #10 and #11~~: done 23 Dec 2026.
+3. The editor and blog upgrades in the rest of the table. ~~#6, #10 and #11~~, then ~~#4, #21, #29 and #33~~: done 23 Dec 2026.
 4. **RK** (ranking work on the service pages), once Search Console shows which searches matter.
 
 | # | What | Effort |
@@ -38,7 +38,7 @@ Build order, updated 22 Dec 2026:
 | AR ✓ | **Archive posts:** take a post off the blog without deleting it, and bring it back later (details below). | S |
 | E ✓ | **Studio emails:** invite links by email, "ready for review" alerts, and a backup-failure alert. Uses the same Resend setup. | S–M |
 | 1 | **Slash menu:** type `/` to insert any block. | M |
-| 4 | **Image block:** width (normal, wide, full), a visible caption, Replace, and making the image a link. | M |
+| 4 ✓ | **Image block:** width (normal, wide, full), a visible caption, Replace, and making the image a link. | M |
 | 6 ✓ | **Link search** of your pages and posts when adding a link, plus a broken-link check in the SEO tab. | M |
 | 8 | **Readability checks:** long paragraphs and very long sentences, highlighted in place. | S–M |
 | 10 ✓ | **Compare with live** before "Update live post". | S |
@@ -46,11 +46,19 @@ Build order, updated 22 Dec 2026:
 | 12 | **Focus mode** with live word count and reading time. | S |
 | 13 | **Templates and Duplicate post.** | S–M |
 | 15 | **Keyboard shortcut list** (press `?`). | S |
-| 21 | **Click images to view them full-size.** | S–M |
+| 21 ✓ | **Click images to view them full-size.** | S–M |
 | 26 | **Blog list:** a featured post on top and pages of 12. | S–M |
 | 27 | **Tag pages** at `/blog/tag/<tag>`, included in the sitemap. | M |
-| 29 | **Cover focus point:** choose which part of the cover stays visible when it's cropped. | S–M |
-| 33 | **Speed check** before publishing (large images, too many videos). | S |
+| 29 ✓ | **Cover focus point:** choose which part of the cover stays visible when it's cropped. | S–M |
+| 33 ✓ | **Speed check** before publishing (large images, too many videos). | S |
+
+### #4, #21, #29 and #33 as built (23 Dec 2026)
+
+- **Image block:** Normal (the text column, as before), Wide (the whole article) or Full (edge to edge). The caption is written right under the image. **Replace** swaps the file and keeps the width, caption and link. An image can link to a page, using the same link search as everywhere else. The SEO tab warns when a file is too small for the chosen width.
+- **Full-size images:** clicking an image in a post opens the original file over the page, with **Actual size** when it's larger than the screen. Images with a link follow the link instead. The cover doesn't open.
+- **Cover focus point:** click or drag on the cover in the Post tab. It's saved with the post, so on a live post it waits for "Update live post". It's used on the blog list, author pages and "Continue reading". LinkedIn and other sites crop shared covers themselves, from the centre.
+- **Speed check:** the SEO tab downloads each image as a reader's browser would and lists the real sizes. It flags a cover over 200 KB, any image over 300 KB, more than 1.5 MB together, or more than 3 videos. It never blocks publishing, but the Post tab mentions it above the publish button.
+- **Fixed on the way:** a Markdown file with a linked image, `[![alt](image)](link)`, used to fail to import. It now becomes an image with that link, and exports the same way. Image width isn't kept in Markdown.
 
 ### #6, #10 and #11 as built (23 Dec 2026)
 

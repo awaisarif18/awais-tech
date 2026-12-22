@@ -12,6 +12,7 @@ import { Footer } from "../../../components/site";
 import { JsonLd } from "../../../components/json-ld";
 import { siteName, siteUrl } from "../../../content/seo";
 import { authorPath, authorSchema, getAuthorBySlug } from "../../../lib/blog/authors";
+import { focusPosition } from "../../../lib/blog/content";
 import { listPublishedPosts } from "../../../lib/blog/posts";
 import { mediaUrl } from "../../../lib/studio/media";
 import { longDate } from "../../../lib/blog/dates";
@@ -95,7 +96,7 @@ export default async function AuthorPage({ params }: Props) {
             const cover = post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null;
             return (
               <Link key={post.id} href={`/blog/${post.slug}`} className={`blog-card${cover ? "" : " blog-card--no-cover"}`}>
-                {cover && <Image src={cover.url} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 760px) 92vw, 330px" />}
+                {cover && <Image src={cover.url} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 760px) 92vw, 330px" style={{ objectPosition: focusPosition(post.coverFocus, cover) }} />}
                 <div>
                   <p className="blog-meta"><time dateTime={date.toISOString()}>{longDate.format(date)}</time></p>
                   <h3>{post.title}</h3>

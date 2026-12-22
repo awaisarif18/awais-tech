@@ -6,7 +6,7 @@ import { cleanPostPages } from "../../content/post-pages";
 import { getDb } from "../db";
 import { authors, media, postAuthors, posts, postReviews, postRevisions, postTags, redirects, tags, user, type reviewActions } from "../db/schema";
 import { can, type StudioUser } from "../studio/session";
-import { analyseContent, emptyDoc, slugify } from "./content";
+import { analyseContent, centreFocus, cleanFocus, emptyDoc, focusPosition, slugify } from "./content";
 import { blockingProblems, runSeoChecks, slugPattern } from "./seo";
 
 export type PostRow = typeof posts.$inferSelect;
@@ -157,6 +157,8 @@ export type PostPatch = {
   canonicalUrl: string;
   noindex: boolean;
   coverMediaId: string | null;
+  /** See the schema. Left out, a new cover starts centred and an unchanged one keeps its point. */
+  coverFocus?: string;
   tags: string[];
   /** Credited authors in order: the lead first, then "with" the rest. */
   authorIds?: string[];
@@ -200,6 +202,7 @@ function validatePatch(current: PostRow, patch: PostPatch): CleanPatch {
   }
   return {
     ...patch,
+    coverFocus: cleanFocus(patch.coverFocus) ?? (patch.coverMediaId === current.coverMediaId ? current.coverFocus : centreFocus),
     authorIds,
     showOn: patch.showOn && cleanPostPages(patch.showOn),
     slug,
@@ -231,6 +234,7 @@ function applyPatch(current: PostRow, patch: CleanPatch, version: number) {
     canonicalUrl: patch.canonicalUrl,
     noindex: patch.noindex,
     coverMediaId: patch.coverMediaId,
+    coverFocus: patch.coverFocus ?? current.coverFocus,
     nextPostId: patch.nextPostId === undefined ? current.nextPostId : patch.nextPostId,
     showOn: patch.showOn ?? current.showOn,
     pendingJson: null,
@@ -292,7 +296,7 @@ function revisionData(post: EditablePost): RevisionData {
   return {
     title: view.title, slug: view.slug, excerpt: view.excerpt, contentJson: view.contentJson as JSONContent,
     seoTitle: view.seoTitle, seoDescription: view.seoDescription, focusKeyword: view.focusKeyword, canonicalUrl: view.canonicalUrl,
-    noindex: view.noindex, coverMediaId: view.coverMediaId, tags: view.tags, authorIds: view.authorIds, nextPostId: view.nextPostId, showOn: view.showOn,
+    noindex: view.noindex, coverMediaId: view.coverMediaId, coverFocus: view.coverFocus, tags: view.tags, authorIds: view.authorIds, nextPostId: view.nextPostId, showOn: view.showOn,
   };
 }
 
@@ -542,7 +546,7 @@ export function findRedirect(slug: string): { slug: string; permanent: boolean }
 export function getContinueReading(post: { id: string; nextPostId: string | null; tagSlugs: string[] }) {
   const db = getDb();
   const pick = (where: ReturnType<typeof and>) => db
-    .select({ id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription, contentText: posts.contentText, cover: media })
+    .select({ id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription, contentText: posts.contentText, coverFocus: posts.coverFocus, cover: media })
     .from(posts)
     .leftJoin(media, eq(posts.coverMediaId, media.id))
     .where(and(isLive(), ne(posts.id, post.id), where))
@@ -571,7 +575,7 @@ export function continueReadingCard(post: { id: string; nextPostId: string | nul
     title: next.title,
     excerpt: next.excerpt || next.seoDescription,
     minutes: Math.max(1, Math.round(next.contentText.split(/\s+/).filter(Boolean).length / 225)),
-    cover: next.cover ? { url: coverUrl(next.cover.fileName), alt: next.cover.alt, width: next.cover.width, height: next.cover.height } : null,
+    cover: next.cover ? { url: coverUrl(next.cover.fileName), alt: next.cover.alt, width: next.cover.width, height: next.cover.height, position: focusPosition(next.coverFocus, next.cover) } : null,
   };
 }
 
@@ -623,7 +627,7 @@ export function listPublishedPosts(options: { tag?: string; limit?: number; auth
     .select({
       id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription,
       publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, contentText: posts.contentText, noindex: posts.noindex,
-      cover: media,
+      coverFocus: posts.coverFocus, cover: media,
     })
     .from(posts)
     .leftJoin(media, eq(posts.coverMediaId, media.id))

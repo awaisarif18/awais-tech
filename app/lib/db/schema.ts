@@ -52,6 +52,8 @@ export const posts = sqliteTable("posts", {
   canonicalUrl: text("canonical_url").notNull().default(""),
   noindex: integer("noindex", { mode: "boolean" }).notNull().default(false),
   coverMediaId: text("cover_media_id").references(() => media.id, { onDelete: "set null" }),
+  /** The part of the cover that stays visible when it's cropped: "across down", in percent. */
+  coverFocus: text("cover_focus").notNull().default("50 50"),
   authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
   /** The post suggested under "Continue reading". Null picks one automatically. */
   nextPostId: text("next_post_id"),

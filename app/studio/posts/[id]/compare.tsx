@@ -7,7 +7,7 @@ import { nodeText } from "../../../lib/blog/content";
 
 export type PostVersion = {
   title: string; slug: string; excerpt: string; contentJson: JSONContent; seoTitle: string; seoDescription: string; focusKeyword: string;
-  canonicalUrl: string; noindex: boolean; coverMediaId: string | null; tags: string[]; authorIds?: string[]; bylineId?: string | null; showOn?: string[]; nextPostId?: string | null;
+  canonicalUrl: string; noindex: boolean; coverMediaId: string | null; coverFocus?: string; tags: string[]; authorIds?: string[]; bylineId?: string | null; showOn?: string[]; nextPostId?: string | null;
 };
 
 const wrap: Record<string, string> = { bold: "**", italic: "*", strike: "~~", code: "`", underline: "__" };
@@ -33,7 +33,7 @@ function blocks(doc: JSONContent): string[] {
       case "heading": lines.push(`${"#".repeat(Number(attrs.level) || 2)} ${rich(node)}`); break;
       case "bulletList":
       case "orderedList": for (const item of node.content ?? []) lines.push(`${node.type === "bulletList" ? "•" : "1."} ${rich(item)}`); break;
-      case "image": lines.push(`[Image] ${attrs.alt || "no alt text"}${attrs.title ? ` · ${attrs.title}` : ""} (${String(attrs.src ?? "missing").split("/").at(-1)})`); break;
+      case "image": lines.push(`[Image] ${attrs.alt || "no alt text"}${attrs.title ? ` · ${attrs.title}` : ""} (${String(attrs.src ?? "missing").split("/").at(-1)})${attrs.size ? ` · ${attrs.size} width` : ""}${attrs.href ? ` → ${attrs.href}` : ""}`); break;
       case "youtube": lines.push(`[Video] ${attrs.src}`); break;
       case "ctaButton": lines.push(`[Button] ${attrs.label} → ${attrs.href}${attrs.variant === "secondary" ? " (dark)" : ""}`); break;
       case "faq": for (const item of (attrs.items as { question: string; answer: string }[] | undefined) ?? []) lines.push(`[FAQ] ${item.question} · ${item.answer}`); break;
@@ -98,6 +98,10 @@ function fieldChanges(before: PostVersion, after: PostVersion, names: Names) {
   add("Canonical URL", before.canonicalUrl, after.canonicalUrl);
   add("Hidden from search", before.noindex ? "Yes" : "No", after.noindex ? "Yes" : "No");
   add("Cover image", before.coverMediaId ? "An image" : "", after.coverMediaId ? (after.coverMediaId === before.coverMediaId ? "An image" : "A different image") : "");
+  if (before.coverFocus && after.coverFocus && before.coverMediaId === after.coverMediaId) {
+    const spot = (focus: string) => focus.replace(/^(\d+) (\d+)$/, "$1% across, $2% down");
+    add("Cover focus point", spot(before.coverFocus), spot(after.coverFocus));
+  }
   add("Tags", before.tags.join(", "), after.tags.join(", "));
   if (before.authorIds) add("Authors", names.authors(before.authorIds), names.authors(after.authorIds));
   if (before.showOn) add("Shown on pages", before.showOn.join(", "), (after.showOn ?? []).join(", "));

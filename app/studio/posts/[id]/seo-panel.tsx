@@ -17,8 +17,25 @@ const icons = {
   fail: <CircleX size={16} aria-label="Problem" />,
 };
 
-export function SeoPanel({ fields, set, checks, stats, coverUrl, linkResults, setLinkResults, onShowLink }: {
-  fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; stats: ContentStats; coverUrl?: string | null;
+function CheckList({ checks }: { checks: SeoCheck[] }) {
+  return (
+    <ul className="ed-checks">
+      {checks.map((check) => (
+        <li key={check.id} className={`ed-check ed-check--${check.status}`}>
+          {icons[check.status]}
+          <span>
+            {check.label}
+            {check.blocking && <b> · blocks publishing</b>}
+            {check.status !== "pass" && check.detail && <small>{check.detail}</small>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function SeoPanel({ fields, set, checks, speed, stats, coverUrl, linkResults, setLinkResults, onShowLink }: {
+  fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; speed: SeoCheck[] | null; stats: ContentStats; coverUrl?: string | null;
   linkResults: LinkResults; setLinkResults: (update: (current: LinkResults) => LinkResults) => void; onShowLink: (href: string) => void;
 }) {
   const links = [...new Set([...stats.links, ...stats.ctas.map((cta) => cta.href)].map((href) => href.trim()).filter(Boolean))];
@@ -75,18 +92,14 @@ export function SeoPanel({ fields, set, checks, stats, coverUrl, linkResults, se
 
       <section aria-label="SEO checks">
         <h3 className="ed-panel-title">Checks {blocking > 0 && <span className="studio-badge studio-badge--review">{blocking} must be fixed</span>}</h3>
-        <ul className="ed-checks">
-          {sorted.map((check) => (
-            <li key={check.id} className={`ed-check ed-check--${check.status}`}>
-              {icons[check.status]}
-              <span>
-                {check.label}
-                {check.blocking && <b> · blocks publishing</b>}
-                {check.status !== "pass" && check.detail && <small>{check.detail}</small>}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <CheckList checks={sorted} />
+      </section>
+
+      <section aria-label="Speed check">
+        <h3 className="ed-panel-title">Speed</h3>
+        {!speed ? <p className="studio-hint">Measuring what readers download…</p>
+          : speed.length ? <CheckList checks={speed} />
+          : <p className="studio-hint">No images or videos to slow this post down.</p>}
       </section>
 
       <LinkCheck links={links} results={linkResults} setResults={setLinkResults} onShow={onShowLink} />
