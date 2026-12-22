@@ -3,6 +3,7 @@ import { Placeholder } from "@tiptap/extensions";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import { blogExtensions, BlogImage, Callout, CtaButton, Faq } from "../../../lib/blog/extensions";
 import { CalloutView, CtaView, FaqView, ImageView } from "./node-views";
+import { Readability } from "./readability";
 
 const withViews: Record<string, Extensions[number]> = {
   image: BlogImage.extend({ addNodeView: () => ReactNodeViewRenderer(ImageView) }),
@@ -15,8 +16,9 @@ const withViews: Record<string, Extensions[number]> = {
 export function editorExtensions(): Extensions {
   return [
     ...blogExtensions().map((extension) => withViews[extension.name] ?? extension),
+    Readability,
     Placeholder.configure({
-      placeholder: ({ node }) => (node.type.name === "heading" ? "Heading" : "Write, or paste text and images…"),
+      placeholder: ({ node }) => (node.type.name === "heading" ? "Heading" : "Write, or type / to add a block…"),
     }),
   ];
 }

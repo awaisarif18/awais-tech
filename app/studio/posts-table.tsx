@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { LocalTime } from "./local-time";
+import { duplicatePostAction } from "./posts/actions";
 
 export type PostRowView = {
   id: string;
@@ -25,6 +27,9 @@ export function PostsTable({ rows }: { rows: PostRowView[] }) {
   const [query, setQuery] = useState("");
   const [author, setAuthor] = useState("");
   const [sort, setSort] = useState<"updated" | "created" | "title">("updated");
+  const router = useRouter();
+  const [copying, setCopying] = useState("");
+  const [error, setError] = useState("");
   const authorOptions = useMemo(() => [...new Map(rows.flatMap((row) => row.authors).map((item) => [item.id, item.name])).entries()].sort((a, b) => a[1].localeCompare(b[1])), [rows]);
 
   const visible = useMemo(() => {
@@ -35,8 +40,18 @@ export function PostsTable({ rows }: { rows: PostRowView[] }) {
       .sort(sort === "title" ? (a, b) => a.title.localeCompare(b.title) : sort === "created" ? (a, b) => b.createdAt.localeCompare(a.createdAt) : (a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }, [rows, query, author, sort]);
 
+  async function duplicate(id: string) {
+    setCopying(id);
+    setError("");
+    const result = await duplicatePostAction(id).catch(() => ({ ok: false as const, error: "The server can’t be reached. Try again." }));
+    if (result.ok) return router.push(`/studio/posts/${result.id}`);
+    setCopying("");
+    setError(result.error);
+  }
+
   return (
     <div style={{ display: "grid", gap: "0.75rem" }}>
+      {error && <p className="studio-alert studio-alert--error" role="alert">{error}</p>}
       <div className="studio-toolbar-row posts-tools">
         <input type="search" value={query} placeholder="Search titles" aria-label="Search posts" onChange={(event) => setQuery(event.target.value)} />
         {authorOptions.length > 1 && (
@@ -68,6 +83,8 @@ export function PostsTable({ rows }: { rows: PostRowView[] }) {
                       /blog/{row.slug}
                       {row.source !== "manual" && ` · from ${row.source}`}
                       {row.hasPending && " · unpublished changes"}
+                      {" · "}
+                      <button type="button" className="posts-duplicate" disabled={copying !== ""} aria-label={`Duplicate ${row.title || "untitled post"}`} onClick={() => void duplicate(row.id)}>{copying === row.id ? "Duplicating…" : "Duplicate"}</button>
                     </div>
                   </td>
                   <td><span className={`studio-badge studio-badge--${row.label}`}>{row.label}</span></td>

@@ -6,12 +6,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { cleanPostPages } from "../../content/post-pages";
+import { templateContent } from "../../content/post-templates";
 import { cleanFocus } from "../../lib/blog/content";
 import { blogExtensions } from "../../lib/blog/extensions";
 import { announcePosts } from "../../lib/blog/announce";
 import { pagesWithPosts } from "../../lib/blog/refresh";
 import {
-  changeStatus, createPost, deletePost, getLiveVersion, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
+  changeStatus, createPost, deletePost, duplicatePost, getLiveVersion, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
 } from "../../lib/blog/posts";
 import { logAudit } from "../../lib/studio/audit";
 import { notifyReview, notifyWriter } from "../../lib/studio/notify";
@@ -74,11 +75,22 @@ async function run<T extends object>(work: () => T | Promise<T>): Promise<Action
   }
 }
 
-export async function newPost() {
+export async function newPost(form: FormData) {
   const user = await assertStudioUser();
-  const id = createPost(user);
-  logAudit(user.id, "post.create", id);
+  const template = String(form.get("template") ?? "");
+  const contentJson = templateContent(template);
+  const id = createPost(user, contentJson ? { contentJson: cleanContent(contentJson) } : {});
+  logAudit(user.id, "post.create", id, contentJson ? `template: ${template}` : undefined);
   redirect(`/studio/posts/${id}`);
+}
+
+export async function duplicatePostAction(id: string) {
+  return run(async () => {
+    const user = await assertStudioUser();
+    const copy = duplicatePost(user, String(id));
+    logAudit(user.id, "post.duplicate", copy, `from ${String(id)}`);
+    return { id: copy };
+  });
 }
 
 export async function savePostAction(id: string, version: number, patch: PostPatch, keepCurrent = false) {

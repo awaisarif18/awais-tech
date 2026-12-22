@@ -5,7 +5,7 @@ import { listFolders } from "../lib/studio/media";
 import { ImportMarkdown } from "./import-markdown";
 import { requireStudioUser } from "../lib/studio/session";
 import { loadAuthors } from "../lib/blog/authors";
-import { newPost } from "./posts/actions";
+import { NewPost } from "./new-post";
 import { PostsTable } from "./posts-table";
 import { StudioShell } from "./studio-shell";
 
@@ -34,9 +34,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
           </div>
           <div className="studio-toolbar-row">
             <ImportMarkdown folders={listFolders().folders.map(({ id, name }) => ({ id, name }))} />
-            <form action={newPost}>
-              <button className="studio-button studio-button--primary">New post</button>
-            </form>
+            <NewPost />
           </div>
         </div>
         <nav className="studio-toolbar-row" aria-label="Filter by status" style={{ marginBlockEnd: "1rem" }}>

@@ -2,7 +2,9 @@
 
 import type { JSONContent } from "@tiptap/core";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { Keyboard } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { analyseContent, centreFocus, slugify } from "../../../lib/blog/content";
 import { runSeoChecks } from "../../../lib/blog/seo";
@@ -13,7 +15,7 @@ import { importReportKey } from "../../import-markdown";
 import { lastUsedFolder, uploadImage } from "../../media/media-client";
 import { MediaPicker } from "../../media/media-library";
 import { setMediaAlt } from "../../media/actions";
-import { changeStatusAction, convertMarkdownAction, deletePostAction, getLiveVersionAction, publishPostAction, restoreRevisionAction, savePostAction, type ActionResult } from "../actions";
+import { changeStatusAction, convertMarkdownAction, deletePostAction, duplicatePostAction, getLiveVersionAction, publishPostAction, restoreRevisionAction, savePostAction, type ActionResult } from "../actions";
 import { editorExtensions } from "./editor-extensions";
 import { ArchivePanel } from "./archive-panel";
 import { AuthorsField, type AuthorOption } from "./authors-field";
@@ -28,8 +30,12 @@ import { editableFields, readCopy, removeCopy, removeOldCopies, sameContent, wri
 import { NewsletterPanel } from "./newsletter-panel";
 import { replaceImageEvent } from "./node-views";
 import { SeoPanel } from "./seo-panel";
+import { findLongParts } from "./readability";
+import { ReadabilityCheck } from "./readability-check";
+import { ShortcutList } from "./shortcuts";
+import { SlashMenu } from "./slash-menu";
 import { useSpeedChecks } from "./speed";
-import { Toolbar } from "./toolbar";
+import { openToolbarBar, Toolbar } from "./toolbar";
 
 export type EditorFields = {
   title: string;
@@ -117,6 +123,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
   const [schedule, setSchedule] = useState(toLocalInput(initial.publishedAt && new Date(initial.publishedAt) > new Date() ? initial.publishedAt : null));
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(initial.hasPending);
+  const router = useRouter();
+  const [focused, setFocused] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [highlightLong, setHighlightLong] = useState(false);
   const [linkResults, setLinkResults] = useState<LinkResults>({});
   const [liveVersion, setLiveVersion] = useState<PostVersion | null>(null);
   // The last save failed for a reason that may pass, such as a lost connection.
@@ -315,6 +325,25 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
     if (!pasteOpen && pasteDialog.current?.open) pasteDialog.current.close();
   }, [pasteOpen]);
 
+  // Focus mode, the shortcut list and links. "?" only works outside text fields, where it's an ordinary character.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const command = event.ctrlKey || event.metaKey;
+      const pressed = event.key.toLowerCase();
+      const typing = (event.target as HTMLElement).closest?.("input, textarea, select, [contenteditable=true]");
+      if (document.querySelector("dialog[open]")) return;
+      if (command && event.shiftKey && pressed === "f") setFocused((on) => !on);
+      else if ((command && pressed === "/") || (event.key === "?" && !command && !typing)) setShortcutsOpen(true);
+      else if (command && !event.shiftKey && pressed === "k" && editor?.isFocused && editor.isEditable) openToolbarBar("link");
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editor]);
+  const pickBodyImage = useCallback(() => setPicker("body"), []);
+  const openPaste = useCallback(() => setPasteOpen(true), []);
+
   async function pasteMarkdown() {
     if (!editor || !pasteText.trim()) return;
     setPasteBusy(true);
@@ -342,6 +371,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
   }, []);
 
   const stats = useMemo(() => analyseContent(doc), [doc]);
+  const longParts = useMemo(() => (editor && tab === "seo" ? findLongParts(editor.schema.nodeFromJSON(doc)) : []), [editor, doc, tab]);
   const coverAlt = library.find((item) => item.id === fields.coverMediaId)?.alt ?? "";
   const checks = useMemo(() => runSeoChecks({ ...fields, coverAlt, contentJson: doc }, stats), [fields, coverAlt, doc, stats]);
   const blocking = checks.filter((check) => check.blocking);
@@ -451,11 +481,27 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
       else if (node.marks.some((mark) => mark.type.name === "link" && String(mark.attrs.href).trim() === href)) found = { from: pos, to: pos + node.nodeSize, block: false };
     });
     if (!found) return setMessage({ kind: "error", text: "That link isn’t in the post any more." });
-    const { from, to, block } = found as { from: number; to: number; block: boolean };
+    reveal(found);
+  }
+
+  function reveal({ from, to, block }: { from: number; to: number; block: boolean }) {
+    if (!editor) return;
     const chain = editor.chain().focus();
     (block ? chain.setNodeSelection(from) : chain.setTextSelection({ from, to })).run();
-    const dom = editor.view.nodeDOM(from);
+    const dom = block ? editor.view.nodeDOM(from) : editor.view.domAtPos(from).node;
     (dom instanceof HTMLElement ? dom : dom?.parentElement)?.scrollIntoView({ block: "center" });
+  }
+
+  function highlight(on: boolean) {
+    setHighlightLong(on);
+    editor?.commands.showLongParts(on);
+  }
+
+  async function duplicate() {
+    const result = await withSaved(() => duplicatePostAction(initial.id));
+    if (!result) return;
+    if (!result.ok) return setMessage({ kind: "error", text: result.error });
+    router.push(`/studio/posts/${result.id}`);
   }
   const lastReview = reviews.at(-1);
 
@@ -469,7 +515,14 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
 
   return (
     <LinkTargets value={linkTargets}>
-    <div className="ed-layout">
+    <div className={`ed-layout${focused ? " is-focus" : ""}`}>
+      {shortcutsOpen && <ShortcutList onClose={() => setShortcutsOpen(false)} />}
+      {focused && (
+        <div className="ed-focus-bar">
+          <span>{stats.words.toLocaleString()} {stats.words === 1 ? "word" : "words"} · {stats.readingMinutes} min read · {saveLabel}</span>
+          <button type="button" className="studio-button" onClick={() => setFocused(false)}>Leave focus mode</button>
+        </div>
+      )}
       <dialog ref={pasteDialog} className="import-dialog ed-paste-dialog" onClose={() => setPasteOpen(false)} aria-labelledby="paste-md-title">
         <form className="import-form" onSubmit={(event) => { event.preventDefault(); void pasteMarkdown(); }}>
           <h2 id="paste-md-title">Paste Markdown</h2>
@@ -526,6 +579,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
           <span className={`ed-save ed-save--${saveState}`} role="status">{saveLabel}</span>
           {saveState === "error" && <button type="button" className="studio-button" onClick={() => void save()}>Retry save</button>}
           <a href={`/studio/posts/${initial.id}/export`} className="studio-button studio-button--ghost" download onClick={() => void save()}>Download .md</a>
+          <button type="button" className="studio-button studio-button--ghost" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => setShortcutsOpen(true)}><Keyboard size={18} aria-hidden="true" /></button>
+          <button type="button" className="studio-button studio-button--ghost" title="Hide everything but the text (Ctrl+Shift+F)" onClick={() => setFocused(true)}>Focus</button>
           <Link href={`/studio/posts/${initial.id}/preview`} target="_blank" className="studio-button" onClick={() => void save()}>Preview</Link>
         </div>
         {message && <p className={`studio-alert studio-alert--${message.kind}`} role="status">{message.text}</p>}
@@ -562,7 +617,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
           readOnly={locked}
           onChange={(event) => set({ title: event.target.value.replace(/\n/g, " ") })}
         />
-        {editor && !locked && <Toolbar editor={editor} onPickImage={() => setPicker("body")} onPasteMarkdown={() => setPasteOpen(true)} />}
+        {editor && !locked && <Toolbar editor={editor} onPickImage={pickBodyImage} onPasteMarkdown={openPaste} />}
+        {editor && !locked && <SlashMenu editor={editor} onPickImage={pickBodyImage} onPasteMarkdown={openPaste} />}
         {editor && !locked && <SelectionMenu editor={editor} />}
         <EditorContent editor={editor} />
       </div>
@@ -586,7 +642,19 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
           />
         ) : tab === "seo" ? (
           <fieldset disabled={locked} className="ed-fieldset">
-            <SeoPanel fields={fields} set={set} checks={checks} speed={speed} stats={stats} coverUrl={cover?.url ?? null} linkResults={linkResults} setLinkResults={setLinkResults} onShowLink={showLink} />
+            <SeoPanel fields={fields} set={set} checks={checks} speed={speed} stats={stats} coverUrl={cover?.url ?? null}
+              readability={(
+                <ReadabilityCheck
+                  parts={longParts}
+                  highlighted={highlightLong}
+                  onHighlight={highlight}
+                  onShow={(part) => {
+                    highlight(true);
+                    reveal(part.kind === "paragraph" ? { from: part.from + 1, to: part.to - 1, block: false } : { ...part, block: false });
+                  }}
+                />
+              )}
+              linkResults={linkResults} setLinkResults={setLinkResults} onShowLink={showLink} />
           </fieldset>
         ) : (
           <div className="ed-panel">
@@ -716,6 +784,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
             </div>
 
             </fieldset>
+            <button type="button" className="studio-button" disabled={busy} onClick={() => void duplicate()}>Duplicate post</button>
             {status !== "published" && canRetire && (canPublish || status !== "review") && (
               <button type="button" className="studio-button studio-button--danger" onClick={() => void remove()}>Delete post</button>
             )}

@@ -6,10 +6,15 @@ import {
   Bold, ClipboardPaste, Code, Columns3, Heading2, Heading3, Heading4, ImagePlus, Italic, Link2, List, ListOrdered, Megaphone, MessageCircleQuestion,
   Minus, Pilcrow, Quote, Redo2, Rows3, SquareCode, Strikethrough, Table, Trash2, Underline, Undo2, CirclePlay,
 } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { LinkInput } from "./link-input";
 
 type Bar = "link" | "youtube" | null;
+
+const openBarEvent = "studio:open-bar";
+/** Opens the link or video field from elsewhere in the editor. */
+export const openToolbarBar = (bar: "link" | "youtube") => window.dispatchEvent(new CustomEvent(openBarEvent, { detail: bar }));
 
 function ToolButton({ label, active, disabled, onClick, children }: { label: string; active?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -57,6 +62,21 @@ export function Toolbar({ editor, onPickImage, onPasteMarkdown }: { editor: Edit
     setBar(bar === next ? null : next);
     setTimeout(() => input.current?.focus());
   }
+
+  useEffect(() => {
+    const show = (event: Event) => {
+      const next = (event as CustomEvent<"link" | "youtube">).detail;
+      // The field has to exist before it can take the cursor. Otherwise typing replaces the selected text.
+      flushSync(() => {
+        setError("");
+        setValue(next === "link" ? String(editor.getAttributes("link").href ?? "") : "");
+        setBar(next);
+      });
+      input.current?.focus();
+    };
+    window.addEventListener(openBarEvent, show);
+    return () => window.removeEventListener(openBarEvent, show);
+  }, [editor]);
 
   function apply(chosen = value) {
     const url = chosen.trim();

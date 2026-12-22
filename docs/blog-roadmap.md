@@ -26,7 +26,7 @@ Phase 1 is live (commits 5179f4d and bc7d559). Email is set up: verified domain,
 Build order, updated 22 Dec 2026:
 1. ~~**LK** (links to blog posts) and **V** (leftover phase 1 checks)~~: done 22 Dec 2026.
 2. ~~**N2** (newsletter sending), **AR** (archive posts) and **E** (studio emails, including the backup alert)~~: built 22 Dec 2026.
-3. The editor and blog upgrades in the rest of the table. ~~#6, #10 and #11~~, then ~~#4, #21, #29 and #33~~: done 23 Dec 2026.
+3. The editor and blog upgrades in the rest of the table. ~~#6, #10 and #11~~, then ~~#4, #21, #29 and #33~~, then ~~#1, #8, #12, #13 and #15~~: done 23 Dec 2026. Left: #26 and #27.
 4. **RK** (ranking work on the service pages), once Search Console shows which searches matter.
 
 | # | What | Effort |
@@ -37,20 +37,29 @@ Build order, updated 22 Dec 2026:
 | N2 ✓ | **Newsletter sending:** "Email subscribers" on a live post, sent through Resend Broadcasts (details below). | M |
 | AR ✓ | **Archive posts:** take a post off the blog without deleting it, and bring it back later (details below). | S |
 | E ✓ | **Studio emails:** invite links by email, "ready for review" alerts, and a backup-failure alert. Uses the same Resend setup. | S–M |
-| 1 | **Slash menu:** type `/` to insert any block. | M |
+| 1 ✓ | **Slash menu:** type `/` to insert any block. | M |
 | 4 ✓ | **Image block:** width (normal, wide, full), a visible caption, Replace, and making the image a link. | M |
 | 6 ✓ | **Link search** of your pages and posts when adding a link, plus a broken-link check in the SEO tab. | M |
-| 8 | **Readability checks:** long paragraphs and very long sentences, highlighted in place. | S–M |
+| 8 ✓ | **Readability checks:** long paragraphs and very long sentences, highlighted in place. | S–M |
 | 10 ✓ | **Compare with live** before "Update live post". | S |
 | 11 ✓ | **Offline safety net:** a browser copy kept when a save fails. | S |
-| 12 | **Focus mode** with live word count and reading time. | S |
-| 13 | **Templates and Duplicate post.** | S–M |
-| 15 | **Keyboard shortcut list** (press `?`). | S |
+| 12 ✓ | **Focus mode** with live word count and reading time. | S |
+| 13 ✓ | **Templates and Duplicate post.** | S–M |
+| 15 ✓ | **Keyboard shortcut list** (press `?`). | S |
 | 21 ✓ | **Click images to view them full-size.** | S–M |
 | 26 | **Blog list:** a featured post on top and pages of 12. | S–M |
 | 27 | **Tag pages** at `/blog/tag/<tag>`, included in the sitemap. | M |
 | 29 ✓ | **Cover focus point:** choose which part of the cover stays visible when it's cropped. | S–M |
 | 33 ✓ | **Speed check** before publishing (large images, too many videos). | S |
+
+### #1, #8, #12, #13 and #15 as built (23 Dec 2026)
+
+- **Slash menu:** type `/` on a new line or after a space, then part of a name ("table", "tip", "photo"). Arrow keys and Enter pick a block, and Escape closes the menu. It opens in ordinary paragraphs, not inside lists, tables or callouts.
+- **Templates:** How-to guide, Build write-up, Comparison and Test results, from **Templates** on the posts list. Notes to the writer are in `[[double brackets]]`, and a post can't be published or sent for review while any are left. This applies to every post, not only ones made from a template. The outlines are in `app/content/post-templates.ts`.
+- **Duplicate:** in the posts list and the Post tab. The copy is a new draft with the same text, cover, tags, authors and search settings, including edits still waiting on a live post. It gets its own address. The canonical link, "Continue reading" and "Show on pages" aren't copied.
+- **Focus mode:** the **Focus** button or `Ctrl+Shift+F` hides everything but the title, the text and a faint toolbar. Word count, reading time and save status stay in the corner.
+- **Readability:** the SEO tab lists sentences over 30 words and paragraphs over 120, with **Show in post** and an option to highlight them all in the text. It never blocks publishing.
+- **Shortcut list:** press `?` outside the text, `Ctrl+/` anywhere, or the keyboard button. `Ctrl+K` for links is new.
 
 ### #4, #21, #29 and #33 as built (23 Dec 2026)
 

@@ -66,6 +66,9 @@ export function runSeoChecks(input: SeoInput, stats: ContentStats = analyseConte
     add("canonical", "Canonical URL is a valid https address", valid ? "pass" : "fail", true);
   }
 
+  const notes = stats.text.match(/\[\[[^\]\n]+\]\]/g)?.length ?? 0;
+  if (notes) add("template-notes", `${notes} template ${notes > 1 ? "notes" : "note"} left in the text`, "fail", true, "Replace or delete everything in [[double brackets]].");
+
   const missingFiles = stats.images.filter((image) => !image.src).length;
   if (missingFiles) add("missing-images", `${missingFiles} image${missingFiles > 1 ? "s" : ""} still missing`, "fail", true, "Replace each “Missing image” box from the media library, or remove it.");
 

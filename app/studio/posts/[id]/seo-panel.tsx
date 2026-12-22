@@ -1,6 +1,7 @@
 "use client";
 
 import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
+import type { ReactNode } from "react";
 import type { ContentStats } from "../../../lib/blog/content";
 import { effectiveTitle, titleSuffix, type SeoCheck } from "../../../lib/blog/seo";
 import { LinkCheck, type LinkResults } from "./link-check";
@@ -34,8 +35,8 @@ function CheckList({ checks }: { checks: SeoCheck[] }) {
   );
 }
 
-export function SeoPanel({ fields, set, checks, speed, stats, coverUrl, linkResults, setLinkResults, onShowLink }: {
-  fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; speed: SeoCheck[] | null; stats: ContentStats; coverUrl?: string | null;
+export function SeoPanel({ fields, set, checks, speed, stats, coverUrl, readability, linkResults, setLinkResults, onShowLink }: {
+  fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; speed: SeoCheck[] | null; stats: ContentStats; coverUrl?: string | null; readability: ReactNode;
   linkResults: LinkResults; setLinkResults: (update: (current: LinkResults) => LinkResults) => void; onShowLink: (href: string) => void;
 }) {
   const links = [...new Set([...stats.links, ...stats.ctas.map((cta) => cta.href)].map((href) => href.trim()).filter(Boolean))];
@@ -94,6 +95,8 @@ export function SeoPanel({ fields, set, checks, speed, stats, coverUrl, linkResu
         <h3 className="ed-panel-title">Checks {blocking > 0 && <span className="studio-badge studio-badge--review">{blocking} must be fixed</span>}</h3>
         <CheckList checks={sorted} />
       </section>
+
+      {readability}
 
       <section aria-label="Speed check">
         <h3 className="ed-panel-title">Speed</h3>

@@ -146,6 +146,26 @@ export function createPost(author: StudioUser, init: Partial<Pick<PostRow, "titl
   return id;
 }
 
+/**
+ * A new draft with another post's text and settings, including edits still waiting on a live post.
+ * Left out: the address, a canonical link, "Continue reading" and the pages it's shown on.
+ */
+export function duplicatePost(editor: StudioUser, id: string) {
+  const source = getPostForEditor(editor, id);
+  return getDb().transaction(() => {
+    const title = `Copy of ${source.title || "untitled post"}`.slice(0, 200);
+    const copyId = createPost(editor, { title });
+    const copy = load(copyId);
+    writePatch(editor, copy, {
+      title, slug: copy.slug, excerpt: source.excerpt, contentJson: source.contentJson as JSONContent,
+      seoTitle: source.seoTitle, seoDescription: source.seoDescription, focusKeyword: source.focusKeyword,
+      canonicalUrl: "", noindex: source.noindex, coverMediaId: source.coverMediaId, coverFocus: source.coverFocus,
+      tags: source.tags, authorIds: source.authorIds.length ? source.authorIds : undefined,
+    });
+    return copyId;
+  });
+}
+
 export type PostPatch = {
   title: string;
   slug: string;
