@@ -14,6 +14,7 @@ import { continueReadingCard, findRedirect, getPublishedPost, getRelatedPosts, g
 import { newsletterEnabled } from "../../lib/newsletter";
 import { mediaUrl } from "../../lib/studio/media";
 import { PostArticle } from "../post-article";
+import { ViewCounter } from "../view-counter";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -108,6 +109,7 @@ export default async function BlogPostPage({ params }: Props) {
   return (
     <>
       <JsonLd data={schema} />
+      <ViewCounter key={post.slug} slug={post.slug} />
       <PostArticle
         post={{
           ...post,

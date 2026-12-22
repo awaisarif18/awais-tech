@@ -14,7 +14,8 @@ import { homeImage, personId, siteName, siteUrl } from "../content/seo";
 import { loadAuthors } from "../lib/blog/authors";
 import { pageOf, pagePath, tagPath } from "../lib/blog/list-pages";
 import { listPublishedPosts, listTagsInUse } from "../lib/blog/posts";
-import { Pagination, PostCard, postEntry, TagNav, type ListEntry } from "./post-list";
+import { Pagination, PostCard, postEntry, SearchForm, TagNav, type ListEntry } from "./post-list";
+import { ReadingToggle } from "./reading-mode";
 
 type Props = { searchParams: Promise<{ page?: string | string[]; tag?: string | string[] }> };
 
@@ -81,11 +82,12 @@ export default async function BlogPage({ searchParams }: Props) {
       <main className="case-shell" id="main">
         <div className="case-topbar">
           <Link href="/"><ArrowLeft size={17} aria-hidden="true" /> Home</Link>
-          <a href="/blog/rss.xml">RSS</a>
+          <div className="blog-tools"><a href="/blog/rss.xml">RSS</a><ReadingToggle /></div>
         </div>
         <header className="case-header">
           <h1>Blog</h1>
           <p>Notes from building AI tools and automations for real teams: what worked, what I measured and where things broke.</p>
+          <SearchForm />
           <TagNav tags={tags} />
         </header>
         <div className="blog-list">

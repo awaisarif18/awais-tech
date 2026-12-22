@@ -5,13 +5,14 @@ import { can, type StudioUser } from "../lib/studio/session";
 import { BrandLogo } from "../components/brand-logo";
 import { SignOutButton } from "./sign-out-button";
 
-type Section = "posts" | "review" | "media" | "authors" | "newsletter" | "profile" | "security" | "team" | "editor";
+type Section = "posts" | "review" | "calendar" | "media" | "authors" | "newsletter" | "profile" | "security" | "team" | "editor";
 
 export function StudioShell({ user, section, children }: { user: StudioUser; section: Section; children: ReactNode }) {
   const reviewCount = can.publish(user) && user.twoFactorEnabled ? countInReview() : 0;
   const sections = [
     { id: "posts", label: "Posts", href: "/studio" },
     ...(reviewCount > 0 ? [{ id: "review", label: `Needs review (${reviewCount})`, href: "/studio?status=review" }] : []),
+    { id: "calendar", label: "Calendar", href: "/studio/calendar" },
     { id: "media", label: "Media", href: "/studio/media" },
     ...(can.publish(user) ? [{ id: "authors", label: "Authors", href: "/studio/authors" }] : []),
     ...(can.manageUsers(user) ? [{ id: "newsletter", label: "Newsletter", href: "/studio/newsletter" }] : []),

@@ -48,6 +48,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
           updatedAt: post.updatedAt.toISOString(), createdAt: post.createdAt.toISOString(), writerName: post.writerName,
           authors: authors.credited(post.authorIds).map((author) => ({ id: author.id, name: author.name })),
           words: post.words, problems: post.problems, warnings: post.warnings, missingAlt: post.missingAlt, hasPending: post.hasPending, featured: post.featured,
+          views: post.views, openComments: post.openComments,
           series: post.seriesName && `${post.seriesName}, part ${post.seriesPart ?? "–"}`,
         }))} />
       </main>

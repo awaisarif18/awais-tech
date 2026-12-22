@@ -1,6 +1,8 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import Image from "next/image";
+import Form from "next/form";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { bylineText, type loadAuthors } from "../lib/blog/authors";
 import { focusPosition } from "../lib/blog/content";
 import { longDate } from "../lib/blog/dates";
@@ -9,7 +11,7 @@ import type { listPublishedPosts } from "../lib/blog/posts";
 import { mediaUrl } from "../lib/studio/media";
 
 export type ListEntry = {
-  href: string; title: string; excerpt: string; author: string; date: Date; minutes: number;
+  href: string; title: string; excerpt: ReactNode; author: string; date: Date; minutes: number;
   cover: { url: string; alt: string; width: number; height: number; position: string } | null;
 };
 
@@ -46,13 +48,24 @@ export function PostCard({ entry, label }: { entry: ListEntry; label?: string })
   );
 }
 
+/** Works without JavaScript too: it's an ordinary form that opens the search page. */
+export function SearchForm({ query = "" }: { query?: string }) {
+  return (
+    <Form action="/blog/search" className="blog-search" role="search">
+      <label className="visually-hidden" htmlFor="blog-search">Search the blog</label>
+      <input key={query} id="blog-search" type="search" name="q" defaultValue={query} maxLength={100} required placeholder="Search posts" />
+      <button className="action"><Search size={17} aria-hidden="true" /> Search</button>
+    </Form>
+  );
+}
+
 /** The tags with the most posts, so the row stays short as tags add up. The open one always shows. */
 export function TagNav({ tags, active }: { tags: { slug: string; name: string; count: number }[]; active?: string }) {
   if (!tags.length) return null;
   const top = new Set([...tags].sort((a, b) => b.count - a.count).slice(0, 12).map((tag) => tag.slug));
   return (
     <nav className="blog-filter" aria-label="Tags">
-      <Link href="/blog" aria-current={active ? undefined : "page"}>All</Link>
+      <Link href="/blog" aria-current={active === undefined ? "page" : undefined}>All</Link>
       {tags.filter((tag) => top.has(tag.slug) || tag.slug === active).map((tag) => (
         <Link key={tag.slug} href={tagPath(tag.slug)} aria-current={active === tag.slug ? "page" : undefined}>{tag.name}</Link>
       ))}

@@ -9,6 +9,7 @@ import type { SeriesView } from "../lib/blog/posts";
 import { PostBody } from "../lib/blog/render";
 import { NewsletterForm } from "../components/newsletter-form";
 import { PostToc, ReadingProgress, ShareLinks } from "./post-reading";
+import { ReadingToggle } from "./reading-mode";
 import { BookingLink, Footer } from "../components/site";
 
 export type ArticleData = {
@@ -103,6 +104,7 @@ export function PostArticle({ post }: { post: ArticleData }) {
         <main className="case-shell" id="main">
           <div className="case-topbar">
             <Link href="/blog"><ArrowLeft size={17} aria-hidden="true" /> Blog</Link>
+            <ReadingToggle />
           </div>
           <article>
             <header className="case-header">

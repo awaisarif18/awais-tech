@@ -12,5 +12,5 @@ export function pageOf<T>(items: T[], param: string | string[] | undefined) {
   return { page, pages, items: items.slice((page - 1) * postsPerPage, page * postsPerPage) };
 }
 
-export const pagePath = (base: string, page: number) => (page > 1 ? `${base}?page=${page}` : base);
+export const pagePath = (base: string, page: number) => (page > 1 ? `${base}${base.includes("?") ? "&" : "?"}page=${page}` : base);
 export const tagPath = (slug: string) => `/blog/tag/${slug}`;

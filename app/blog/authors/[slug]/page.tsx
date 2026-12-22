@@ -16,6 +16,7 @@ import { focusPosition } from "../../../lib/blog/content";
 import { listPublishedPosts } from "../../../lib/blog/posts";
 import { mediaUrl } from "../../../lib/studio/media";
 import { longDate } from "../../../lib/blog/dates";
+import { ReadingToggle } from "../../reading-mode";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -70,6 +71,7 @@ export default async function AuthorPage({ params }: Props) {
       <main className="case-shell" id="main">
         <div className="case-topbar">
           <Link href="/blog"><ArrowLeft size={17} aria-hidden="true" /> Blog</Link>
+          <ReadingToggle />
         </div>
         <header className="case-header">
           <div className="author-hero">

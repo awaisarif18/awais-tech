@@ -12,14 +12,13 @@ import { blogExtensions } from "../../lib/blog/extensions";
 import { announcePosts } from "../../lib/blog/announce";
 import { pagesWithPosts } from "../../lib/blog/refresh";
 import {
-  changeStatus, createPost, deletePost, duplicatePost, getLiveVersion, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, setFeatured, type PostPatch, type StatusChange,
+  changeStatus, countOpenComments, createPost, deletePost, duplicatePost, getLiveVersion, getRevision, listRevisions, PostError, publishPost, reschedulePost, restoreRevision, savePost, setFeatured, type PostPatch, type StatusChange,
 } from "../../lib/blog/posts";
 import { logAudit } from "../../lib/studio/audit";
 import { notifyReview, notifyWriter } from "../../lib/studio/notify";
 import { convertPastedMarkdown, ImportError } from "../../lib/studio/import";
 import { assertStudioUser, StudioAccessError } from "../../lib/studio/session";
-
-export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; conflict?: boolean; signedOut?: boolean; /** Trying again later may work: the post itself wasn’t refused. */ retry?: boolean };
+import { run } from "./run-action";
 
 const schema = getSchema(blogExtensions());
 const maxContentBytes = 1_500_000;
@@ -64,17 +63,6 @@ function cleanPatch(raw: PostPatch): PostPatch {
 /** The homepage, service pages and case studies are prebuilt: rebuild them when the live posts change. */
 function refreshPostPages() {
   for (const path of pagesWithPosts) revalidatePath(path);
-}
-
-async function run<T extends object>(work: () => T | Promise<T>): Promise<ActionResult<T>> {
-  try {
-    return { ok: true, ...(await work()) };
-  } catch (error) {
-    if (error instanceof StudioAccessError) return { ok: false, error: "You were signed out. Sign in again in another tab, then save.", signedOut: true, retry: true };
-    if (error instanceof PostError) return { ok: false, error: error.message, conflict: error.code === "conflict" };
-    console.error("Studio action failed", error);
-    return { ok: false, error: "Something went wrong on the server. Your changes are still in this tab.", retry: true };
-  }
 }
 
 export async function newPost(form: FormData) {
@@ -126,6 +114,17 @@ export async function publishPostAction(id: string, version: number, publishAt: 
   });
 }
 
+export async function reschedulePostAction(id: string, publishAt: string) {
+  return run(async () => {
+    const user = await assertStudioUser();
+    const when = new Date(String(publishAt));
+    if (Number.isNaN(when.getTime())) throw new PostError("The publish date is invalid.");
+    reschedulePost(user, String(id), when);
+    logAudit(user.id, "post.reschedule", String(id), when.toISOString());
+    return {};
+  });
+}
+
 const statusChanges: StatusChange[] = ["submit", "withdraw", "request_changes", "unpublish", "archive", "restore"];
 
 export async function changeStatusAction(id: string, version: number, change: StatusChange, note = "", archivedToId: string | null = null) {
@@ -137,7 +136,7 @@ export async function changeStatusAction(id: string, version: number, change: St
     logAudit(user.id, change === "restore" ? "post.unarchive" : `post.${change}`, String(id));
     if (change === "unpublish" || change === "archive") refreshPostPages();
     if (change === "submit") after(() => notifyReview(String(id), user, String(note ?? "")));
-    if (change === "request_changes") after(() => notifyWriter(String(id), user, { kind: "changes", note: String(note ?? "") }));
+    if (change === "request_changes") after(() => notifyWriter(String(id), user, { kind: "changes", note: String(note ?? ""), comments: countOpenComments(String(id)) }));
     return result;
   });
 }

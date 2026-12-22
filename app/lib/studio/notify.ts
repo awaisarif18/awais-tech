@@ -82,7 +82,7 @@ export async function notifyReview(postId: string, by: StudioUser, note: string)
 }
 
 /** Tells the writer what happened to their post, unless they did it themselves. */
-export async function notifyWriter(postId: string, by: StudioUser, event: { kind: "changes"; note: string } | { kind: "published" }) {
+export async function notifyWriter(postId: string, by: StudioUser, event: { kind: "changes"; note: string; comments: number } | { kind: "published" }) {
   const post = postFor(postId);
   if (!post?.authorId || post.authorId === by.id || !emailEnabled()) return;
   const writer = getDb().select({ email: user.email }).from(user).where(and(eq(user.id, post.authorId), active)).get();
@@ -92,7 +92,11 @@ export async function notifyWriter(postId: string, by: StudioUser, event: { kind
       to: writer.email,
       subject: `Changes requested: ${post.title}`,
       heading: "Your post needs a few changes",
-      paragraphs: [`${by.name} sent back “${post.title}” with this note:`, event.note.trim()],
+      paragraphs: [
+        event.note.trim() ? `${by.name} sent back “${post.title}” with this note:` : `${by.name} sent back “${post.title}”.`,
+        ...(event.note.trim() ? [event.note.trim()] : []),
+        ...(event.comments ? [event.comments === 1 ? "There’s 1 open comment in the post." : `There are ${event.comments} open comments in the post.`] : []),
+      ],
       button: { label: "Open the post", href: post.url },
       footer,
     });

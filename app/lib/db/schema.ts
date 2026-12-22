@@ -235,3 +235,30 @@ export const newsletterSends = sqliteTable("newsletter_sends", {
   createdAt: createdAt(),
   sentAt: integer("sent_at", { mode: "timestamp_ms" }),
 }, (table) => [index("newsletter_sends_post_idx").on(table.postId, table.createdAt)]);
+
+/** Views of a post per UTC day. Only a count: nothing about who read it. */
+export const postViews = sqliteTable("post_views", {
+  postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+  day: text("day").notNull(),
+  views: integer("views").notNull().default(0),
+}, (table) => [primaryKey({ columns: [table.postId, table.day] })]);
+
+/**
+ * Comments the team leaves on a post while editing. Readers never see them.
+ * They live outside the post: `quote` is the text a comment is about, and `before` and `after`
+ * are the words around it, which is how the editor finds the place again.
+ */
+export const postComments = sqliteTable("post_comments", {
+  id: text("id").primaryKey(),
+  postId: text("post_id").notNull().references(() => posts.id, { onDelete: "cascade" }),
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  /** Set on replies. Only the first comment has a quote and can be resolved. */
+  parentId: text("parent_id"),
+  body: text("body").notNull(),
+  quote: text("quote").notNull().default(""),
+  before: text("before").notNull().default(""),
+  after: text("after").notNull().default(""),
+  createdAt: createdAt(),
+  resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+  resolvedBy: text("resolved_by").references(() => user.id, { onDelete: "set null" }),
+}, (table) => [index("post_comments_post_idx").on(table.postId, table.createdAt)]);

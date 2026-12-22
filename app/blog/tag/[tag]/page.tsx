@@ -14,6 +14,7 @@ import { loadAuthors } from "../../../lib/blog/authors";
 import { minPostsForIndexedTag, pageOf, pagePath, tagPath } from "../../../lib/blog/list-pages";
 import { listPublishedPosts, listTagsInUse } from "../../../lib/blog/posts";
 import { Pagination, PostCard, postEntry, TagNav } from "../../post-list";
+import { ReadingToggle } from "../../reading-mode";
 
 type Props = { params: Promise<{ tag: string }>; searchParams: Promise<{ page?: string | string[] }> };
 
@@ -73,6 +74,7 @@ export default async function TagPage({ params, searchParams }: Props) {
       <main className="case-shell" id="main">
         <div className="case-topbar">
           <Link href="/blog"><ArrowLeft size={17} aria-hidden="true" /> Blog</Link>
+          <ReadingToggle />
         </div>
         <header className="case-header">
           <h1>Posts About {tag.name}</h1>

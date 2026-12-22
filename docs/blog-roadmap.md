@@ -151,12 +151,21 @@ The 2 that aren't indexed:
 | 3 ✓ | **A "+" and a drag grip on every paragraph** (Notion-style). | M–L |
 | 5 ✓ | **Image gallery block** (2–3 images side by side). | M |
 | 7 ✓ | **Related-link hints** based on the focus keyword. | M |
-| 14 | **Inline review comments** that editors leave and writers resolve. | L |
+| 14 ✓ | **Inline review comments** that editors leave and writers resolve. | L |
 | 23 ✓ | **Series:** "Part 2 of 4" navigation. | M |
-| 25 | **Light reading mode** toggle. | M |
-| 28 | **Blog search.** | M |
-| 31 | **Calendar** of scheduled posts. | M |
-| 32 | **Views per post** in the studio (consented analytics only). | M–L |
+| 25 ✓ | **Light reading mode** toggle. | M |
+| 28 ✓ | **Blog search.** | M |
+| 31 ✓ | **Calendar** of scheduled posts. | M |
+| 32 ✓ | **Views per post** in the studio (consented analytics only). | M–L |
+
+### #14, #25, #28, #31 and #32 as built (23 Dec 2026)
+
+- **Review comments:** select text in the editor and choose **Comment** (or `Ctrl+Alt+M`), or comment on the whole post in the **Comments** tab. Editors and admins can comment on any post, writers on their own. Comments can be answered, resolved and opened again. An open comment is enough to **Request changes** without a note, and the email to the writer says how many there are. There's no email for each comment. Open comments never block publishing, and readers never see them. They're stored outside the post: the mark follows the text while it's edited, and if that text is deleted the comment stays with its quote.
+- **Light mode:** a button at the top of every blog page. The choice is kept in the reader's browser. Dark stays the default, and the rest of the site is always dark.
+- **Search:** a search box on the blog, with results at `/blog/search?q=…`. It looks in titles, tags, excerpts and text, finds the start of words ("automat" finds "automation"), and shows the closest posts when none has every word. Result pages have a noindex tag. No post can use the address `/blog/search`.
+- **Calendar:** `/studio/calendar` shows a month of published and scheduled posts in your own time zone. Editors and admins can drag a scheduled post to another day; it keeps its time. Writers see their own posts.
+- **Views per post:** in the posts list (30 days and total, with a "Most views" order) and in the Post tab. A view counts after 5 seconds on screen, once per browser tab, and **only for visitors who allowed analytics**, so the real number is higher. Robots and signed-in team members aren't counted. Only a number per post and day is stored. The privacy page says so.
+- **Fixed on the way:** opening a live post in the editor could save a "change that isn't live yet" without anyone typing. That happened with posts saved before the image upgrade, or ending in something other than a paragraph.
 
 ### #3 and #5 as built (23 Dec 2026)
 

@@ -7,8 +7,10 @@ import { projects } from "../../../content/projects";
 import { services } from "../../../content/seo";
 import { listAuthorOptions } from "../../../lib/blog/authors";
 import { getPostForEditor, listPublishedPosts, listReviews, listSeries, PostError } from "../../../lib/blog/posts";
+import { viewCounts } from "../../../lib/blog/views";
 import { listSends } from "../../../lib/newsletter-send";
 import { broadcastsEnabled } from "../../../lib/newsletter-sync";
+import { listComments } from "../../../lib/studio/comments";
 import { getMedia, mediaUrl } from "../../../lib/studio/media";
 import { can, requireStudioUser } from "../../../lib/studio/session";
 import { StudioShell } from "../../studio-shell";
@@ -81,6 +83,8 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
         userId={user.id}
         authorOptions={listAuthorOptions()}
         livePosts={listPublishedPosts({ limit: 300 }).filter((other) => other.id !== post.id).map((other) => ({ id: other.id, title: other.title }))}
+        comments={listComments(user, post.id)}
+        views={viewCounts().get(post.id) ?? null}
         reviews={listReviews(post.id).map((review) => ({ ...review, createdAt: review.createdAt.toISOString() }))}
       />
     </StudioShell>

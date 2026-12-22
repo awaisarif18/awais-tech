@@ -68,9 +68,12 @@ function stopAnalytics() {
   window.location.reload();
 }
 
+/** What the visitor chose: null until they do, undefined while the page starts. */
+export const useAnalyticsChoice = () => useSyncExternalStore(subscribe, readChoice, readServerChoice);
+
 export function AnalyticsPreferences() {
   const id = useId();
-  const choice = useSyncExternalStore(subscribe, readChoice, readServerChoice);
+  const choice = useAnalyticsChoice();
   const [isOpen, setIsOpen] = useState(false);
   const showChoices = choice === null || isOpen;
 
@@ -87,7 +90,7 @@ export function AnalyticsPreferences() {
         Analytics Preferences
       </button>
       <aside id={id} className={styles.notice} aria-label="Analytics preferences" hidden={!showChoices}>
-        <p>With your permission, Google Analytics uses cookies to measure site visits and clicks.</p>
+        <p>With your permission, Google Analytics uses cookies to measure site visits and clicks, and this site counts how often each blog post is read.</p>
         <div className={styles.actions}>
           <button type="button" className="action" onClick={() => choose("declined")}>Decline Analytics</button>
           <button type="button" className="action" onClick={() => choose("allowed")}>Allow Analytics</button>

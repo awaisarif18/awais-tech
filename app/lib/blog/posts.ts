@@ -1,13 +1,14 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import type { JSONContent } from "@tiptap/core";
-import { and, asc, count, desc, eq, inArray, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
 import { cleanPostPages } from "../../content/post-pages";
 import { getDb } from "../db";
-import { authors, media, postAuthors, posts, postReviews, postRevisions, postTags, redirects, tags, user, type reviewActions } from "../db/schema";
+import { authors, media, postAuthors, postComments, posts, postReviews, postRevisions, postTags, redirects, tags, user, type reviewActions } from "../db/schema";
 import { can, type StudioUser } from "../studio/session";
 import { analyseContent, centreFocus, cleanFocus, emptyDoc, focusPosition, slugify } from "./content";
 import { blockingProblems, runSeoChecks, slugPattern } from "./seo";
+import { viewCounts } from "./views";
 
 export type PostRow = typeof posts.$inferSelect;
 
@@ -99,6 +100,8 @@ export function listStudioPosts(editor: StudioUser) {
     .orderBy(desc(posts.updatedAt));
   const rows = (can.editAnyPost(editor) ? query : query.where(eq(posts.authorId, editor.id))).all();
   const credits = authorIdsByPost(rows.map((row) => row.post.id));
+  const views = viewCounts();
+  const comments = openComments();
   return rows.map(({ post, writerName, coverAlt }) => {
     const view = { ...post, ...((post.pendingJson as Partial<PostRow> | null) ?? {}) };
     const content = view.contentJson as JSONContent;
@@ -114,13 +117,46 @@ export function listStudioPosts(editor: StudioUser) {
       warnings: checks.filter((check) => check.status === "warn").length,
       missingAlt: stats.images.some((image) => image.src && !image.alt) || Boolean(view.coverMediaId && !coverAlt?.trim()),
       hasPending: Boolean(post.pendingJson), featured: post.featured, seriesName: view.seriesName, seriesPart: view.seriesPart,
+      views: views.get(post.id) ?? null, openComments: comments.get(post.id) ?? 0,
     };
   });
 }
 
+/** Unresolved comments per post. */
+function openComments() {
+  const rows = getDb().select({ postId: postComments.postId, n: count() }).from(postComments)
+    .where(and(isNull(postComments.parentId), isNull(postComments.resolvedAt))).groupBy(postComments.postId).all();
+  return new Map(rows.map((row) => [row.postId, row.n]));
+}
+
+export const countOpenComments = (postId: string) => openComments().get(postId) ?? 0;
+
+/** Published and scheduled posts with their dates, for the calendar. Writers see their own. */
+export function listCalendar(editor: StudioUser) {
+  const rows = getDb().select({ id: posts.id, title: posts.title, publishedAt: posts.publishedAt, pending: posts.pendingJson }).from(posts)
+    .where(and(eq(posts.status, "published"), can.editAnyPost(editor) ? undefined : eq(posts.authorId, editor.id))).orderBy(asc(posts.publishedAt)).all();
+  return rows.flatMap(({ pending, ...row }) => (row.publishedAt ? [{ id: row.id, title: (pending as Partial<PostRow> | null)?.title ?? row.title, publishedAt: row.publishedAt }] : []));
+}
+
+/**
+ * Gives a scheduled post another date. The version stays the same, so the post can be open in an
+ * editor meanwhile, and edits that are waiting stay waiting.
+ */
+export function reschedulePost(editor: StudioUser, id: string, publishAt: Date) {
+  const post = load(id);
+  if (!can.publish(editor)) throw new PostError("Only editors and admins can move a scheduled post.", "forbidden");
+  if (post.status !== "published" || wasLive(post)) throw new PostError("This post isn’t scheduled any more. Reload the page.", "conflict");
+  if (!(publishAt > new Date())) throw new PostError("Pick a time in the future.");
+  getDb().update(posts).set({ publishedAt: publishAt }).where(eq(posts.id, id)).run();
+}
+
+/** Addresses under /blog that belong to a page of their own. */
+const reservedSlugs = ["search"];
+
 export function uniqueSlug(base: string, exceptId?: string) {
   const db = getDb();
   const taken = (slug: string) =>
+    reservedSlugs.includes(slug) ||
     Boolean(db.select({ id: posts.id }).from(posts).where(exceptId ? and(eq(posts.slug, slug), ne(posts.id, exceptId)) : eq(posts.slug, slug)).get()) ||
     Boolean(db.select({ id: redirects.postId }).from(redirects).where(exceptId ? and(eq(redirects.fromSlug, slug), ne(redirects.postId, exceptId)) : eq(redirects.fromSlug, slug)).get());
   if (!taken(base)) return base;
@@ -492,7 +528,7 @@ export function changeStatus(editor: StudioUser, id: string, baseVersion: number
     if (!rule) throw new PostError("Unknown status change.");
     if (!rule.allowed) throw new PostError("You can’t change this post’s status.", "forbidden");
     if (!rule.from.includes(post.status)) throw new PostError("The post’s status changed. Reload the page.", "conflict");
-    if (change === "request_changes" && !note.trim()) throw new PostError("Write a note saying what needs to change.");
+    if (change === "request_changes" && !note.trim() && !countOpenComments(id)) throw new PostError("Write a note or leave a comment saying what needs to change.");
     if (change === "submit") {
       const problems = assertPublishable(post);
       if (problems.length) throw new PostError(`Fix these before submitting: ${problems.join("; ")}.`);
@@ -707,6 +743,15 @@ export function listPostsFor(options: { page?: string; limit: number }) {
     .orderBy(desc(posts.publishedAt))
     .limit(options.limit)
     .all();
+}
+
+/** Tag names per live post, for search. */
+export function tagNamesByPost() {
+  const map = new Map<string, string[]>();
+  for (const row of getDb().select({ postId: postTags.postId, name: tags.name }).from(postTags).innerJoin(tags, eq(postTags.tagId, tags.id)).all()) {
+    map.set(row.postId, [...(map.get(row.postId) ?? []), row.name]);
+  }
+  return map;
 }
 
 /** Live posts, newest first, optionally by tag or by credited author. */

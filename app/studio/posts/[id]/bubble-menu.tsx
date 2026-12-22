@@ -3,13 +3,13 @@
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { Bold, Code, Italic, Link2, Strikethrough } from "lucide-react";
+import { Bold, Code, Italic, Link2, MessageSquarePlus, Strikethrough } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { LinkInput } from "./link-input";
 import { selectedText } from "./toolbar";
 
 /** A small toolbar above selected text. */
-export function SelectionMenu({ editor }: { editor: Editor }) {
+export function SelectionMenu({ editor, onComment }: { editor: Editor; onComment: () => void }) {
   const [linking, setLinking] = useState(false);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
@@ -39,7 +39,7 @@ export function SelectionMenu({ editor }: { editor: Editor }) {
       editor={editor}
       className="ed-bubble"
       shouldShow={({ editor: current, state: view, from, to }) => current.isEditable && from !== to && !(view.selection instanceof NodeSelection) && !current.isActive("codeBlock")}
-      options={{ placement: "top", offset: 8, onHide: () => { setLinking(false); setError(""); } }}
+      options={{ placement: "top", offset: 8, shift: { padding: 8 }, onHide: () => { setLinking(false); setError(""); } }}
     >
       {linking ? (
         <form className="ed-bubble-link" onSubmit={(event) => { event.preventDefault(); applyLink(); }}>
@@ -58,6 +58,7 @@ export function SelectionMenu({ editor }: { editor: Editor }) {
           {button("Heading 3", state.h3, () => editor.chain().focus().toggleHeading({ level: 3 }).run(), <span className="ed-bubble-text">H3</span>)}
           <span className="ed-bubble-sep" aria-hidden="true" />
           {button("Link", state.link, () => { setUrl(String(editor.getAttributes("link").href ?? "")); setLinking(true); }, <Link2 size={15} />)}
+          {button("Comment", false, onComment, <MessageSquarePlus size={15} />)}
         </>
       )}
     </BubbleMenu>

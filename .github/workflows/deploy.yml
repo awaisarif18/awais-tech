@@ -52,7 +52,7 @@ jobs:
             curl -fsS -o /dev/null "http://127.0.0.1:3210/projects/$path"
           done
           curl -fsS -o /dev/null -H 'Accept: image/webp' 'http://127.0.0.1:3210/_next/image?url=%2Fimages%2Fdeparture-horizon-mobile.webp&w=640&q=75'
-          for path in robots.txt sitemap.xml llms.txt blog blog/rss.xml studio/login images/awais-logo.png images/tech/python.svg; do
+          for path in robots.txt sitemap.xml llms.txt blog "blog/search?q=rag" blog/rss.xml studio/login images/awais-logo.png images/tech/python.svg; do
             curl -fsS -o /dev/null "http://127.0.0.1:3210/$path"
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio)" = 307
@@ -66,6 +66,8 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3210/api/studio/check-links)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/authors)" = 307
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/newsletter)" = 307
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/calendar)" = 307
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -A Mozilla/5.0 -H 'content-type: application/json' -d '{"slug":"no-such-post"}' http://127.0.0.1:3210/api/views)" = 204
           curl -fsS -o /dev/null http://127.0.0.1:3210/privacy
           curl -fsS http://127.0.0.1:3210/ | grep latest-posts-title > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3210/api/refresh-pages)" = 404

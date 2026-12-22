@@ -8,21 +8,26 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { analyseContent, centreFocus, slugify } from "../../../lib/blog/content";
 import { runSeoChecks } from "../../../lib/blog/seo";
+import type { ViewCounts } from "../../../lib/blog/views";
 import type { SendView } from "../../../lib/newsletter-send";
+import type { CommentView } from "../../../lib/studio/comments";
 import { LocalTime } from "../../local-time";
 import type { LibraryItem as PickedImage } from "../../media/library-types";
 import { importReportKey } from "../../import-markdown";
 import { lastUsedFolder, uploadImage } from "../../media/media-client";
 import { MediaPicker } from "../../media/media-library";
 import { setMediaAlt } from "../../media/actions";
-import { changeStatusAction, convertMarkdownAction, deletePostAction, duplicatePostAction, getLiveVersionAction, publishPostAction, restoreRevisionAction, savePostAction, setFeaturedAction, type ActionResult } from "../actions";
-import { editorExtensions } from "./editor-extensions";
+import { changeStatusAction, convertMarkdownAction, deletePostAction, duplicatePostAction, getLiveVersionAction, publishPostAction, restoreRevisionAction, savePostAction, setFeaturedAction } from "../actions";
+import { reach } from "../action-result";
+import { editorContent, editorExtensions } from "./editor-extensions";
 import { BlockHandles } from "./block-handles";
 import { inGalleries } from "./block-moves";
 import { ArchivePanel } from "./archive-panel";
 import { AuthorsField, type AuthorOption } from "./authors-field";
 import { SelectionMenu } from "./bubble-menu";
 import { PagesField } from "./pages-field";
+import { CommentsPanel } from "./comments-panel";
+import { useComments } from "./use-comments";
 import { CompareDialog, type PostVersion } from "./compare";
 import { CoverFocus } from "./cover-focus";
 import { HistoryPanel } from "./history-panel";
@@ -92,22 +97,13 @@ type SaveState = "saved" | "dirty" | "saving" | "error";
 
 const snapshot = (value: { fields: EditorFields; doc: JSONContent }) => JSON.stringify(value);
 
-/** Runs a server action. A lost connection becomes an ordinary failed result instead of an exception. */
-async function reach<T>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-  try {
-    return await work();
-  } catch {
-    return { ok: false, retry: true, error: "The server can’t be reached, so this isn’t saved. If this lasts, reload the page." };
-  }
-}
-
 const toLocalInput = (iso: string | null) => {
   if (!iso) return "";
   const date = new Date(iso);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-export function PostEditor({ initial, canPublish, library: initialLibrary, linkTargets, seriesOptions, userId, authorOptions, reviews: initialReviews, livePosts, newsletter }: {
+export function PostEditor({ initial, canPublish, library: initialLibrary, linkTargets, seriesOptions, userId, authorOptions, reviews: initialReviews, comments: initialComments, views, livePosts, newsletter }: {
   initial: Initial;
   canPublish: boolean;
   library: LibraryItem[];
@@ -116,17 +112,20 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
   userId: string;
   authorOptions: AuthorOption[];
   reviews: Review[];
+  comments: CommentView[];
+  views: ViewCounts | null;
   livePosts: { id: string; title: string }[];
   newsletter: { enabled: boolean; sends: SendView[] };
 }) {
   const [fields, setFields] = useState<EditorFields>({ ...initial, tags: initial.tags.join(", ") });
-  const [doc, setDoc] = useState<JSONContent>(initial.contentJson);
+  const [initialDoc] = useState(() => editorContent(initial.contentJson));
+  const [doc, setDoc] = useState<JSONContent>(initialDoc);
   const [status, setStatus] = useState(initial.status);
   const [publishedAt, setPublishedAt] = useState(initial.publishedAt);
   const [library, setLibrary] = useState(initialLibrary);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [tab, setTab] = useState<"post" | "seo" | "history">("post");
+  const [tab, setTab] = useState<"post" | "seo" | "comments" | "history">("post");
   const [reviews, setReviews] = useState(initialReviews);
   const [note, setNote] = useState("");
   const [schedule, setSchedule] = useState(toLocalInput(initial.publishedAt && new Date(initial.publishedAt) > new Date() ? initial.publishedAt : null));
@@ -294,7 +293,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
   const editorRef = useRef<Editor | null>(null);
   const editor = useEditor({
     extensions: useMemo(() => editorExtensions(), []),
-    content: initial.contentJson,
+    content: initialDoc,
     immediatelyRender: false,
     editorProps: {
       attributes: { class: "ed-content post-body", "aria-label": "Post content" },
@@ -321,7 +320,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
     if (process.env.NODE_ENV === "development") (window as unknown as { __studioEditor?: Editor | null }).__studioEditor = editor;
   }, [editor]);
   useEffect(() => {
-    editor?.setEditable(!locked);
+    // No update event: it would report the text as changed when a post is only opened.
+    editor?.setEditable(!locked, false);
   }, [editor, locked]);
   useEffect(() => {
     const open = (event: Event) => {
@@ -340,6 +340,13 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
     if (!pasteOpen && pasteDialog.current?.open) pasteDialog.current.close();
   }, [pasteOpen]);
 
+  const openComments = useCallback(() => {
+    setFocused(false);
+    setTab("comments");
+  }, []);
+  const comments = useComments({ editor, postId: initial.id, initial: initialComments, saved: saveState === "saved", editable: !locked, onOpen: openComments });
+  const startComment = comments.start;
+
   // Focus mode, the shortcut list and links. "?" only works outside text fields, where it's an ordinary character.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -350,12 +357,13 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
       if (command && event.shiftKey && pressed === "f") setFocused((on) => !on);
       else if ((command && pressed === "/") || (event.key === "?" && !command && !typing)) setShortcutsOpen(true);
       else if (command && !event.shiftKey && pressed === "k" && editor?.isFocused && editor.isEditable) openToolbarBar("link");
+      else if (command && event.altKey && pressed === "m" && editor?.isEditable && !editor.state.selection.empty) startComment();
       else return;
       event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [editor]);
+  }, [editor, startComment]);
   const pickBodyImage = useCallback(() => setPicker("body"), []);
   const pickGallery = useCallback(() => setPicker("gallery"), []);
   const openPaste = useCallback(() => setPasteOpen(true), []);
@@ -432,7 +440,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
   }
 
   async function changeStatus(change: Change, target: string | null = null) {
-    if (change === "request_changes" && !note.trim()) return setMessage({ kind: "error", text: "Write a note saying what needs to change." });
+    if (change === "request_changes" && !note.trim() && !comments.open.length) return setMessage({ kind: "error", text: "Write a note or leave a comment saying what needs to change." });
     await withSaved(async () => {
       const result = await changeStatusAction(initial.id, version.current, change, note, target);
       if (!result.ok) return setMessage({ kind: "error", text: result.error });
@@ -451,7 +459,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
         text: {
           submit: "Sent for review. An editor will publish it or send it back with notes.",
           withdraw: "Withdrawn from review. You can edit it again.",
-          request_changes: "Sent back to the writer with your note.",
+          request_changes: note.trim() ? "Sent back to the writer with your note." : "Sent back to the writer. They’ll see your comments.",
           unpublish: "Moved back to draft. It’s no longer on the blog.",
           archive: target ? "Archived. Visitors now go to the post you picked." : "Archived. You can restore it any time.",
           restore: "Restored to draft. Publish it when it’s ready.",
@@ -539,6 +547,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
     if (result && !result.ok) setMessage({ kind: "error", text: result.error });
   }
 
+  const openCommentsButton = <button type="button" className="cm-link" onClick={openComments}>{comments.open.length} open {comments.open.length === 1 ? "comment" : "comments"}</button>;
   const saveLabel = { saved: "All changes saved", dirty: "Unsaved changes", saving: "Saving…", error: "Not saved" }[saveState];
 
   return (
@@ -626,7 +635,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
         <UnsavedCopy
           userId={userId}
           postId={initial.id}
-          server={{ fields: { ...initial, tags: initial.tags.join(", ") }, doc: initial.contentJson, version: initial.version }}
+          server={{ fields: { ...initial, tags: initial.tags.join(", ") }, doc: initialDoc, version: initial.version }}
           locked={locked}
           asVersion={asVersion}
           names={names}
@@ -641,7 +650,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
         {!canPublish && status === "draft" && lastReview?.action === "changes_requested" && (
           <div className="studio-alert ed-banner">
             <strong>Changes requested by {lastReview.userName ?? "an editor"}</strong>
-            <p style={{ whiteSpace: "pre-wrap" }}>{lastReview.note}</p>
+            {lastReview.note && <p style={{ whiteSpace: "pre-wrap" }}>{lastReview.note}</p>}
+            {comments.open.length > 0 && <p>{openCommentsButton}</p>}
           </div>
         )}
         <textarea
@@ -656,7 +666,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
         />
         {editor && !locked && <Toolbar editor={editor} onPickImage={pickBodyImage} onPickGallery={pickGallery} onPasteMarkdown={openPaste} />}
         {editor && !locked && <SlashMenu editor={editor} onPickImage={pickBodyImage} onPickGallery={pickGallery} onPasteMarkdown={openPaste} />}
-        {editor && !locked && <SelectionMenu editor={editor} />}
+        {editor && !locked && <SelectionMenu editor={editor} onComment={comments.start} />}
         <BlockHandles editor={editor} disabled={locked}><EditorContent editor={editor} /></BlockHandles>
       </div>
 
@@ -665,6 +675,9 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
           <button type="button" role="tab" aria-selected={tab === "post"} onClick={() => setTab("post")}>Post</button>
           <button type="button" role="tab" aria-selected={tab === "seo"} onClick={() => setTab("seo")}>
             SEO {blocking.length > 0 && <span className="studio-badge studio-badge--review">{blocking.length}</span>}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "comments"} onClick={() => setTab("comments")}>
+            Comments {comments.open.length > 0 && <span className="studio-badge studio-badge--review">{comments.open.length}</span>}
           </button>
           <button type="button" role="tab" aria-selected={tab === "history"} onClick={() => setTab("history")}>History</button>
         </div>
@@ -677,6 +690,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
             canRestore={!locked}
             onRestore={restore}
           />
+        ) : tab === "comments" ? (
+          <CommentsPanel comments={comments} canChange={status !== "archived"} canSelect={!locked} onShow={(range) => reveal({ ...range, block: false })} />
         ) : tab === "seo" ? (
           <fieldset disabled={locked} className="ed-fieldset">
             <SeoPanel fields={fields} set={set} checks={checks} speed={speed} stats={stats} coverUrl={cover?.url ?? null}
@@ -714,6 +729,13 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
               {live && pending && <p className="studio-alert studio-alert--ok" style={{ color: "var(--studio-warn)", borderColor: "#5a4a22", background: "#211d13" }}>You have changes that aren’t live yet. Click “Update live post” to publish them.</p>}
               <p className="studio-hint">Written by {initial.authorName}{initial.source !== "manual" && ` · created by ${initial.source}`}</p>
 
+              {comments.open.length > 0 && <p className="studio-hint">{openCommentsButton}.{canPublish && " Open comments don’t stop you from publishing."}</p>}
+              {live && (
+                <p className="studio-hint">
+                  Views: {views ? `${views.week.toLocaleString()} in 7 days, ${views.month.toLocaleString()} in 30 days, ${views.total.toLocaleString()} in total` : "none yet"}. Only readers who allowed analytics are counted.
+                </p>
+              )}
+
               {status === "archived" ? (
                 <>
                   {canRetire && <button type="button" className="studio-button studio-button--primary" disabled={busy} onClick={() => void changeStatus("restore")}>Restore to draft</button>}
@@ -736,10 +758,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
                   {status === "review" && (
                     <div className="ed-review-box">
                       <label className="studio-field">
-                        <span>Note to the writer</span>
+                        <span>Note to the writer{comments.open.length > 0 && " (optional with open comments)"}</span>
                         <textarea rows={3} value={note} maxLength={1000} placeholder="What needs to change before this can go live?" onChange={(event) => setNote(event.target.value)} />
                       </label>
-                      <button type="button" className="studio-button" disabled={busy || !note.trim()} onClick={() => void changeStatus("request_changes")}>Request changes</button>
+                      <button type="button" className="studio-button" disabled={busy || (!note.trim() && !comments.open.length)} onClick={() => void changeStatus("request_changes")}>Request changes</button>
                     </div>
                   )}
                 </>

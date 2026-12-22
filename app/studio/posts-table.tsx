@@ -22,6 +22,9 @@ export type PostRowView = {
   missingAlt: boolean;
   hasPending: boolean;
   featured: boolean;
+  /** Null until someone who allowed analytics has read it. */
+  views: { week: number; month: number; total: number } | null;
+  openComments: number;
   /** "Name, part 2", or empty. */
   series: string;
 };
@@ -29,7 +32,7 @@ export type PostRowView = {
 export function PostsTable({ rows }: { rows: PostRowView[] }) {
   const [query, setQuery] = useState("");
   const [author, setAuthor] = useState("");
-  const [sort, setSort] = useState<"updated" | "created" | "title">("updated");
+  const [sort, setSort] = useState<"updated" | "created" | "title" | "views">("updated");
   const router = useRouter();
   const [copying, setCopying] = useState("");
   const [error, setError] = useState("");
@@ -40,7 +43,7 @@ export function PostsTable({ rows }: { rows: PostRowView[] }) {
     return rows
       .filter((row) => !author || row.authors.some((item) => item.id === author))
       .filter((row) => words.every((word) => `${row.title} ${row.slug}`.toLowerCase().includes(word)))
-      .sort(sort === "title" ? (a, b) => a.title.localeCompare(b.title) : sort === "created" ? (a, b) => b.createdAt.localeCompare(a.createdAt) : (a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      .sort(sort === "title" ? (a, b) => a.title.localeCompare(b.title) : sort === "created" ? (a, b) => b.createdAt.localeCompare(a.createdAt) : sort === "views" ? (a, b) => (b.views?.month ?? 0) - (a.views?.month ?? 0) || (b.views?.total ?? 0) - (a.views?.total ?? 0) : (a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }, [rows, query, author, sort]);
 
   async function duplicate(id: string) {
@@ -67,6 +70,7 @@ export function PostsTable({ rows }: { rows: PostRowView[] }) {
           <option value="updated">Recently updated</option>
           <option value="created">Newest first</option>
           <option value="title">Title A–Z</option>
+          <option value="views">Most views</option>
         </select>
       </div>
       {visible.length === 0 ? (
@@ -75,7 +79,7 @@ export function PostsTable({ rows }: { rows: PostRowView[] }) {
         <div className="studio-card" style={{ padding: 0, overflowX: "auto" }}>
           <table className="studio-table">
             <thead>
-              <tr><th>Title</th><th>Status</th><th>SEO</th><th>Words</th><th>Authors</th><th>Updated</th></tr>
+              <tr><th>Title</th><th>Status</th><th>SEO</th><th>Words</th><th title="In the last 30 days. Only readers who allowed analytics are counted.">Views, 30 days</th><th>Authors</th><th>Updated</th></tr>
             </thead>
             <tbody>
               {visible.map((row) => (
@@ -88,6 +92,7 @@ export function PostsTable({ rows }: { rows: PostRowView[] }) {
                       {row.featured && " · featured"}
                       {row.series && ` · ${row.series}`}
                       {row.hasPending && " · unpublished changes"}
+                      {row.openComments > 0 && ` · ${row.openComments} open ${row.openComments === 1 ? "comment" : "comments"}`}
                       {" · "}
                       <button type="button" className="posts-duplicate" disabled={copying !== ""} aria-label={`Duplicate ${row.title || "untitled post"}`} onClick={() => void duplicate(row.id)}>{copying === row.id ? "Duplicating…" : "Duplicate"}</button>
                     </div>
@@ -102,6 +107,7 @@ export function PostsTable({ rows }: { rows: PostRowView[] }) {
                     {row.missingAlt && <div className="studio-hint" style={{ color: "var(--studio-warn)" }}>Missing alt text</div>}
                   </td>
                   <td>{row.words.toLocaleString()}</td>
+                  <td>{row.views ? <>{row.views.month.toLocaleString()}<div className="studio-hint">{row.views.total.toLocaleString()} in total</div></> : <span className="studio-hint">–</span>}</td>
                   <td>
                     {row.authors.map((item, index) => <span key={item.id}>{index === 1 ? ", with " : index > 1 ? ", " : ""}{item.name}</span>)}
                     {row.writerName && !row.authors.some((item) => item.name === row.writerName) && <div className="studio-hint">written by {row.writerName}</div>}

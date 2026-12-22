@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Navigation } from "./components/navigation";
 import { DeferredCubes } from "./components/deferred-cubes";
 import { SiteChrome } from "./components/site-chrome";
+import { readingScript } from "./blog/reading-script";
 import { homeDescription, homeTitle, siteName, siteUrl } from "./content/seo";
 import "@fontsource-variable/zalando-sans-expanded/wght.css";
 import "@fontsource-variable/source-sans-3/wght.css";
@@ -21,7 +22,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth">
+    // The script below may add an attribute to <html> before React starts.
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: readingScript }} /></head>
       <body>
         <a className="skip-link" href="#main">Skip to Content</a>
         <SiteChrome>
