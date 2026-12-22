@@ -77,7 +77,8 @@ export async function sendNewsletter(userId: string, postId: string, input: { su
   let broadcastId: string;
   try {
     broadcastId = (await resend<{ id: string }>("POST", "/broadcasts", {
-      name: subject, segment_id: process.env.RESEND_SEGMENT_ID, from: process.env.NEWSLETTER_FROM, subject, ...email,
+      // Only shown in Resend, which allows 70 characters. The subject itself stays whole.
+      name: Array.from(subject).slice(0, 60).join(""), segment_id: process.env.RESEND_SEGMENT_ID, from: process.env.NEWSLETTER_FROM, subject, ...email,
       ...(process.env.NEWSLETTER_REPLY_TO ? { reply_to: process.env.NEWSLETTER_REPLY_TO } : {}),
     })).id;
   } catch (error) {
