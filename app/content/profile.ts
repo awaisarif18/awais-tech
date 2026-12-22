@@ -1,11 +1,12 @@
 export const appointmentUrl = "https://calendar.app.google/joYU8cwjJnHLgXa66";
 
-export const sectionLinks = [
-  { label: "Experience", href: "/#experience" },
+/** Phones have no room for every link in the menu. The footer always lists them all. */
+export const sectionLinks: { label: string; href: string; hideInPhoneMenu?: boolean }[] = [
+  { label: "Experience", href: "/#experience", hideInPhoneMenu: true },
   { label: "Projects", href: "/projects" },
   { label: "Services", href: "/#services" },
   { label: "Blog", href: "/blog" },
-  { label: "FAQ", href: "/#faq" },
+  { label: "FAQ", href: "/#faq", hideInPhoneMenu: true },
   { label: "Contact", href: "/#contact" },
 ];
 

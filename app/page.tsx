@@ -13,7 +13,6 @@ import { ProjectList } from "./components/project-list";
 import { ServicesList } from "./components/services-list";
 import { BookingLink, Footer } from "./components/site";
 import { LatestPosts } from "./components/blog-links";
-import { FlippingStage } from "./components/text-motion";
 import { socialLinks } from "./content/profile";
 import { homeDescription, homeImage, homeTitle, personId, role, services, siteName, siteUrl } from "./content/seo";
 
@@ -121,7 +120,7 @@ export default function Home() {
             </li>
             <li className="approach-step">
               <span className="timeline-marker" aria-hidden="true" />
-              <h3><span className="visually-hidden">Prototype, Pilot, Release</span><FlippingStage /></h3>
+              <h3>Prototype, Pilot, Release</h3>
               <p>Build one useful part and test it on your examples. Pilot it with the people who do the work, then release it into the full workflow.</p>
             </li>
           </Timeline>

@@ -1,7 +1,6 @@
 import Image from "next/image";
 import type { ProjectKind } from "../content/projects";
 import { CardContainer } from "./aceternity/3d-card";
-export { ProjectCoverLink } from "./project-cover-link";
 
 export const covers = {
   clinic: {

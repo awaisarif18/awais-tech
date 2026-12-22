@@ -46,7 +46,6 @@
 .floating-nav :is(.floating-nav-home, .floating-nav-link):is(:hover, :focus-visible) { background: #ffffff14; }
 .floating-nav .floating-nav-home { padding-inline: .55rem; }
 .floating-nav-logo { inline-size: 36px; }
-.floating-nav-icon { display: none; }
 .floating-nav .floating-nav-link:last-child { color: var(--ink); background: var(--paper); }
 .floating-nav .floating-nav-link:last-child:hover { background: #ffdfcd; }
 
@@ -117,10 +116,10 @@
 .terminal-cursor { display: inline-block; inline-size: .5em; block-size: 1em; vertical-align: -.12em; background: var(--teal); }
 
 @media (max-width: 680px) {
-  .floating-nav :is(.floating-nav-home, .floating-nav-link) { min-inline-size: 44px; padding-inline: .5rem; }
+  .floating-nav { gap: clamp(0px, 1vw - 3px, 3px); }
+  .floating-nav :is(.floating-nav-home, .floating-nav-link) { min-inline-size: 44px; padding-inline: clamp(.375rem, 2.2vw, .82rem); }
+  .floating-nav .floating-nav-wide { display: none; }
   .floating-nav-logo { inline-size: 30px; }
-  .floating-nav-label { display: none; }
-  .floating-nav-icon { display: inline-flex; }
 }
 
 @media (prefers-reduced-motion: reduce) {

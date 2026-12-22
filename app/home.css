@@ -196,10 +196,6 @@
 
 .approach-step h3 { font-size: clamp(1.18rem, 2.1vw, 1.8rem); font-weight: 650; line-height: 1.14; }
 .approach-step p { max-inline-size: 46ch; margin-block-start: .55rem; color: var(--muted); }
-.flip-stage { position: relative; display: inline-block; min-inline-size: 10ch; overflow: hidden; vertical-align: bottom; color: var(--teal); }
-.flip-stage-word { position: absolute; inset: 0 auto auto 0; }
-.flip-stage-letter { display: inline-block; }
-.flip-stage-fallback { visibility: hidden; }
 
 .faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(1.6rem, 5.5vw, 6rem); padding-block: clamp(50px, 6.5vw, 106px); }
 .faq .section-title { text-wrap: wrap; }
@@ -268,6 +264,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .timeline-progress { height: 100% !important; opacity: 1 !important; }
-  .flip-stage-fallback { visibility: visible; }
-  .flip-stage-word { display: none; }
 }

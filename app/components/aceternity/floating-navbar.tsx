@@ -5,9 +5,9 @@ import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
-type NavItem = { name: string; link: string; icon: ReactNode };
+type NavLink = { label: string; href: string; hideInPhoneMenu?: boolean };
 
-export function FloatingNav({ home, navItems }: { home: ReactNode; navItems: NavItem[] }) {
+export function FloatingNav({ home, links }: { home: ReactNode; links: NavLink[] }) {
   const [visible, setVisible] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduced = useReducedMotion();
@@ -43,11 +43,8 @@ export function FloatingNav({ home, navItems }: { home: ReactNode; navItems: Nav
       }}
     >
       <Link href="/" className="floating-nav-home" aria-label="Home">{home}</Link>
-      {navItems.map(({ name, link, icon }) => (
-        <Link key={link} href={link} className="floating-nav-link" aria-label={name}>
-          <span className="floating-nav-icon" aria-hidden="true">{icon}</span>
-          <span className="floating-nav-label">{name}</span>
-        </Link>
+      {links.map(({ label, href, hideInPhoneMenu }) => (
+        <Link key={href} href={href} className={`floating-nav-link${hideInPhoneMenu ? " floating-nav-wide" : ""}`}>{label}</Link>
       ))}
     </motion.nav>
   );

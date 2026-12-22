@@ -2,11 +2,11 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { services } from "../content/seo";
+import { ServiceStage } from "./service-stage";
 import "./services-list.css";
 
-// Service cards shared by the homepage and /projects. Each card plays a short loop of the
-// service at work (classes s1–s6 are the steps, see services-list.css). Each card starts
-// 0.7s further into its loop than the one before, so the grid ripples and none waits empty.
+// Service cards shared by the homepage and /projects. Each card plays the service at work once
+// (classes s1–s6 are the steps, see services-list.css), a moment after the card before it.
 // Anchors only on the homepage.
 export function ServicesList({ anchors = false }: { anchors?: boolean }) {
   return (
@@ -16,12 +16,9 @@ export function ServicesList({ anchors = false }: { anchors?: boolean }) {
           key={id}
           id={anchors ? id : undefined}
           className="service-card"
-          style={{ "--d": `${(index * -0.7).toFixed(1)}s` } as CSSProperties}
+          style={{ "--d": `${(index % 3) * .2}s` } as CSSProperties}
         >
-          <div className="service-stage" aria-hidden="true">
-            {stages[id]}
-            <span className="service-progress" />
-          </div>
+          <ServiceStage>{stages[id]}</ServiceStage>
           <div className="service-body">
             <span className="service-number">{String(index + 1).padStart(2, "0")}</span>
             <h3>{name}</h3>

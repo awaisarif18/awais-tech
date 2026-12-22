@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -10,7 +11,10 @@ const nextConfig: NextConfig = {
   },
   // The server's release folder is read-only, so refreshed pages are kept in memory only.
   experimental: { isrFlushToDisk: false },
+  // Keeps resized images on disk, which the line above would otherwise turn off too.
+  cacheHandler: path.resolve("cache-handler.mjs"),
   images: {
+    customCacheHandler: true,
     // Setting localPatterns blocks every other local path, so list them all.
     localPatterns: [
       { pathname: "/images/**", search: "" },

@@ -51,7 +51,10 @@ jobs:
           for path in survey-theme-analysis pakistan-north-travel-ai overnight-ai-build-lab tradesync-pro; do
             curl -fsS -o /dev/null "http://127.0.0.1:3210/projects/$path"
           done
-          curl -fsS -o /dev/null -H 'Accept: image/webp' 'http://127.0.0.1:3210/_next/image?url=%2Fimages%2Fdeparture-horizon-mobile.webp&w=640&q=75'
+          image='http://127.0.0.1:3210/_next/image?url=%2Fimages%2Fdeparture-horizon-mobile.webp&w=640&q=75'
+          curl -fsS -o /dev/null -H 'Accept: image/webp' "$image"
+          # The second request must come from the cache (cache-handler.mjs).
+          curl -fsS -o /dev/null -D - -H 'Accept: image/webp' "$image" | grep -i 'x-nextjs-cache: HIT' > /dev/null
           for path in robots.txt sitemap.xml llms.txt blog "blog/search?q=rag" blog/rss.xml studio/login images/awais-logo.png images/tech/python.svg; do
             curl -fsS -o /dev/null "http://127.0.0.1:3210/$path"
           done

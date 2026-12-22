@@ -1,4 +1,4 @@
-/* Service cards: a "live proof" loop on top, text below. Shared by the homepage and /projects. */
+/* Service cards: a "live proof" demo on top, text below. Shared by the homepage and /projects. */
 .services-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
 /* Each card spans two subgrid rows, so stages and bodies line up across a row. */
 .service-card { display: grid; grid-column: span 2; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; border: 1px solid var(--rule); background: #111b23; transition: border-color .3s ease, background .3s ease, transform .3s ease; }
@@ -27,7 +27,7 @@
 .stage-flag { padding: 6px 12px; background: var(--accent); color: var(--ink); font-weight: 650; }
 .stage-question { align-self: flex-end; padding: 8px 12px; border: 1px solid var(--rule); }
 .stage-answer { position: relative; min-block-size: 26px; font-size: 1.0625rem; }
-.stage-dots { position: absolute; inset: 2px auto auto 0; color: var(--muted); font-weight: 650; letter-spacing: 4px; }
+.stage-dots { position: absolute; inset: 2px auto auto 0; color: var(--muted); font-weight: 650; letter-spacing: 4px; opacity: 0; }
 .stage-chip { padding: 2px 8px; border: 1px solid currentColor; font-size: .8125rem; font-weight: 650; }
 .service-stage > .stage-row > .stage-chip { padding: 4px 10px; font-size: .9375rem; }
 .stage-source { padding: 4px 0 4px 10px; border-inline-start: 2px solid var(--teal); color: var(--muted); font-size: .875rem; }
@@ -44,39 +44,33 @@
 .stage-accounts { display: flex; flex-direction: column; justify-content: space-between; }
 .stage-accounts > div { display: flex; justify-content: space-between; gap: 8px; }
 .stage-accounts span { color: var(--muted); }
-.service-progress { position: absolute; inset: auto auto -1px 0; block-size: 2px; inline-size: 0; background: var(--accent); }
 
-/* Motion: each step (s1–s6) appears in turn, everything holds, then fades out together. */
+/* Motion: each step (s1–s6) appears in turn, in about 3 seconds, then everything stays. */
 @media (prefers-reduced-motion: no-preference) {
-  .service-stage .s1 { animation: service-s1 7s var(--d, 0s) infinite both; }
-  .service-stage .s2 { animation: service-s2 7s var(--d, 0s) infinite both; }
-  .service-stage .s3 { animation: service-s3 7s var(--d, 0s) infinite both; }
-  .service-stage .s4 { animation: service-s4 7s var(--d, 0s) infinite both; }
-  .service-stage .s5 { animation: service-s5 7s var(--d, 0s) infinite both; }
-  .service-stage .s6 { animation: service-s6 7s var(--d, 0s) infinite both; }
-  .stage-dots { animation: service-dots 7s var(--d, 0s) infinite both; }
-  .stage-underline.is-ok { animation: service-underline-ok 7s var(--d, 0s) infinite both; }
-  .stage-underline.is-bad { animation: service-underline-bad 7s var(--d, 0s) infinite both; }
-  .stage-line { stroke-dasharray: 80; animation: service-draw 7s var(--d, 0s) infinite both; }
-  .service-progress { animation: service-progress 7s linear var(--d, 0s) infinite both; }
+  .service-stage[data-demo="waiting"] :is(.s1, .s2, .s3, .s4, .s5, .s6, .stage-line) { opacity: 0; }
+  .service-stage[data-demo="playing"] {
+    :is(.s1, .s2, .s3, .s4, .s5, .s6) { animation: service-step .35s calc(var(--d) + var(--at)) ease-out both; }
+    .s1 { --at: 0s; }
+    .s2 { --at: .45s; }
+    .s3 { --at: .95s; }
+    .s4 { --at: 1.4s; }
+    .s5 { --at: 1.85s; }
+    .s6 { --at: 2.3s; }
+    .stage-dots { animation: service-dots .6s calc(var(--d) + .4s) both; }
+    .stage-underline { animation: service-underline .35s calc(var(--d) + .95s) backwards; }
+    .stage-underline.is-bad { animation-delay: calc(var(--d) + 1.4s); }
+    .stage-line { stroke-dasharray: 80; animation: service-draw .6s calc(var(--d) + .45s) ease-out both; }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stage-dots, .service-progress { display: none; }
   .service-card:is(:hover, :focus-within) { transform: none; }
 }
 
-@keyframes service-s1 { 0%, 4% { opacity: 0; transform: translateY(8px); } 9%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; } }
-@keyframes service-s2 { 0%, 12% { opacity: 0; transform: translateY(8px); } 17%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; } }
-@keyframes service-s3 { 0%, 20% { opacity: 0; transform: translateY(8px); } 25%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; } }
-@keyframes service-s4 { 0%, 28% { opacity: 0; transform: translateY(8px); } 33%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; } }
-@keyframes service-s5 { 0%, 36% { opacity: 0; transform: translateY(8px); } 41%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; } }
-@keyframes service-s6 { 0%, 44% { opacity: 0; transform: translateY(8px); } 49%, 88% { opacity: 1; transform: none; } 94%, 100% { opacity: 0; } }
-@keyframes service-dots { 0%, 12% { opacity: 0; } 16%, 24% { opacity: 1; } 27%, 100% { opacity: 0; } }
-@keyframes service-underline-ok { 0%, 20% { border-color: transparent; } 25%, 88% { border-color: var(--teal); } 94%, 100% { border-color: transparent; } }
-@keyframes service-underline-bad { 0%, 28% { border-color: transparent; } 33%, 88% { border-color: var(--accent); } 94%, 100% { border-color: transparent; } }
-@keyframes service-draw { 0%, 16% { stroke-dashoffset: 80; } 26%, 88% { stroke-dashoffset: 0; opacity: 1; } 94%, 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes service-progress { 0% { inline-size: 0; } 88% { inline-size: 100%; opacity: 1; } 94%, 100% { inline-size: 100%; opacity: 0; } }
+@keyframes service-step { from { opacity: 0; transform: translateY(8px); } }
+@keyframes service-dots { 0%, 100% { opacity: 0; } 25%, 75% { opacity: 1; } }
+@keyframes service-underline { from { border-color: transparent; } }
+@keyframes service-draw { from { stroke-dashoffset: 80; } to { stroke-dashoffset: 0; } }
 
 @media (max-width: 1020px) {
   .services-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
