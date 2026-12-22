@@ -3,6 +3,7 @@
 import { CircleCheck, CircleX, TriangleAlert } from "lucide-react";
 import type { ContentStats } from "../../../lib/blog/content";
 import { effectiveTitle, titleSuffix, type SeoCheck } from "../../../lib/blog/seo";
+import { LinkCheck, type LinkResults } from "./link-check";
 import type { EditorFields } from "./post-editor";
 
 function Counter({ length, good, max }: { length: number; good: [number, number]; max: number }) {
@@ -16,7 +17,11 @@ const icons = {
   fail: <CircleX size={16} aria-label="Problem" />,
 };
 
-export function SeoPanel({ fields, set, checks, stats, coverUrl }: { fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; stats: ContentStats; coverUrl?: string | null }) {
+export function SeoPanel({ fields, set, checks, stats, coverUrl, linkResults, setLinkResults, onShowLink }: {
+  fields: EditorFields; set: (patch: Partial<EditorFields>) => void; checks: SeoCheck[]; stats: ContentStats; coverUrl?: string | null;
+  linkResults: LinkResults; setLinkResults: (update: (current: LinkResults) => LinkResults) => void; onShowLink: (href: string) => void;
+}) {
+  const links = [...new Set([...stats.links, ...stats.ctas.map((cta) => cta.href)].map((href) => href.trim()).filter(Boolean))];
   const title = effectiveTitle(fields) || "Untitled post";
   const description = fields.seoDescription.trim() || fields.excerpt.trim() || stats.firstParagraph.slice(0, 155) || "Add a meta description to control what Google shows here.";
   const order = { fail: 0, warn: 1, pass: 2 };
@@ -83,6 +88,8 @@ export function SeoPanel({ fields, set, checks, stats, coverUrl }: { fields: Edi
           ))}
         </ul>
       </section>
+
+      <LinkCheck links={links} results={linkResults} setResults={setLinkResults} onShow={onShowLink} />
 
       <details className="ed-advanced">
         <summary>Advanced</summary>

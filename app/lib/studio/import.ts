@@ -1,7 +1,5 @@
 import "server-only";
-import { lookup } from "node:dns/promises";
 import { request } from "node:https";
-import { isIP } from "node:net";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { Unzip, UnzipInflate } from "fflate";
@@ -14,6 +12,7 @@ import { getDb } from "../db";
 import { media } from "../db/schema";
 import { logAudit } from "./audit";
 import { getMedia, maxUploadBytes, mediaUrl, saveUpload, updateAlt } from "./media";
+import { fixedLookup, safeLookup, UnsafeAddressError } from "./safe-fetch";
 import type { StudioUser } from "./session";
 
 export class ImportError extends Error {}
@@ -93,48 +92,20 @@ export function readUpload({ name, bytes, entry }: Upload): Source {
   return { markdown: new TextDecoder().decode(bytes), fileName: name, baseDir: ".", assets: new Map() };
 }
 
-/* Safe downloads: https only, never to addresses inside the server's own network. */
-
-function privateAddress(address: string) {
-  if (isIP(address) === 6) {
-    const lower = address.toLowerCase();
-    const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)?.[1];
-    if (mapped) return privateAddress(mapped);
-    return lower === "::" || lower === "::1" || /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(lower) || lower.startsWith("64:ff9b") || lower.startsWith("2001:db8");
-  }
-  const [a, b] = address.split(".").map(Number);
-  return a === 0 || a === 10 || a === 127 || a >= 224 ||
-    (a === 100 && b >= 64 && b <= 127) || // carrier-grade NAT, which Tailscale uses
-    (a === 169 && b === 254) || // link-local, including the cloud metadata service
-    (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19));
-}
-
-async function safeLookup(hostname: string) {
-  if (isIP(hostname)) {
-    if (privateAddress(hostname)) throw new ImportError("blocked address");
-    return { address: hostname, family: isIP(hostname) };
-  }
-  const results = await lookup(hostname, { all: true });
-  if (!results.length || results.some((result) => privateAddress(result.address))) throw new ImportError("blocked address");
-  return results[0];
-}
-
-/** Downloads one image, checking every redirect, with size and time limits. */
+/** Downloads one image over https, checking every redirect, with size and time limits. */
 async function download(url: string, redirects = 0): Promise<{ bytes: Buffer; name: string }> {
   const target = new URL(url);
   if (target.protocol !== "https:") throw new ImportError("only https images can be downloaded");
   if (target.username || target.password) throw new ImportError("addresses with passwords aren’t allowed");
-  const resolved = await safeLookup(target.hostname.replace(/^\[|\]$/g, ""));
+  const resolved = await safeLookup(target.hostname).catch((error) => {
+    throw error instanceof UnsafeAddressError ? new ImportError(error.message) : error;
+  });
   return new Promise((resolve, reject) => {
     const req = request(target, {
       method: "GET",
       timeout: 10_000,
       headers: { "User-Agent": "AwaisArifStudio/1.0 (+https://awaisarif.tech)", Accept: "image/*" },
-      // Connect to the address that was checked, so DNS can't change between the check and the request.
-      lookup: (_host, options, callback) => {
-        if ((options as { all?: boolean }).all) (callback as unknown as (error: null, addresses: { address: string; family: number }[]) => void)(null, [resolved]);
-        else callback(null, resolved.address, resolved.family);
-      },
+      lookup: fixedLookup(resolved),
     }, (res) => {
       const status = res.statusCode ?? 0;
       if (status >= 300 && status < 400 && res.headers.location) {

@@ -61,6 +61,7 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/reset/not-a-real-token-000000000000000000)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/blog/authors/nobody-here)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3210/api/studio/import)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3210/api/studio/check-links)" = 401
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/authors)" = 307
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3210/studio/newsletter)" = 307
           curl -fsS -o /dev/null http://127.0.0.1:3210/privacy

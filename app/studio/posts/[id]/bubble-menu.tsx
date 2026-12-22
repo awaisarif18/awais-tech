@@ -5,7 +5,8 @@ import { useEditorState, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { Bold, Code, Italic, Link2, Strikethrough } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { internalLinksListId } from "./node-views";
+import { LinkInput } from "./link-input";
+import { selectedText } from "./toolbar";
 
 /** A small toolbar above selected text. */
 export function SelectionMenu({ editor }: { editor: Editor }) {
@@ -24,8 +25,8 @@ export function SelectionMenu({ editor }: { editor: Editor }) {
     <button type="button" className="ed-bubble-btn" aria-label={label} title={label} aria-pressed={active} onMouseDown={(event) => event.preventDefault()} onClick={onClick}>{children}</button>
   );
 
-  function applyLink() {
-    const value = url.trim();
+  function applyLink(chosen = url) {
+    const value = chosen.trim();
     if (!value) editor.chain().focus().extendMarkRange("link").unsetLink().run();
     else if (!/^(https?:\/\/|mailto:|\/(?!\/))/.test(value)) return setError("Use https://…, mailto: or a site path like /rag-chatbots");
     else editor.chain().focus().extendMarkRange("link").setLink({ href: value }).run();
@@ -42,7 +43,7 @@ export function SelectionMenu({ editor }: { editor: Editor }) {
     >
       {linking ? (
         <form className="ed-bubble-link" onSubmit={(event) => { event.preventDefault(); applyLink(); }}>
-          <input autoFocus type="text" list={internalLinksListId} value={url} placeholder="/page or https://…" aria-label="Link address" onChange={(event) => setUrl(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") setLinking(false); }} />
+          <LinkInput autoFocus value={url} onChange={setUrl} onPick={applyLink} onEscape={() => setLinking(false)} placeholder="Search your pages or paste a link" label="Link address" hint={selectedText(editor)} />
           <button type="submit" className="ed-bubble-btn ed-bubble-text">Apply</button>
           {error && <span className="ed-bubble-error">{error}</span>}
         </form>

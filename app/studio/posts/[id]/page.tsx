@@ -26,15 +26,15 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
     throw error;
   }
 
-  const internalLinks = [
-    { href: appointmentUrl, label: "Book a discovery call (calendar)" },
-    { href: "/", label: "Home" },
-    { href: "/projects", label: "Projects" },
-    { href: "/blog", label: "Blog" },
-    { href: "/forward-deployed-engineer", label: "What is a forward deployed engineer?" },
-    ...services.flatMap((service) => (service.link ? [{ href: service.link.href, label: service.name }] : [])),
-    ...projects.map((project) => ({ href: `/projects/${project.slug}`, label: `${project.title} (case study)` })),
-    ...listPublishedPosts({ limit: 100 }).filter((other) => other.id !== post.id).map((other) => ({ href: `/blog/${other.slug}`, label: other.title })),
+  const linkTargets = [
+    { href: appointmentUrl, label: "Book a discovery call", kind: "Calendar" },
+    { href: "/", label: "Home", kind: "Page" },
+    { href: "/projects", label: "Projects", kind: "Page" },
+    { href: "/blog", label: "Blog", kind: "Page" },
+    { href: "/forward-deployed-engineer", label: "What is a forward deployed engineer?", kind: "Article" },
+    ...services.flatMap((service) => (service.link && !service.link.href.startsWith("/projects/") ? [{ href: service.link.href, label: service.name, kind: "Service" }] : [])),
+    ...projects.map((project) => ({ href: `/projects/${project.slug}`, label: project.title, kind: "Case study" })),
+    ...listPublishedPosts({ limit: 100 }).filter((other) => other.id !== post.id).map((other) => ({ href: `/blog/${other.slug}`, label: other.title, kind: "Post" })),
   ];
 
   // The editor only needs the current cover; everything else comes from the library window.
@@ -71,7 +71,8 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
         newsletter={{ enabled: broadcastsEnabled(), sends: can.publish(user) ? listSends(post.id) : [] }}
         canPublish={can.publish(user)}
         library={library}
-        internalLinks={internalLinks}
+        linkTargets={linkTargets}
+        userId={user.id}
         authorOptions={listAuthorOptions()}
         livePosts={listPublishedPosts({ limit: 300 }).filter((other) => other.id !== post.id).map((other) => ({ id: other.id, title: other.title }))}
         reviews={listReviews(post.id).map((review) => ({ ...review, createdAt: review.createdAt.toISOString() }))}

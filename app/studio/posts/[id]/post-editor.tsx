@@ -13,15 +13,19 @@ import { importReportKey } from "../../import-markdown";
 import { lastUsedFolder, uploadImage } from "../../media/media-client";
 import { MediaPicker } from "../../media/media-library";
 import { setMediaAlt } from "../../media/actions";
-import { changeStatusAction, convertMarkdownAction, deletePostAction, publishPostAction, restoreRevisionAction, savePostAction } from "../actions";
+import { changeStatusAction, convertMarkdownAction, deletePostAction, getLiveVersionAction, publishPostAction, restoreRevisionAction, savePostAction, type ActionResult } from "../actions";
 import { editorExtensions } from "./editor-extensions";
 import { ArchivePanel } from "./archive-panel";
 import { AuthorsField, type AuthorOption } from "./authors-field";
 import { SelectionMenu } from "./bubble-menu";
 import { PagesField } from "./pages-field";
+import { CompareDialog, type PostVersion } from "./compare";
 import { HistoryPanel } from "./history-panel";
+import type { LinkResults } from "./link-check";
+import { LinkTargets, type LinkTarget } from "./link-input";
+import { editableFields, readCopy, removeCopy, removeOldCopies, sameContent, writeCopy, type LocalCopy } from "./local-copy";
 import { NewsletterPanel } from "./newsletter-panel";
-import { internalLinksListId, replaceImageEvent } from "./node-views";
+import { replaceImageEvent } from "./node-views";
 import { SeoPanel } from "./seo-panel";
 import { Toolbar } from "./toolbar";
 
@@ -71,17 +75,27 @@ type SaveState = "saved" | "dirty" | "saving" | "error";
 
 const snapshot = (value: { fields: EditorFields; doc: JSONContent }) => JSON.stringify(value);
 
+/** Runs a server action. A lost connection becomes an ordinary failed result instead of an exception. */
+async function reach<T>(work: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+  try {
+    return await work();
+  } catch {
+    return { ok: false, retry: true, error: "The server can’t be reached, so this isn’t saved. If this lasts, reload the page." };
+  }
+}
+
 const toLocalInput = (iso: string | null) => {
   if (!iso) return "";
   const date = new Date(iso);
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks, authorOptions, reviews: initialReviews, livePosts, newsletter }: {
+export function PostEditor({ initial, canPublish, library: initialLibrary, linkTargets, userId, authorOptions, reviews: initialReviews, livePosts, newsletter }: {
   initial: Initial;
   canPublish: boolean;
   library: LibraryItem[];
-  internalLinks: { href: string; label: string }[];
+  linkTargets: LinkTarget[];
+  userId: string;
   authorOptions: AuthorOption[];
   reviews: Review[];
   livePosts: { id: string; title: string }[];
@@ -100,6 +114,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   const [schedule, setSchedule] = useState(toLocalInput(initial.publishedAt && new Date(initial.publishedAt) > new Date() ? initial.publishedAt : null));
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(initial.hasPending);
+  const [linkResults, setLinkResults] = useState<LinkResults>({});
+  const [liveVersion, setLiveVersion] = useState<PostVersion | null>(null);
+  // The last save failed for a reason that may pass, such as a lost connection.
+  const [canRetry, setCanRetry] = useState(false);
   const [archivedTo, setArchivedTo] = useState(initial.archivedToId);
 
   const version = useRef(initial.version);
@@ -122,6 +140,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     () => null,
   );
   const savedSnapshot = useRef(snapshot({ fields, doc }));
+  // This tab wrote the browser's copy (or is using it), so it may remove it once everything is saved.
+  const ownsCopy = useRef(false);
+  // The next save replaces the server's version with that copy, so History should keep it first.
+  const keepCurrent = useRef(false);
 
   useEffect(() => {
     latest.current = { fields, doc };
@@ -134,22 +156,31 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
       setSaveState("saving");
       const { fields, doc } = latest.current;
       const sent = snapshot({ fields, doc });
-      const result = await savePostAction(initial.id, version.current, {
+      const result = await reach(() => savePostAction(initial.id, version.current, {
         ...fields,
         tags: fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean),
         // ProseMirror attrs have no prototype, which Server Actions reject. Send a plain copy.
         contentJson: JSON.parse(JSON.stringify(doc)),
-      });
+      }, keepCurrent.current));
       if (!result.ok) {
+        ownsCopy.current = writeCopy(userId, initial.id, { baseVersion: version.current, ...latest.current });
         setSaveState("error");
-        setMessage({ kind: "error", text: result.error });
+        setCanRetry(Boolean(result.retry));
+        setMessage({ kind: "error", text: `${result.error} ${ownsCopy.current ? "A copy is kept in this browser." : "This browser couldn’t keep a copy, so leave this tab open."}` });
         return false;
       }
       version.current = result.version;
       setPending(result.pending);
       if (result.slug !== latest.current.fields.slug) setFields((current) => ({ ...current, slug: result.slug }));
       savedSnapshot.current = sent;
-      setSaveState(snapshot(latest.current) === sent ? "saved" : "dirty");
+      setCanRetry(false);
+      keepCurrent.current = false;
+      const complete = snapshot(latest.current) === sent;
+      setSaveState(complete ? "saved" : "dirty");
+      if (complete && ownsCopy.current) {
+        removeCopy(userId, initial.id);
+        ownsCopy.current = false;
+      }
       setMessage((current) => (current?.kind === "error" ? null : current));
       return true;
     })();
@@ -157,7 +188,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     const ok = await run;
     saving.current = null;
     return ok;
-  }, [initial.id]);
+  }, [initial.id, userId]);
 
   // Writers can't change a post while it waits for review or is live. Nobody edits an archived one.
   const locked = status === "archived" || (!canPublish && (status === "review" || status === "published"));
@@ -190,6 +221,32 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
       window.removeEventListener("keydown", shortcut);
     };
   }, [saveState, save, locked]);
+
+  // Keep trying after a lost connection: every 15 seconds, and as soon as the browser is back online.
+  useEffect(() => {
+    if (saveState !== "error" || !canRetry || locked) return;
+    const retry = () => void save();
+    const timer = setTimeout(retry, 15_000);
+    window.addEventListener("online", retry);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", retry);
+    };
+  }, [saveState, canRetry, save, locked]);
+
+  // Closing the tab, or leaving for another studio page, within a moment of typing: keep what isn't saved yet.
+  useEffect(() => {
+    const keep = () => {
+      if (locked || snapshot(latest.current) === savedSnapshot.current) return false;
+      ownsCopy.current = writeCopy(userId, initial.id, { baseVersion: version.current, ...latest.current });
+      return true;
+    };
+    window.addEventListener("pagehide", keep);
+    return () => {
+      window.removeEventListener("pagehide", keep);
+      if (keep()) void save();
+    };
+  }, [initial.id, userId, locked, save]);
 
   const insertFiles = useCallback(async (editor: Editor, files: File[], position?: number) => {
     const images = files.filter((file) => file.type.startsWith("image/"));
@@ -295,10 +352,15 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   async function withSaved<T>(work: () => Promise<T>) {
     setBusy(true);
     setMessage(null);
-    const ok = saveState === "saved" ? true : await save();
-    const result = ok ? await work() : null;
-    setBusy(false);
-    return result;
+    try {
+      const ok = saveState === "saved" ? true : await save();
+      return ok ? await work() : null;
+    } catch {
+      setMessage({ kind: "error", text: "The server didn’t answer. Reload the page to see whether it went through." });
+      return null;
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function publish(when: string | null) {
@@ -352,7 +414,44 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     return null;
   }
 
-  const authorNames = (ids: string[] | undefined) => (ids ?? []).map((id) => authorOptions.find((option) => option.id === id)?.name ?? "Removed author").join(", ");
+  const names = {
+    authors: (ids: string[] | undefined) => (ids ?? []).map((id) => authorOptions.find((option) => option.id === id)?.name ?? "Removed author").join(", "),
+    post: (id: string | null | undefined) => (id ? livePosts.find((post) => post.id === id)?.title ?? "A post that isn’t live" : "Automatic"),
+  };
+  const asVersion = (value: { fields: EditorFields; doc: JSONContent }): PostVersion => ({
+    ...value.fields, tags: value.fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean), contentJson: value.doc,
+  });
+
+  async function compareWithLive() {
+    const result = await reach(() => getLiveVersionAction(initial.id));
+    if (!result.ok) return setMessage({ kind: "error", text: result.error });
+    setLiveVersion(result.version as PostVersion);
+  }
+
+  function restoreCopy(copy: LocalCopy) {
+    ownsCopy.current = true;
+    keepCurrent.current = true;
+    setFields((current) => ({ ...current, ...editableFields({ ...current, ...copy.fields }) }));
+    editor?.commands.setContent(copy.doc, { emitUpdate: true });
+    setMessage({ kind: "ok", text: "Your unsaved changes are back and will be saved now." });
+  }
+
+  /** Selects the first link or button with this address and scrolls to it. */
+  function showLink(href: string) {
+    if (!editor) return;
+    let found: { from: number; to: number; block: boolean } | null = null;
+    editor.state.doc.descendants((node, pos) => {
+      if (found) return false;
+      if (node.type.name === "ctaButton" && String(node.attrs.href).trim() === href) found = { from: pos, to: pos, block: true };
+      else if (node.marks.some((mark) => mark.type.name === "link" && String(mark.attrs.href).trim() === href)) found = { from: pos, to: pos + node.nodeSize, block: false };
+    });
+    if (!found) return setMessage({ kind: "error", text: "That link isn’t in the post any more." });
+    const { from, to, block } = found as { from: number; to: number; block: boolean };
+    const chain = editor.chain().focus();
+    (block ? chain.setNodeSelection(from) : chain.setTextSelection({ from, to })).run();
+    const dom = editor.view.nodeDOM(from);
+    (dom instanceof HTMLElement ? dom : dom?.parentElement)?.scrollIntoView({ block: "center" });
+  }
   const lastReview = reviews.at(-1);
 
   async function remove() {
@@ -364,6 +463,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   const saveLabel = { saved: "All changes saved", dirty: "Unsaved changes", saving: "Saving…", error: "Not saved" }[saveState];
 
   return (
+    <LinkTargets value={linkTargets}>
     <div className="ed-layout">
       <dialog ref={pasteDialog} className="import-dialog ed-paste-dialog" onClose={() => setPasteOpen(false)} aria-labelledby="paste-md-title">
         <form className="import-form" onSubmit={(event) => { event.preventDefault(); void pasteMarkdown(); }}>
@@ -376,9 +476,17 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           </div>
         </form>
       </dialog>
-      <datalist id={internalLinksListId}>
-        {internalLinks.map((link) => <option key={link.href} value={link.href}>{link.label}</option>)}
-      </datalist>
+      {liveVersion && (
+        <CompareDialog
+          title="What changes when you update"
+          subtitle="The live post, compared with your version in the editor"
+          before={liveVersion}
+          after={asVersion({ fields, doc })}
+          labels={{ before: "Live now", after: "Your version", removed: "Will be removed", added: "Will be added" }}
+          names={names}
+          onClose={() => setLiveVersion(null)}
+        />
+      )}
       <MediaPicker
         open={picker !== null}
         title={picker === "cover" ? "Choose a cover image" : picker === "replace" ? "Choose the missing image" : "Insert images"}
@@ -415,6 +523,17 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           <Link href={`/studio/posts/${initial.id}/preview`} target="_blank" className="studio-button" onClick={() => void save()}>Preview</Link>
         </div>
         {message && <p className={`studio-alert studio-alert--${message.kind}`} role="status">{message.text}</p>}
+        {/* The message above scrolls out of view in a long post. */}
+        {saveState === "error" && <p className="ed-unsaved" aria-hidden="true">Not saved{canRetry ? ". Trying again…" : ""}</p>}
+        <UnsavedCopy
+          userId={userId}
+          postId={initial.id}
+          server={{ fields: { ...initial, tags: initial.tags.join(", ") }, doc: initial.contentJson, version: initial.version }}
+          locked={locked}
+          asVersion={asVersion}
+          names={names}
+          onUse={restoreCopy}
+        />
         {importReportText && !reportDismissed && <ImportReportBanner text={importReportText} onDismiss={() => { window.sessionStorage.removeItem(importReportKey(initial.id)); setReportDismissed(true); }} />}
         {locked && (
           <p className="studio-alert ed-banner">
@@ -454,14 +573,14 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
         {tab === "history" ? (
           <HistoryPanel
             postId={initial.id}
-            current={{ ...fields, tags: fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean), contentJson: doc }}
-            authorNames={authorNames}
+            current={asVersion({ fields, doc })}
+            names={names}
             canRestore={!locked}
             onRestore={restore}
           />
         ) : tab === "seo" ? (
           <fieldset disabled={locked} className="ed-fieldset">
-            <SeoPanel fields={fields} set={set} checks={checks} stats={stats} coverUrl={cover?.url ?? null} />
+            <SeoPanel fields={fields} set={set} checks={checks} stats={stats} coverUrl={cover?.url ?? null} linkResults={linkResults} setLinkResults={setLinkResults} onShowLink={showLink} />
           </fieldset>
         ) : (
           <div className="ed-panel">
@@ -484,6 +603,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
                   <button type="button" className="studio-button studio-button--primary" disabled={busy || blocking.length > 0} onClick={() => void publish(null)}>
                     {live ? (pending ? "Update live post" : "Republish") : "Publish now"}
                   </button>
+                  {status === "published" && pending && <button type="button" className="studio-button" disabled={busy} onClick={() => void compareWithLive()}>See what will change</button>}
                   {blocking.length > 0 && <small className="studio-hint">Fix {blocking.length} SEO {blocking.length === 1 ? "problem" : "problems"} first (see the SEO tab).</small>}
                   <label className="studio-field">
                     <span>Or schedule</span>
@@ -596,6 +716,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
         )}
       </aside>
     </div>
+    </LinkTargets>
   );
 }
 
@@ -628,6 +749,68 @@ function ImportReportBanner({ text, onDismiss }: { text: string; onDismiss: () =
       )}
       {report.warnings.length > 0 && <ul>{report.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
       <span className="studio-hint">It’s a draft: check the SEO tab, then publish or submit it for review as usual.</span>
+    </div>
+  );
+}
+
+const inBrowser = () => () => {};
+
+/** Offers work this browser kept because it never reached the server. Shown once, when the post opens. */
+function UnsavedCopy(props: UnsavedCopyProps) {
+  const mounted = useSyncExternalStore(inBrowser, () => true, () => false);
+  return mounted ? <UnsavedCopyBanner {...props} /> : null;
+}
+
+type UnsavedCopyProps = {
+  userId: string; postId: string; server: { fields: EditorFields; doc: JSONContent; version: number }; locked: boolean;
+  asVersion: (value: { fields: EditorFields; doc: JSONContent }) => PostVersion; names: Parameters<typeof CompareDialog>[0]["names"]; onUse: (copy: LocalCopy) => void;
+};
+
+function UnsavedCopyBanner({ userId, postId, server, locked, asVersion, names, onUse }: UnsavedCopyProps) {
+  const [copy, setCopy] = useState(() => {
+    removeOldCopies();
+    const found = readCopy(userId, postId);
+    if (!found || !sameContent(found, server)) return found;
+    removeCopy(userId, postId);
+    return null;
+  });
+  const [comparing, setComparing] = useState(false);
+  if (!copy) return null;
+  const outdated = copy.baseVersion !== server.version;
+  return (
+    <div className="studio-alert ed-banner" role="status">
+      <strong>This browser has changes that were never saved, from <LocalTime iso={new Date(copy.savedAt).toISOString()} />.</strong>
+      <p>
+        {locked ? "The post is read-only now, so they can’t be put back. You can still compare them." : outdated
+          ? "The post was saved again since then, so compare first. Restoring replaces what’s here now, and History keeps the current version."
+          : "Restore them to carry on where you left off."}
+      </p>
+      <div className="studio-toolbar-row">
+        {!locked && <button type="button" className="studio-button studio-button--primary" onClick={() => { onUse(copy); setCopy(null); }}>Restore changes</button>}
+        <button type="button" className="studio-button" onClick={() => setComparing(true)}>Compare</button>
+        <button
+          type="button"
+          className="studio-button studio-button--ghost"
+          onClick={() => {
+            if (!window.confirm("Delete the unsaved changes kept in this browser?")) return;
+            removeCopy(userId, postId);
+            setCopy(null);
+          }}
+        >
+          Discard
+        </button>
+      </div>
+      {comparing && (
+        <CompareDialog
+          title="Unsaved changes in this browser"
+          subtitle="The saved post, compared with this browser’s copy"
+          before={asVersion(server)}
+          after={asVersion(copy)}
+          labels={{ before: "Saved", after: "This browser", removed: "Only in the saved post", added: "Only in this browser" }}
+          names={names}
+          onClose={() => setComparing(false)}
+        />
+      )}
     </div>
   );
 }

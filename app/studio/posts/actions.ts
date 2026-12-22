@@ -10,14 +10,14 @@ import { blogExtensions } from "../../lib/blog/extensions";
 import { announcePosts } from "../../lib/blog/announce";
 import { pagesWithPosts } from "../../lib/blog/refresh";
 import {
-  changeStatus, createPost, deletePost, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
+  changeStatus, createPost, deletePost, getLiveVersion, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
 } from "../../lib/blog/posts";
 import { logAudit } from "../../lib/studio/audit";
 import { notifyReview, notifyWriter } from "../../lib/studio/notify";
 import { convertPastedMarkdown, ImportError } from "../../lib/studio/import";
 import { assertStudioUser, StudioAccessError } from "../../lib/studio/session";
 
-export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; conflict?: boolean; signedOut?: boolean };
+export type ActionResult<T = object> = ({ ok: true } & T) | { ok: false; error: string; conflict?: boolean; signedOut?: boolean; /** Trying again later may work: the post itself wasn’t refused. */ retry?: boolean };
 
 const schema = getSchema(blogExtensions());
 const maxContentBytes = 1_500_000;
@@ -65,10 +65,10 @@ async function run<T extends object>(work: () => T | Promise<T>): Promise<Action
   try {
     return { ok: true, ...(await work()) };
   } catch (error) {
-    if (error instanceof StudioAccessError) return { ok: false, error: "You were signed out. Sign in again in another tab, then save.", signedOut: true };
+    if (error instanceof StudioAccessError) return { ok: false, error: "You were signed out. Sign in again in another tab, then save.", signedOut: true, retry: true };
     if (error instanceof PostError) return { ok: false, error: error.message, conflict: error.code === "conflict" };
     console.error("Studio action failed", error);
-    return { ok: false, error: "Something went wrong on the server. Your changes are still in this tab." };
+    return { ok: false, error: "Something went wrong on the server. Your changes are still in this tab.", retry: true };
   }
 }
 
@@ -79,10 +79,10 @@ export async function newPost() {
   redirect(`/studio/posts/${id}`);
 }
 
-export async function savePostAction(id: string, version: number, patch: PostPatch) {
+export async function savePostAction(id: string, version: number, patch: PostPatch, keepCurrent = false) {
   return run(async () => {
     const user = await assertStudioUser();
-    return savePost(user, String(id), Number(version), cleanPatch(patch));
+    return savePost(user, String(id), Number(version), cleanPatch(patch), keepCurrent === true);
   });
 }
 
@@ -143,6 +143,13 @@ export async function getRevisionAction(id: string, revisionId: string) {
   return run(async () => {
     const user = await assertStudioUser();
     return { revision: JSON.parse(JSON.stringify(getRevision(user, String(id), String(revisionId)))) as ReturnType<typeof getRevision> };
+  });
+}
+
+export async function getLiveVersionAction(id: string) {
+  return run(async () => {
+    const user = await assertStudioUser();
+    return { version: JSON.parse(JSON.stringify(getLiveVersion(user, String(id)))) as ReturnType<typeof getLiveVersion> };
   });
 }
 

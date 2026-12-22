@@ -26,7 +26,7 @@ Phase 1 is live (commits 5179f4d and bc7d559). Email is set up: verified domain,
 Build order, updated 22 Dec 2026:
 1. ~~**LK** (links to blog posts) and **V** (leftover phase 1 checks)~~: done 22 Dec 2026.
 2. ~~**N2** (newsletter sending), **AR** (archive posts) and **E** (studio emails, including the backup alert)~~: built 22 Dec 2026.
-3. The editor and blog upgrades in the rest of the table.
+3. The editor and blog upgrades in the rest of the table. ~~#6, #10 and #11~~: done 23 Dec 2026.
 4. **RK** (ranking work on the service pages), once Search Console shows which searches matter.
 
 | # | What | Effort |
@@ -39,10 +39,10 @@ Build order, updated 22 Dec 2026:
 | E ✓ | **Studio emails:** invite links by email, "ready for review" alerts, and a backup-failure alert. Uses the same Resend setup. | S–M |
 | 1 | **Slash menu:** type `/` to insert any block. | M |
 | 4 | **Image block:** width (normal, wide, full), a visible caption, Replace, and making the image a link. | M |
-| 6 | **Link search** of your pages and posts when adding a link, plus a broken-link check in the SEO tab. | M |
+| 6 ✓ | **Link search** of your pages and posts when adding a link, plus a broken-link check in the SEO tab. | M |
 | 8 | **Readability checks:** long paragraphs and very long sentences, highlighted in place. | S–M |
-| 10 | **Compare with live** before "Update live post". | S |
-| 11 | **Offline safety net:** a browser copy kept when a save fails. | S |
+| 10 ✓ | **Compare with live** before "Update live post". | S |
+| 11 ✓ | **Offline safety net:** a browser copy kept when a save fails. | S |
 | 12 | **Focus mode** with live word count and reading time. | S |
 | 13 | **Templates and Duplicate post.** | S–M |
 | 15 | **Keyboard shortcut list** (press `?`). | S |
@@ -51,6 +51,14 @@ Build order, updated 22 Dec 2026:
 | 27 | **Tag pages** at `/blog/tag/<tag>`, included in the sitemap. | M |
 | 29 | **Cover focus point:** choose which part of the cover stays visible when it's cropped. | S–M |
 | 33 | **Speed check** before publishing (large images, too many videos). | S |
+
+### #6, #10 and #11 as built (23 Dec 2026)
+
+- **Link search:** every link field (toolbar, selected text, buttons) searches your pages, case studies and live posts as you type. With nothing typed, pages that share words with the selected text come first.
+- **Link check:** **Check links** in the SEO tab opens every link and button address from the server. It reports pages that are missing, moved or hidden from readers, `#section` links with no matching section, and websites that don't exist or have a bad certificate. Sites that block automatic checks, such as LinkedIn, show as "not sure". It never blocks publishing.
+- **Compare with live:** **See what will change** appears under "Update live post" when there are waiting edits. Comparisons, including the ones in History, now show changed links, formatting and image files too.
+- **Browser copy:** when a save fails, the text is kept in the browser and saving is retried every 15 seconds and as soon as the connection is back. If the tab is closed first, the post offers to restore, compare or discard the copy the next time it's opened in that browser. Copies are deleted after 30 days. Restoring puts the version it replaces in History first.
+- **Fixed on the way:** a lost connection used to leave the editor stuck on "Saving…", and leaving for another studio page within 1.5 seconds of typing dropped the last edit.
 
 ### N2, AR and E as built (22 Dec 2026)
 

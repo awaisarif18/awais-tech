@@ -252,13 +252,15 @@ function withPending(post: EditablePost): EditablePost & { hasPending: boolean }
 /**
  * Saves a draft or an edit. Fails if someone else saved first.
  * Published posts keep the edit as pending until it is published again.
+ * `keepCurrent` puts the version being replaced in History first.
  */
-export function savePost(editor: StudioUser, id: string, baseVersion: number, patch: PostPatch) {
+export function savePost(editor: StudioUser, id: string, baseVersion: number, patch: PostPatch, keepCurrent = false) {
   const db = getDb();
   return db.transaction(() => {
     const current = load(id);
     assertCanEdit(editor, current);
     if (current.version !== baseVersion) throw new PostError("Someone else saved this post. Reload to see their changes.", "conflict");
+    if (keepCurrent) snapshot(id, editor.id, "Before unsaved changes were restored");
     const result = writePatch(editor, current, patch);
     checkpoint(id, editor.id);
     return result;
@@ -292,6 +294,12 @@ function revisionData(post: EditablePost): RevisionData {
     seoTitle: view.seoTitle, seoDescription: view.seoDescription, focusKeyword: view.focusKeyword, canonicalUrl: view.canonicalUrl,
     noindex: view.noindex, coverMediaId: view.coverMediaId, tags: view.tags, authorIds: view.authorIds, nextPostId: view.nextPostId, showOn: view.showOn,
   };
+}
+
+/** What readers see now, without edits that are still waiting. */
+export function getLiveVersion(editor: StudioUser, postId: string): RevisionData {
+  getPostForEditor(editor, postId);
+  return revisionData({ ...load(postId), pendingJson: null });
 }
 
 function snapshot(postId: string, editorId: string, note: string, kind: "milestone" | "checkpoint" = "milestone") {

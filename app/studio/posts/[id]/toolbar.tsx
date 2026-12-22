@@ -7,7 +7,7 @@ import {
   Minus, Pilcrow, Quote, Redo2, Rows3, SquareCode, Strikethrough, Table, Trash2, Underline, Undo2, CirclePlay,
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { internalLinksListId } from "./node-views";
+import { LinkInput } from "./link-input";
 
 type Bar = "link" | "youtube" | null;
 
@@ -18,6 +18,8 @@ function ToolButton({ label, active, disabled, onClick, children }: { label: str
     </button>
   );
 }
+
+export const selectedText = (editor: Editor) => editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
 
 export function Toolbar({ editor, onPickImage, onPasteMarkdown }: { editor: Editor; onPickImage: () => void; onPasteMarkdown: () => void }) {
   const [bar, setBar] = useState<Bar>(null);
@@ -56,8 +58,8 @@ export function Toolbar({ editor, onPickImage, onPasteMarkdown }: { editor: Edit
     setTimeout(() => input.current?.focus());
   }
 
-  function apply() {
-    const url = value.trim();
+  function apply(chosen = value) {
+    const url = chosen.trim();
     if (bar === "link") {
       if (!url) editor.chain().focus().extendMarkRange("link").unsetLink().run();
       else if (!/^(https?:\/\/|mailto:|\/(?!\/))/.test(url)) return setError("Use a full https:// link, a mailto: link or a site path such as /rag-chatbots.");
@@ -122,15 +124,27 @@ export function Toolbar({ editor, onPickImage, onPasteMarkdown }: { editor: Edit
 
       {bar && (
         <form className="ed-inline-bar" onSubmit={(event) => { event.preventDefault(); apply(); }}>
-          <input
-            ref={input}
-            type="text"
-            list={bar === "link" ? internalLinksListId : undefined}
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            placeholder={bar === "link" ? "Paste a link or pick one of your pages" : "https://www.youtube.com/watch?v=…"}
-            onKeyDown={(event) => { if (event.key === "Escape") setBar(null); }}
-          />
+          {bar === "link" ? (
+            <LinkInput
+              inputRef={input}
+              value={value}
+              onChange={setValue}
+              onPick={apply}
+              onEscape={() => setBar(null)}
+              placeholder="Search your pages and posts, or paste a link"
+              label="Link address"
+              hint={selectedText(editor)}
+            />
+          ) : (
+            <input
+              ref={input}
+              type="text"
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              placeholder="https://www.youtube.com/watch?v=…"
+              onKeyDown={(event) => { if (event.key === "Escape") setBar(null); }}
+            />
+          )}
           <button className="studio-button studio-button--primary">{bar === "link" ? "Apply" : "Embed"}</button>
           {bar === "link" && state.link && <button type="button" className="studio-button" onClick={() => { editor.chain().focus().extendMarkRange("link").unsetLink().run(); setBar(null); }}>Remove link</button>}
           <button type="button" className="studio-button studio-button--ghost" onClick={() => setBar(null)}>Cancel</button>

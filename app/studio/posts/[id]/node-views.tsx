@@ -4,8 +4,7 @@ import { NodeViewContent, NodeViewWrapper, type ReactNodeViewProps } from "@tipt
 import { GripVertical } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { CalloutTone, CtaVariant, FaqItem } from "../../../lib/blog/extensions";
-
-export const internalLinksListId = "studio-internal-links";
+import { LinkInput } from "./link-input";
 
 /**
  * Only this grip drags a block. Making the whole block draggable stops the mouse
@@ -158,13 +157,13 @@ export function CtaView({ node, updateAttributes, deleteNode, selected }: ReactN
         </label>
         <label>
           <span>Link</span>
-          <input
-            type="text"
-            list={internalLinksListId}
+          <LinkInput
             value={href}
-            placeholder="/rag-chatbots or https://…"
-            onChange={(event) => updateAttributes({ href: event.target.value })}
-            onBlur={(event) => updateAttributes({ href: event.target.value.trim() })}
+            hint={label}
+            placeholder="Search your pages, or https://…"
+            onChange={(value) => updateAttributes({ href: value })}
+            onPick={(value) => updateAttributes({ href: value })}
+            onBlur={(value) => updateAttributes({ href: value.trim() })}
           />
         </label>
         <label>
