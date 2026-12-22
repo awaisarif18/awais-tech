@@ -5,7 +5,7 @@ import { MarkdownManager } from "@tiptap/markdown";
 import YAML from "yaml";
 import { siteUrl } from "../../content/seo";
 import { analyseContent, nodeText, walk } from "./content";
-import { blogExtensions } from "./extensions";
+import { blogExtensions, galleryLimit } from "./extensions";
 
 /*
  * Markdown <-> editor content. One converter for the Import window, Paste Markdown,
@@ -211,6 +211,16 @@ function liftImages(nodes: JSONContent[] = []): JSONContent[] {
   });
 }
 
+/** Two or three images on one line of the file, with nothing else, sit side by side. Images on separate lines don't. */
+function toGalleries(doc: JSONContent) {
+  doc.content = doc.content?.map((node) => {
+    const images = node.type === "paragraph" ? node.content?.filter((child) => child.type === "image") ?? [] : [];
+    const onOneLine = images.length > 1 && images.length <= galleryLimit
+      && node.content!.every((child) => child.type === "image" || (child.type === "text" && /^[^\S\n]*$/.test(child.text ?? "")));
+    return onOneLine ? { type: "gallery", content: images } : node;
+  });
+}
+
 /** A paragraph that is only a YouTube link becomes a video embed, keeping a ?t= start time. */
 function toYoutube(node: JSONContent): JSONContent | null {
   if (node.type !== "paragraph" || node.content?.length !== 1) return null;
@@ -316,6 +326,7 @@ export async function markdownToPost(source: string, options: { resolveImage: Im
   } catch {
     throw new MarkdownError("This file couldn’t be read as Markdown.");
   }
+  toGalleries(doc);
   tidyText(doc, report);
   const content = liftImages(doc.content).flatMap((node) => {
     if (node.type === "blockquote") return [toCallout(node) ?? node];
@@ -341,10 +352,23 @@ export async function markdownToPost(source: string, options: { resolveImage: Im
 
 const absolute = (src: string) => (src.startsWith("/") ? `${siteUrl}${src}` : src);
 
+/** Stands in for a gallery while the rest is written out, because the writer puts every image on its own line. */
+const galleryMark = (index: number) => `STUDIOGALLERY${index}END`;
+
+function galleryLine(gallery: JSONContent) {
+  return (gallery.content ?? []).filter((image) => image.attrs?.src).map((image) => {
+    const { src, alt, title, href } = image.attrs!;
+    const picture = `![${escapeBrackets(String(alt ?? ""))}](${absolute(String(src))}${title ? ` "${String(title).replace(/"/g, "\\\"")}"` : ""})`;
+    return href ? `[${picture}](<${absolute(String(href))}>)` : picture;
+  }).join(" ");
+}
+
 /** Rewrites the blog's own blocks into plain Markdown building blocks before serialising. */
-function toPlainBlocks(nodes: JSONContent[] = []): JSONContent[] {
+function toPlainBlocks(nodes: JSONContent[] = [], galleries: JSONContent[] = []): JSONContent[] {
   return nodes.flatMap((node): JSONContent[] => {
     switch (node.type) {
+      case "gallery":
+        return [{ type: "paragraph", content: [{ type: "text", text: galleryMark(galleries.push(node) - 1) }] }];
       case "callout": {
         const marker = { note: "NOTE", tip: "TIP", warning: "WARNING" }[String(node.attrs?.tone)] ?? "NOTE";
         return [{ type: "blockquote", content: [{ type: "paragraph", content: [{ type: "text", text: `[!${marker}]` }] }, ...(node.content ?? [])] }];
@@ -365,7 +389,7 @@ function toPlainBlocks(nodes: JSONContent[] = []): JSONContent[] {
       case "image":
         return node.attrs?.src ? [{ ...node, attrs: { ...node.attrs, src: absolute(String(node.attrs.src)) + (node.attrs.href ? linkMarker + encodeURIComponent(absolute(String(node.attrs.href))).replace(/[()]/g, (bracket) => (bracket === "(" ? "%28" : "%29")) : "") } }] : [];
       default:
-        return [node.content ? { ...node, content: toPlainBlocks(node.content) } : node];
+        return [node.content ? { ...node, content: toPlainBlocks(node.content, galleries) } : node];
     }
   });
 }
@@ -390,11 +414,13 @@ export function postToMarkdown(post: {
     front.cover = absolute(post.coverUrl);
     if (post.coverAlt) front.cover_alt = post.coverAlt;
   }
-  const body = markdown().serialize({ type: "doc", content: toPlainBlocks(post.contentJson.content) })
+  const galleries: JSONContent[] = [];
+  const body = markdown().serialize({ type: "doc", content: toPlainBlocks(post.contentJson.content, galleries) })
     .replace(new RegExp(`!\\[(.*?)\\]\\((\\S+?)${linkMarker}(\\S+?)((?: ".*")?\\))[ \\t]*$`, "gm"), (_all, alt: string, src: string, href: string, end: string) => `[![${escapeBrackets(alt)}](${src}${end}](<${decodeURIComponent(href)}>)`)
     // Keep callout markers and bare video links readable, so the file imports back the same way.
     .replace(/^> \\\[!(NOTE|TIP|WARNING)\\\]\n>\n> /gm, "> [!$1]\n> ")
     .replace(/\[(https?:\/\/[^\]\s]+)\]\((https?:\/\/[^)\s]+)\)/g, (all, text: string, href: string) => (text.replace(/&amp;/g, "&") === href ? href : all))
+    .replace(/STUDIOGALLERY(\d+)END/g, (all, index: string) => (galleries[Number(index)] ? galleryLine(galleries[Number(index)]) : all))
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return `---\n${YAML.stringify(front).trim()}\n---\n\n# ${post.title}\n\n${body}\n`;

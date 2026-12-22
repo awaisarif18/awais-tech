@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { CodeBlock, HeadingAnchor, ZoomImage } from "../../blog/post-reading";
 import { headingOutline } from "./content";
 import { blogExtensions, type FaqItem } from "./extensions";
-import { imageSize, imageSizes } from "./image-size";
+import { columnWidth, imageSize, imageSizes } from "./image-size";
 import { isInternalLink } from "./seo";
 
 const mediaPath = /^\/media\/\d{4}\/\d{2}\/[a-z0-9][a-z0-9-]{0,90}\.webp$/;
@@ -39,6 +39,28 @@ function SmartLink({ href, className, children }: { href: string; className?: st
   return <a href={href} className={className} rel={external ? "noopener noreferrer" : undefined}>{children}</a>;
 }
 
+/** In a gallery, `share` is the part of the row the image takes. Images there are equally tall. */
+function Figure({ attrs, gallery }: { attrs: Record<string, unknown>; gallery?: { share: number; width: number } }) {
+  const src = String(attrs.src ?? "");
+  if (!mediaPath.test(src)) return null;
+  const width = Number(attrs.width) || 1600;
+  const height = Number(attrs.height) || 900;
+  const alt = String(attrs.alt ?? "");
+  const caption = String(attrs.title ?? "");
+  const size = gallery ? null : imageSize(attrs.size);
+  const href = safeHref(attrs.href);
+  const sizes = gallery ? `(max-width: 620px) 92vw, ${Math.ceil(gallery.width * gallery.share)}px` : imageSizes[size ?? "normal"];
+  const picture = <Image src={src} alt={alt} width={width} height={height} sizes={sizes} />;
+  return (
+    <figure className={`post-figure${size ? ` post-figure--${size}` : ""}`} style={gallery && { flexGrow: width / height }}>
+      {href
+        ? <SmartLink href={href} className="post-image-link">{picture}</SmartLink>
+        : <ZoomImage src={src} alt={alt} width={width} height={height} caption={caption}>{picture}</ZoomImage>}
+      {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+  );
+}
+
 /** `code` is the server-highlighted HTML for each code block, in order (see highlight.ts). */
 export function PostBody({ doc, code = [] }: { doc: JSONContent; code?: { html: string; language: string }[] }) {
   const headings = headingOutline(doc);
@@ -60,23 +82,17 @@ export function PostBody({ doc, code = [] }: { doc: JSONContent; code?: { html: 
           const highlighted = code[codeIndex++];
           return highlighted ? <CodeBlock html={highlighted.html} language={highlighted.language} /> : <pre><code>{children}</code></pre>;
         },
-        image: ({ node }) => {
-          const src = String(node.attrs.src ?? "");
-          if (!mediaPath.test(src)) return null;
-          const width = Number(node.attrs.width) || 1600;
-          const height = Number(node.attrs.height) || 900;
-          const alt = String(node.attrs.alt ?? "");
-          const caption = String(node.attrs.title ?? "");
-          const size = imageSize(node.attrs.size);
-          const href = safeHref(node.attrs.href);
-          const picture = <Image src={src} alt={alt} width={width} height={height} sizes={imageSizes[size ?? "normal"]} />;
+        image: ({ node }) => <Figure attrs={node.attrs} />,
+        gallery: ({ node }) => {
+          const images = node.children.filter((image) => mediaPath.test(String(image.attrs.src ?? "")));
+          if (images.length < 2) return images.length ? <Figure attrs={images[0].attrs} /> : null;
+          const ratio = (image: (typeof images)[number]) => (Number(image.attrs.width) || 1600) / (Number(image.attrs.height) || 900);
+          const total = images.reduce((sum, image) => sum + ratio(image), 0);
+          const wide = node.attrs.size === "wide";
           return (
-            <figure className={`post-figure${size ? ` post-figure--${size}` : ""}`}>
-              {href
-                ? <SmartLink href={href} className="post-image-link">{picture}</SmartLink>
-                : <ZoomImage src={src} alt={alt} width={width} height={height} caption={caption}>{picture}</ZoomImage>}
-              {caption && <figcaption>{caption}</figcaption>}
-            </figure>
+            <div className={`post-gallery${wide ? " post-gallery--wide" : ""}`}>
+              {images.map((image, index) => <Figure key={index} attrs={image.attrs} gallery={{ share: ratio(image) / total, width: wide ? columnWidth.wide : columnWidth.normal }} />)}
+            </div>
           );
         },
         youtube: ({ node }) => {

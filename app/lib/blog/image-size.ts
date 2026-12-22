@@ -3,6 +3,9 @@ export type ImageSize = "wide" | "full";
 
 export const imageSize = (value: unknown): ImageSize | null => (value === "wide" || value === "full" ? value : null);
 
+/** How wide a gallery is on a large screen, in pixels. */
+export const columnWidth = { normal: 726, wide: 1020 };
+
 /** Space each width takes on the page, for the browser to pick a file. The article is 1020px wide at most. */
 export const imageSizes = {
   normal: "(max-width: 800px) 92vw, 726px",

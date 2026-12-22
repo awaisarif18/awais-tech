@@ -24,6 +24,10 @@ function rich(node: JSONContent): string {
   return href ? `[${text}](${href})` : text;
 }
 
+function imageLine({ attrs = {} }: JSONContent) {
+  return `${attrs.alt || "no alt text"}${attrs.title ? ` · ${attrs.title}` : ""} (${String(attrs.src ?? "missing").split("/").at(-1)})${attrs.size ? ` · ${attrs.size} width` : ""}${attrs.href ? ` → ${attrs.href}` : ""}`;
+}
+
 /** One line of text per top-level block, so two versions can be compared block by block. */
 function blocks(doc: JSONContent): string[] {
   const lines: string[] = [];
@@ -33,7 +37,8 @@ function blocks(doc: JSONContent): string[] {
       case "heading": lines.push(`${"#".repeat(Number(attrs.level) || 2)} ${rich(node)}`); break;
       case "bulletList":
       case "orderedList": for (const item of node.content ?? []) lines.push(`${node.type === "bulletList" ? "•" : "1."} ${rich(item)}`); break;
-      case "image": lines.push(`[Image] ${attrs.alt || "no alt text"}${attrs.title ? ` · ${attrs.title}` : ""} (${String(attrs.src ?? "missing").split("/").at(-1)})${attrs.size ? ` · ${attrs.size} width` : ""}${attrs.href ? ` → ${attrs.href}` : ""}`); break;
+      case "image": lines.push(`[Image] ${imageLine(node)}`); break;
+      case "gallery": for (const [index, image] of (node.content ?? []).entries()) lines.push(`[Gallery${attrs.size ? `, ${attrs.size}` : ""}, image ${index + 1}] ${imageLine(image)}`); break;
       case "youtube": lines.push(`[Video] ${attrs.src}`); break;
       case "ctaButton": lines.push(`[Button] ${attrs.label} → ${attrs.href}${attrs.variant === "secondary" ? " (dark)" : ""}`); break;
       case "faq": for (const item of (attrs.items as { question: string; answer: string }[] | undefined) ?? []) lines.push(`[FAQ] ${item.question} · ${item.answer}`); break;

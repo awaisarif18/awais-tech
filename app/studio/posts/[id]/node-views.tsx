@@ -1,9 +1,9 @@
 "use client";
 
-import { NodeViewContent, NodeViewWrapper, type ReactNodeViewProps } from "@tiptap/react";
+import { NodeViewContent, NodeViewWrapper, type Editor, type ReactNodeViewProps } from "@tiptap/react";
 import { GripVertical } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { CalloutTone, CtaVariant, FaqItem } from "../../../lib/blog/extensions";
+import { galleryLimit, type CalloutTone, type CtaVariant, type FaqItem } from "../../../lib/blog/extensions";
 import { LinkInput } from "./link-input";
 
 /**
@@ -33,7 +33,49 @@ function validHref(href: string) {
 /** Asks the editor to open the media library and put the chosen image at this position. */
 export const replaceImageEvent = "studio:replace-image";
 
-export function ImageView({ node, updateAttributes, selected, getPos, deleteNode }: ReactNodeViewProps) {
+/** Asks for one more image for the gallery at this position. */
+export const addToGalleryEvent = "studio:add-to-gallery";
+
+export function GalleryView({ node, editor, updateAttributes, getPos, deleteNode, selected }: ReactNodeViewProps) {
+  function split() {
+    const pos = getPos();
+    if (pos === undefined) return;
+    editor.chain().focus().command(({ tr }) => {
+      tr.replaceWith(pos, pos + node.nodeSize, node.children);
+      return true;
+    }).run();
+  }
+  return (
+    <NodeViewWrapper className={`ed-block ed-gallery${selected ? " is-selected" : ""}`}>
+      <div className="ed-block-title" contentEditable={false}>
+        <span><DragHandle /> Gallery</span>
+        <span className="ed-block-actions">
+          {node.childCount < galleryLimit && <button type="button" className="ed-block-edit" onClick={() => window.dispatchEvent(new CustomEvent(addToGalleryEvent, { detail: { pos: getPos() } }))}>Add image</button>}
+          <button type="button" className="ed-block-edit" aria-pressed={node.attrs.size === "wide"} onClick={() => updateAttributes({ size: node.attrs.size ? null : "wide" })}>{node.attrs.size ? "Make normal width" : "Make wide"}</button>
+          <button type="button" className="ed-block-edit" onClick={split}>Separate</button>
+          <button type="button" onClick={() => deleteNode()} aria-label="Remove gallery">Remove</button>
+        </span>
+      </div>
+      <NodeViewContent className="ed-gallery-images" />
+    </NodeViewWrapper>
+  );
+}
+
+/** Swaps an image in a gallery with the one before or after it. */
+function swapInGallery(editor: Editor, pos: number, direction: -1 | 1) {
+  editor.chain().focus().command(({ tr }) => {
+    const $pos = tr.doc.resolve(pos);
+    const index = $pos.index();
+    const gallery = $pos.parent;
+    if (gallery.type.name !== "gallery" || index + direction < 0 || index + direction >= gallery.childCount) return false;
+    const images = [...gallery.children];
+    [images[index], images[index + direction]] = [images[index + direction], images[index]];
+    tr.replaceWith($pos.start(), $pos.end(), images);
+    return true;
+  }).run();
+}
+
+export function ImageView({ node, editor, updateAttributes, selected, getPos, deleteNode }: ReactNodeViewProps) {
   const alt = String(node.attrs.alt ?? "");
   const href = String(node.attrs.href ?? "");
   if (node.attrs.missing || !node.attrs.src) {
@@ -57,6 +99,9 @@ export function ImageView({ node, updateAttributes, selected, getPos, deleteNode
       <div className="ed-block-title" contentEditable={false}>
         <span><DragHandle /> Image</span>
         <span className="ed-block-actions">
+          {/* Shown only inside a gallery. */}
+          <button type="button" className="ed-block-edit ed-in-gallery" aria-label="Move image left" onClick={() => swapInGallery(editor, getPos()!, -1)}>←</button>
+          <button type="button" className="ed-block-edit ed-in-gallery" aria-label="Move image right" onClick={() => swapInGallery(editor, getPos()!, 1)}>→</button>
           <button type="button" className="ed-block-edit" onClick={() => window.dispatchEvent(new CustomEvent(replaceImageEvent, { detail: { pos: getPos() } }))}>Replace</button>
           <button type="button" onClick={() => deleteNode()} aria-label="Remove image">Remove</button>
         </span>
@@ -79,7 +124,7 @@ export function ImageView({ node, updateAttributes, selected, getPos, deleteNode
           <input type="text" value={alt} maxLength={300} placeholder="Describe what the image shows" onChange={(event) => updateAttributes({ alt: event.target.value })} />
         </label>
         <div className="ed-image-options">
-          <label>
+          <label className="ed-image-width">
             <span>Width</span>
             <select value={node.attrs.size ?? ""} onChange={(event) => updateAttributes({ size: event.target.value || null })}>
               <option value="">Normal</option>

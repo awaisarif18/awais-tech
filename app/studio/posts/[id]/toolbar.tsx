@@ -3,7 +3,7 @@
 import { isValidYoutubeUrl } from "@tiptap/extension-youtube";
 import { useEditorState, type Editor } from "@tiptap/react";
 import {
-  Bold, ClipboardPaste, Code, Columns3, Heading2, Heading3, Heading4, ImagePlus, Italic, Link2, List, ListOrdered, Megaphone, MessageCircleQuestion,
+  Bold, ClipboardPaste, Code, Columns3, Heading2, Heading3, Heading4, ImagePlus, Images, Italic, Link2, List, ListOrdered, Megaphone, MessageCircleQuestion,
   Minus, Pilcrow, Quote, Redo2, Rows3, SquareCode, Strikethrough, Table, Trash2, Underline, Undo2, CirclePlay,
 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -26,7 +26,7 @@ function ToolButton({ label, active, disabled, onClick, children }: { label: str
 
 export const selectedText = (editor: Editor) => editor.state.doc.textBetween(editor.state.selection.from, editor.state.selection.to, " ");
 
-export function Toolbar({ editor, onPickImage, onPasteMarkdown }: { editor: Editor; onPickImage: () => void; onPasteMarkdown: () => void }) {
+export function Toolbar({ editor, onPickImage, onPickGallery, onPasteMarkdown }: { editor: Editor; onPickImage: () => void; onPickGallery: () => void; onPasteMarkdown: () => void }) {
   const [bar, setBar] = useState<Bar>(null);
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
@@ -118,6 +118,7 @@ export function Toolbar({ editor, onPickImage, onPasteMarkdown }: { editor: Edit
       </div>
       <div className="ed-tool-group">
         <ToolButton label="Image" onClick={onPickImage}><ImagePlus size={17} /></ToolButton>
+        <ToolButton label="Image gallery" onClick={onPickGallery}><Images size={17} /></ToolButton>
         <ToolButton label="YouTube video" onClick={() => open("youtube")}><CirclePlay size={17} /></ToolButton>
         <ToolButton label="Table" active={state.table} onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><Table size={17} /></ToolButton>
         <ToolButton label="Callout" active={state.callout} onClick={() => (state.callout ? chain().lift("callout").run() : chain().wrapIn("callout").run())}><Megaphone size={17} /></ToolButton>

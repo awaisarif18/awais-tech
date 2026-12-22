@@ -46,9 +46,10 @@ cover_alt: What the cover image shows
   > The advice goes here.
   ```
 - YouTube: put the video's address alone on its own line (`https://www.youtube.com/watch?v=ID`, plus `&t=90` to start at 90 seconds).
-- Images: each one on its own line as `![alt text](address)`.
+- Images: normally each one on its own line, with a blank line around it, as `![alt text](address)`.
   - Alt text is required and describes what the image shows.
   - The address is `https://…` or a path relative to the .md file. If you use local paths, deliver a .zip with the .md and its image folder.
+  - To show 2 or 3 images side by side, put them on the same line with a space between: `![alt text](address) ![alt text](address)`. Only when comparing them helps the reader.
   - JPG, PNG, WebP, AVIF or GIF up to 10 MB. No HEIC.
   - To make an image a link, wrap it: `[![alt text](address)](/rag-chatbots)`. Only when it helps the reader.
   - No captions or image widths in Markdown; I add those in the editor.

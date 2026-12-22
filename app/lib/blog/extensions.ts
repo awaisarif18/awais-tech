@@ -99,6 +99,32 @@ export const BlogImage = Image.extend({
   },
 }).configure({ inline: false, allowBase64: false });
 
+export const galleryLimit = 3;
+
+/** Two or three images side by side. */
+export const Gallery = Node.create({
+  name: "gallery",
+  group: "block",
+  content: `image{1,${galleryLimit}}`,
+  isolating: true,
+  addAttributes() {
+    return {
+      /** "wide", or null for the text column. */
+      size: {
+        default: null,
+        parseHTML: (element) => (element.getAttribute("data-size") === "wide" ? "wide" : null),
+        renderHTML: (attributes) => (attributes.size ? { "data-size": attributes.size } : {}),
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "div[data-gallery]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["div", mergeAttributes(HTMLAttributes, { "data-gallery": "" }), 0];
+  },
+});
+
 export function blogExtensions(): Extensions {
   return [
     StarterKit.configure({
@@ -112,6 +138,7 @@ export function blogExtensions(): Extensions {
       },
     }),
     BlogImage,
+    Gallery,
     Youtube.configure({ nocookie: true, controls: true, allowFullscreen: true, width: 640, height: 360 }),
     TableKit.configure({ table: { resizable: false } }),
     Callout,

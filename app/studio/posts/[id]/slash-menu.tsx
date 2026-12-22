@@ -2,14 +2,19 @@
 
 import type { ChainedCommands, Editor } from "@tiptap/react";
 import {
-  CirclePlay, ClipboardPaste, Heading2, Heading3, Heading4, ImagePlus, Info, Lightbulb, List, ListOrdered, MessageCircleQuestion,
+  CirclePlay, ClipboardPaste, Heading2, Heading3, Heading4, ImagePlus, Images, Info, Lightbulb, List, ListOrdered, MessageCircleQuestion,
   Minus, MousePointerClick, Quote, SquareCode, Table, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { openToolbarBar } from "./toolbar";
 
 type Item = { label: string; words: string; icon: LucideIcon; run: (chain: ChainedCommands) => void };
-type Menu = { from: number; query: string };
+/** Opened by "+", there is no slash in the text and typing closes it. */
+type Menu = { from: number; query: string; plus?: boolean };
+
+const openMenuEvent = "studio:open-block-menu";
+/** Shows every block at the cursor, which has to be in an empty paragraph. */
+export const openBlockMenu = () => window.dispatchEvent(new Event(openMenuEvent));
 
 /** The "/word" just before the cursor, in an ordinary paragraph. Lists, tables and callouts can't hold every block. */
 function findSlash(editor: Editor): Menu | null {
@@ -21,7 +26,7 @@ function findSlash(editor: Editor): Menu | null {
 }
 
 /** Type "/" to insert any block without leaving the keyboard. */
-export function SlashMenu({ editor, onPickImage, onPasteMarkdown }: { editor: Editor; onPickImage: () => void; onPasteMarkdown: () => void }) {
+export function SlashMenu({ editor, onPickImage, onPickGallery, onPasteMarkdown }: { editor: Editor; onPickImage: () => void; onPickGallery: () => void; onPasteMarkdown: () => void }) {
   const [menu, setMenu] = useState<(Menu & { left: number; top?: number; bottom?: number }) | null>(null);
   const [active, setActive] = useState(0);
   const list = useRef<HTMLDivElement>(null);
@@ -36,6 +41,7 @@ export function SlashMenu({ editor, onPickImage, onPasteMarkdown }: { editor: Ed
       { label: "Heading 3", words: "h3 subheading title", icon: Heading3, run: heading(3) },
       { label: "Heading 4", words: "h4 subheading title", icon: Heading4, run: heading(4) },
       { label: "Image", words: "photo picture media screenshot", icon: ImagePlus, run: (chain) => { chain.run(); onPickImage(); } },
+      { label: "Image gallery", words: "photos pictures side by side", icon: Images, run: (chain) => { chain.run(); onPickGallery(); } },
       { label: "Bulleted list", words: "ul points", icon: List, run: (chain) => chain.focus().toggleBulletList().run() },
       { label: "Numbered list", words: "ol steps ordered", icon: ListOrdered, run: (chain) => chain.focus().toggleOrderedList().run() },
       { label: "Table", words: "grid rows columns", icon: Table, run: (chain) => chain.focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
@@ -51,7 +57,7 @@ export function SlashMenu({ editor, onPickImage, onPasteMarkdown }: { editor: Ed
       { label: "Divider", words: "line rule hr separator", icon: Minus, run: (chain) => chain.focus().setHorizontalRule().run() },
       { label: "Paste Markdown", words: "import md", icon: ClipboardPaste, run: (chain) => { chain.run(); onPasteMarkdown(); } },
     ];
-  }, [onPickImage, onPasteMarkdown]);
+  }, [onPickImage, onPickGallery, onPasteMarkdown]);
 
   const query = menu?.query;
   const matches = useMemo(() => {
@@ -77,7 +83,11 @@ export function SlashMenu({ editor, onPickImage, onPasteMarkdown }: { editor: Ed
       setActive(0);
       setMenu(found && found.from !== dismissed.current ? place(found) : null);
     };
-    const moved = () => setMenu((current) => (current && findSlash(editor)?.from === current.from ? current : null));
+    const moved = () => setMenu((current) => (current && (current.plus ? editor.state.selection.from : findSlash(editor)?.from) === current.from ? current : null));
+    const plus = () => {
+      setActive(0);
+      setMenu(place({ from: editor.state.selection.from, query: "", plus: true }));
+    };
     const scrolled = (event: Event) => {
       if (!list.current?.contains(event.target as Node)) setMenu((current) => current && place(current));
     };
@@ -85,11 +95,13 @@ export function SlashMenu({ editor, onPickImage, onPasteMarkdown }: { editor: Ed
     editor.on("update", typed);
     editor.on("selectionUpdate", moved);
     editor.on("blur", close);
+    window.addEventListener(openMenuEvent, plus);
     window.addEventListener("scroll", scrolled, { capture: true, passive: true });
     return () => {
       editor.off("update", typed);
       editor.off("selectionUpdate", moved);
       editor.off("blur", close);
+      window.removeEventListener(openMenuEvent, plus);
       window.removeEventListener("scroll", scrolled, { capture: true });
     };
   }, [editor]);
@@ -103,7 +115,7 @@ export function SlashMenu({ editor, onPickImage, onPasteMarkdown }: { editor: Ed
       else if (event.key === "ArrowUp") setActive((active + matches.length - 1) % matches.length);
       else if (event.key === "Enter" || event.key === "Tab") choose(matches[active]);
       else if (event.key === "Escape") {
-        dismissed.current = menu.from;
+        if (!menu.plus) dismissed.current = menu.from;
         setMenu(null);
       } else return;
       event.preventDefault();

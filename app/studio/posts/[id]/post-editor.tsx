@@ -17,6 +17,8 @@ import { MediaPicker } from "../../media/media-library";
 import { setMediaAlt } from "../../media/actions";
 import { changeStatusAction, convertMarkdownAction, deletePostAction, duplicatePostAction, getLiveVersionAction, publishPostAction, restoreRevisionAction, savePostAction, setFeaturedAction, type ActionResult } from "../actions";
 import { editorExtensions } from "./editor-extensions";
+import { BlockHandles } from "./block-handles";
+import { inGalleries } from "./block-moves";
 import { ArchivePanel } from "./archive-panel";
 import { AuthorsField, type AuthorOption } from "./authors-field";
 import { SelectionMenu } from "./bubble-menu";
@@ -28,7 +30,7 @@ import type { LinkResults } from "./link-check";
 import { LinkTargets, type LinkTarget } from "./link-input";
 import { editableFields, readCopy, removeCopy, removeOldCopies, sameContent, writeCopy, type LocalCopy } from "./local-copy";
 import { NewsletterPanel } from "./newsletter-panel";
-import { replaceImageEvent } from "./node-views";
+import { addToGalleryEvent, replaceImageEvent } from "./node-views";
 import { SeoPanel } from "./seo-panel";
 import { LinkHintList } from "./link-hint-list";
 import { findLinkHints } from "./link-hints";
@@ -147,7 +149,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
   const slugTouched = useRef(Boolean(initial.publishedAt) || (initial.title.trim() !== "" && initial.slug !== slugify(initial.title)));
   const saving = useRef<Promise<boolean> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [picker, setPicker] = useState<"body" | "cover" | "replace" | null>(null);
+  const [picker, setPicker] = useState<"body" | "cover" | "replace" | "gallery" | "gallery-add" | null>(null);
+  /** The image to replace, or the gallery to add to. */
   const replacePos = useRef<number | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState("");
@@ -323,10 +326,14 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
   useEffect(() => {
     const open = (event: Event) => {
       replacePos.current = (event as CustomEvent<{ pos: number }>).detail.pos;
-      setPicker("replace");
+      setPicker(event.type === replaceImageEvent ? "replace" : "gallery-add");
     };
     window.addEventListener(replaceImageEvent, open);
-    return () => window.removeEventListener(replaceImageEvent, open);
+    window.addEventListener(addToGalleryEvent, open);
+    return () => {
+      window.removeEventListener(replaceImageEvent, open);
+      window.removeEventListener(addToGalleryEvent, open);
+    };
   }, []);
   useEffect(() => {
     if (pasteOpen && !pasteDialog.current?.open) pasteDialog.current?.showModal();
@@ -350,6 +357,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
     return () => window.removeEventListener("keydown", onKey);
   }, [editor]);
   const pickBodyImage = useCallback(() => setPicker("body"), []);
+  const pickGallery = useCallback(() => setPicker("gallery"), []);
   const openPaste = useCallback(() => setPasteOpen(true), []);
 
   async function pasteMarkdown() {
@@ -567,8 +575,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
       )}
       <MediaPicker
         open={picker !== null}
-        title={picker === "cover" ? "Choose a cover image" : picker === "replace" ? "Choose an image" : "Insert images"}
-        multiple={picker === "body"}
+        title={picker === "cover" ? "Choose a cover image" : picker === "replace" || picker === "gallery-add" ? "Choose an image" : picker === "gallery" ? "Choose 2 or 3 images to show side by side" : "Insert images"}
+        multiple={picker === "body" || picker === "gallery"}
         onClose={() => setPicker(null)}
         onPick={(items: PickedImage[]) => {
           setLibrary((current) => [...items.filter((item) => !current.some((entry) => entry.id === item.id)), ...current]);
@@ -587,7 +595,16 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
             return setMessage({ kind: "ok", text: wasMissing ? "Image replaced." : "Image replaced. Check that the alt text and caption still fit." });
           }
           if (!editor || !items.length) return;
-          editor.chain().focus().insertContent(items.map((item) => ({ type: "image", attrs: { src: item.url, alt: item.alt, width: item.width, height: item.height } }))).run();
+          const images = items.map((item) => ({ type: "image", attrs: { src: item.url, alt: item.alt, width: item.width, height: item.height } }));
+          if (picker === "gallery-add") {
+            const pos = replacePos.current;
+            const gallery = pos === null ? null : editor.state.doc.nodeAt(pos);
+            if (gallery?.type.name !== "gallery") return;
+            editor.chain().focus().insertContentAt(pos! + gallery.nodeSize - 1, images[0]).run();
+          } else if (picker === "gallery") {
+            editor.chain().focus().insertContent(inGalleries(images).map((group) => (group.length > 1 ? { type: "gallery", content: group } : group[0]))).run();
+            if (images.length === 1) return setMessage({ kind: "ok", text: "Added as a single image. A gallery needs 2 or 3." });
+          } else editor.chain().focus().insertContent(images).run();
           const missing = items.filter((item) => !item.alt.trim()).length;
           setMessage({ kind: "ok", text: missing ? `Added ${items.length}. ${missing} still need${missing === 1 ? "s" : ""} alt text below the image.` : `Added ${items.length} image${items.length === 1 ? "" : "s"}.` });
         }}
@@ -637,10 +654,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
           readOnly={locked}
           onChange={(event) => set({ title: event.target.value.replace(/\n/g, " ") })}
         />
-        {editor && !locked && <Toolbar editor={editor} onPickImage={pickBodyImage} onPasteMarkdown={openPaste} />}
-        {editor && !locked && <SlashMenu editor={editor} onPickImage={pickBodyImage} onPasteMarkdown={openPaste} />}
+        {editor && !locked && <Toolbar editor={editor} onPickImage={pickBodyImage} onPickGallery={pickGallery} onPasteMarkdown={openPaste} />}
+        {editor && !locked && <SlashMenu editor={editor} onPickImage={pickBodyImage} onPickGallery={pickGallery} onPasteMarkdown={openPaste} />}
         {editor && !locked && <SelectionMenu editor={editor} />}
-        <EditorContent editor={editor} />
+        <BlockHandles editor={editor} disabled={locked}><EditorContent editor={editor} /></BlockHandles>
       </div>
 
       <aside className="ed-side" aria-label="Post settings">

@@ -34,8 +34,13 @@
 .post-figure img, .post-body > img { display: block; inline-size: 100%; block-size: auto; border: 1px solid var(--rule); }
 /* Wide fills the article, over the contents column. Full reaches both edges of the screen. */
 .post-layout { container-type: inline-size; }
-.post-body > :is(.post-figure--wide, .post-figure--full) { --column: calc(26cqi + 1.8rem); position: relative; z-index: 1; margin-inline-start: calc(-1 * var(--column)); inline-size: 100cqi; background: var(--ink); }
+.post-body > :is(.post-figure--wide, .post-figure--full, .post-gallery--wide) { --column: calc(26cqi + 1.8rem); position: relative; z-index: 1; margin-inline-start: calc(-1 * var(--column)); inline-size: 100cqi; background: var(--ink); }
 .post-body > .post-figure--full { margin-inline-start: calc(-1 * var(--column) - (100vw - 100cqi) / 2); inline-size: 100vw; }
+/* Side by side at one height: each image grows by its proportions. Stacked on phones. */
+.post-gallery { display: flex; gap: .8rem; align-items: start; }
+.post-body > .post-gallery { max-inline-size: none; }
+.post-gallery .post-figure { flex: 1 1 0; min-inline-size: 0; margin: 0; }
+@media (max-width: 620px) { .post-gallery { flex-direction: column; align-items: stretch; } }
 .post-figure--full img { border-inline: 0 !important; }
 .post-figure--full figcaption { inline-size: 100cqi; margin-inline: auto; }
 /* 100vw includes the scrollbar, so cut off what reaches past the page. Clip keeps the sticky contents working. */
@@ -102,7 +107,7 @@
 
 @media (max-width: 760px) {
   .post-layout { grid-template-columns: minmax(0, 1fr); }
-  .post-body > :is(.post-figure--wide, .post-figure--full) { --column: 0px; }
+  .post-body > :is(.post-figure--wide, .post-figure--full, .post-gallery--wide) { --column: 0px; }
   .post-toc { position: static; padding: .9rem 1rem; border: 1px solid var(--rule); background: var(--panel); }
   .blog-card, .blog-card--featured:not(.blog-card--no-cover) { grid-template-columns: 1fr; }
 }

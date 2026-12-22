@@ -518,3 +518,28 @@ body:has(.ed-layout.is-focus) .studio-bar { display: none; }
 .ed-series li > span { display: inline-block; inline-size: 1.4rem; color: var(--muted); text-indent: 0; }
 .ed-series em { color: var(--muted); font-style: normal; }
 .ed-series .ed-series-clash { color: var(--studio-warn); }
+
+/* Galleries */
+.ed-gallery-images > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.6rem; align-items: start; }
+.ed-gallery-images .ed-image-options { grid-template-columns: minmax(0, 1fr); }
+.ed-gallery-images .ed-image-width, .ed-block-actions .ed-in-gallery { display: none; }
+.ed-gallery-images .ed-in-gallery { display: inline; }
+.ed-gallery-images .ed-block-title { flex-wrap: wrap; gap: 0.4rem; }
+
+/* "+" and the grip beside each block, where there's a mouse and room for them */
+.ed-canvas { position: relative; }
+.ed-handles { display: none; }
+@media (min-width: 1000px) and (hover: hover) {
+  .studio .ed-title, .ed-content { padding-inline-start: 3.4rem; }
+  .ed-handles { position: absolute; z-index: 5; inset-inline-start: 0; display: flex; }
+  .ed-handles > button { display: grid; place-items: center; inline-size: 24px; block-size: 26px; padding: 0; border: 0; border-radius: 5px; background: none; color: #7d8c97; cursor: pointer; }
+  .ed-handles > button:is(:hover, [aria-expanded="true"]) { background: var(--studio-panel-2); color: var(--paper); }
+  .ed-handles > .ed-handle-grip { cursor: grab; }
+  .ed-content > .react-renderer > .ed-block > .ed-block-title .ed-grip { display: none; }
+}
+.ed-handle-menu { position: absolute; inset-block-start: 30px; inset-inline-start: 0; display: grid; inline-size: 160px; padding: 5px; border: 1px solid var(--studio-line); border-radius: 10px; background: #16232d; box-shadow: 0 14px 34px #000b; }
+.ed-handle-menu button { display: flex; gap: 0.6rem; align-items: center; padding: 0.42rem 0.6rem; border: 0; border-radius: 6px; background: none; color: var(--paper); font: 400 0.92rem / 1.35 var(--body); text-align: start; cursor: pointer; }
+.ed-handle-menu button:is(:hover, :focus-visible) { background: #2b3b47; }
+.ed-handle-menu svg { color: var(--muted); }
+/* A selected block has an outline and no text highlight, so its text keeps its own colour. */
+.ed-content.ProseMirror-hideselection ::selection { color: currentColor; }

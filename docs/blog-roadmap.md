@@ -148,8 +148,8 @@ The 2 that aren't indexed:
 
 | # | What | Effort |
 |---|---|---|
-| 3 | **A "+" and a drag grip on every paragraph** (Notion-style). | M–L |
-| 5 | **Image gallery block** (2–3 images side by side). | M |
+| 3 ✓ | **A "+" and a drag grip on every paragraph** (Notion-style). | M–L |
+| 5 ✓ | **Image gallery block** (2–3 images side by side). | M |
 | 7 ✓ | **Related-link hints** based on the focus keyword. | M |
 | 14 | **Inline review comments** that editors leave and writers resolve. | L |
 | 23 ✓ | **Series:** "Part 2 of 4" navigation. | M |
@@ -157,6 +157,12 @@ The 2 that aren't indexed:
 | 28 | **Blog search.** | M |
 | 31 | **Calendar** of scheduled posts. | M |
 | 32 | **Views per post** in the studio (consented analytics only). | M–L |
+
+### #3 and #5 as built (23 Dec 2026)
+
+- **"+" and grip:** on a computer, moving the mouse over a block shows both in the left margin. "+" starts a new paragraph below and opens the block menu. Drag the grip to move the block, or click it for Move up, Move down, Duplicate and Delete. `Alt+Shift+↑` and `Alt+Shift+↓` move the block with the cursor. Phones and narrow windows don't show them.
+- **Image gallery:** 2 or 3 images side by side at the same height, uncropped, in normal or wide width. On phones they stack. Each image keeps its own caption, alt text, link and full-size view. **Separate** turns a gallery back into single images, and a gallery with one image left becomes an ordinary image.
+- **Markdown:** 2 or 3 images on the same line import as a gallery, and galleries export that way. The width isn't kept, as with single images.
 
 ### #7 and #23 as built (23 Dec 2026)
 
