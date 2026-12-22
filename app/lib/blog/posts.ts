@@ -113,7 +113,7 @@ export function listStudioPosts(editor: StudioUser) {
       problems: checks.filter((check) => check.blocking).length,
       warnings: checks.filter((check) => check.status === "warn").length,
       missingAlt: stats.images.some((image) => image.src && !image.alt) || Boolean(view.coverMediaId && !coverAlt?.trim()),
-      hasPending: Boolean(post.pendingJson),
+      hasPending: Boolean(post.pendingJson), featured: post.featured,
     };
   });
 }
@@ -497,6 +497,18 @@ export function changeStatus(editor: StudioUser, id: string, baseVersion: number
   });
 }
 
+/** Puts a post at the top of the blog in place of the current one, or takes it off. Applies straight away. */
+export function setFeatured(editor: StudioUser, id: string, featured: boolean) {
+  const post = load(id);
+  if (!can.publish(editor)) throw new PostError("Only editors and admins can choose the featured post.", "forbidden");
+  if (featured && post.status !== "published") throw new PostError("Publish the post before featuring it.");
+  const db = getDb();
+  db.transaction(() => {
+    db.update(posts).set({ featured: false }).where(featured ? eq(posts.featured, true) : eq(posts.id, id)).run();
+    if (featured) db.update(posts).set({ featured: true }).where(eq(posts.id, id)).run();
+  });
+}
+
 export function deletePost(editor: StudioUser, id: string) {
   const post = load(id);
   const allowed = can.publish(editor) || (post.authorId === editor.id && post.status !== "published" && !wasLive(post));
@@ -646,7 +658,7 @@ export function listPublishedPosts(options: { tag?: string; limit?: number; auth
   const rows = db
     .select({
       id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription,
-      publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, contentText: posts.contentText, noindex: posts.noindex,
+      publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, contentText: posts.contentText, noindex: posts.noindex, featured: posts.featured,
       coverFocus: posts.coverFocus, cover: media,
     })
     .from(posts)
@@ -663,9 +675,14 @@ export function listPublishedPosts(options: { tag?: string; limit?: number; auth
   return rows.map((row) => ({ ...row, authorIds: credits.get(row.id) ?? [] }));
 }
 
+/** Tags on live posts. `indexable` counts the posts search engines may list, and `updatedAt` is the newest change to those. */
 export function listTagsInUse() {
   return getDb()
-    .select({ slug: tags.slug, name: tags.name, count: sql<number>`count(*)` })
+    .select({
+      slug: tags.slug, name: tags.name, count: sql<number>`count(*)`,
+      indexable: sql<number>`sum(${posts.noindex} = 0)`,
+      updatedAt: sql<Date>`max(case when ${posts.noindex} = 0 then ${posts.updatedAt} end)`.mapWith((value) => new Date(value)),
+    })
     .from(tags)
     .innerJoin(postTags, eq(postTags.tagId, tags.id))
     .innerJoin(posts, eq(postTags.postId, posts.id))

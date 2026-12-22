@@ -68,6 +68,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           nextPostId: post.nextPostId,
           showOn: post.showOn,
           archivedToId: post.archivedToId,
+          featured: post.featured,
         }}
         newsletter={{ enabled: broadcastsEnabled(), sends: can.publish(user) ? listSends(post.id) : [] }}
         canPublish={can.publish(user)}

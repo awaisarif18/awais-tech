@@ -12,7 +12,7 @@ import { blogExtensions } from "../../lib/blog/extensions";
 import { announcePosts } from "../../lib/blog/announce";
 import { pagesWithPosts } from "../../lib/blog/refresh";
 import {
-  changeStatus, createPost, deletePost, duplicatePost, getLiveVersion, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
+  changeStatus, createPost, deletePost, duplicatePost, getLiveVersion, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, setFeatured, type PostPatch, type StatusChange,
 } from "../../lib/blog/posts";
 import { logAudit } from "../../lib/studio/audit";
 import { notifyReview, notifyWriter } from "../../lib/studio/notify";
@@ -90,6 +90,15 @@ export async function duplicatePostAction(id: string) {
     const copy = duplicatePost(user, String(id));
     logAudit(user.id, "post.duplicate", copy, `from ${String(id)}`);
     return { id: copy };
+  });
+}
+
+export async function setFeaturedAction(id: string, featured: boolean) {
+  return run(async () => {
+    const user = await assertStudioUser();
+    setFeatured(user, String(id), featured === true);
+    logAudit(user.id, featured === true ? "post.feature" : "post.unfeature", String(id));
+    return {};
   });
 }
 

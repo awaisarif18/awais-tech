@@ -47,7 +47,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
           id: post.id, title: post.title, slug: post.slug, label: statusLabel(post.status, post.publishedAt), source: post.source,
           updatedAt: post.updatedAt.toISOString(), createdAt: post.createdAt.toISOString(), writerName: post.writerName,
           authors: authors.credited(post.authorIds).map((author) => ({ id: author.id, name: author.name })),
-          words: post.words, problems: post.problems, warnings: post.warnings, missingAlt: post.missingAlt, hasPending: post.hasPending,
+          words: post.words, problems: post.problems, warnings: post.warnings, missingAlt: post.missingAlt, hasPending: post.hasPending, featured: post.featured,
         }))} />
       </main>
     </StudioShell>

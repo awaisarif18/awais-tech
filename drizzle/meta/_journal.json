@@ -64,6 +64,13 @@
       "when": 1797971136216,
       "tag": "0008_cover_focus",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797972963963,
+      "tag": "0009_featured_post",
+      "breakpoints": true
     }
   ]
 }

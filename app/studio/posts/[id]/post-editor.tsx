@@ -15,7 +15,7 @@ import { importReportKey } from "../../import-markdown";
 import { lastUsedFolder, uploadImage } from "../../media/media-client";
 import { MediaPicker } from "../../media/media-library";
 import { setMediaAlt } from "../../media/actions";
-import { changeStatusAction, convertMarkdownAction, deletePostAction, duplicatePostAction, getLiveVersionAction, publishPostAction, restoreRevisionAction, savePostAction, type ActionResult } from "../actions";
+import { changeStatusAction, convertMarkdownAction, deletePostAction, duplicatePostAction, getLiveVersionAction, publishPostAction, restoreRevisionAction, savePostAction, setFeaturedAction, type ActionResult } from "../actions";
 import { editorExtensions } from "./editor-extensions";
 import { ArchivePanel } from "./archive-panel";
 import { AuthorsField, type AuthorOption } from "./authors-field";
@@ -65,6 +65,7 @@ type Initial = Omit<EditorFields, "tags"> & {
   source: string;
   hasPending: boolean;
   archivedToId: string | null;
+  featured: boolean;
 };
 
 type Review = { id: string; action: "submitted" | "withdrawn" | "changes_requested" | "published"; note: string; createdAt: string; userName: string | null };
@@ -124,6 +125,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(initial.hasPending);
   const router = useRouter();
+  const [featured, setFeatured] = useState(initial.featured);
   const [focused, setFocused] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [highlightLong, setHighlightLong] = useState(false);
@@ -497,6 +499,14 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
     editor?.commands.showLongParts(on);
   }
 
+  async function feature(on: boolean) {
+    setBusy(true);
+    const result = await setFeaturedAction(initial.id, on).catch(() => ({ ok: false as const, error: "The server can’t be reached. Try again." }));
+    setBusy(false);
+    if (!result.ok) return setMessage({ kind: "error", text: result.error });
+    setFeatured(on);
+  }
+
   async function duplicate() {
     const result = await withSaved(() => duplicatePostAction(initial.id));
     if (!result) return;
@@ -710,6 +720,15 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, linkT
                 <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("withdraw")}>Withdraw from review</button>
               ) : null}
               {live && <a className="studio-button studio-button--ghost" href={`/blog/${fields.slug}`} target="_blank" rel="noreferrer">View live post ↗</a>}
+              {status === "published" && canPublish && (
+                <div>
+                  <label className="ed-check-row">
+                    <input type="checkbox" checked={featured} disabled={busy} onChange={(event) => void feature(event.target.checked)} />
+                    Feature at the top of the blog
+                  </label>
+                  <small className="studio-hint">Replaces the current featured post straight away. With none chosen, the newest post goes on top.</small>
+                </div>
+              )}
               {live && canPublish && <NewsletterPanel postId={initial.id} enabled={newsletter.enabled} initialSends={newsletter.sends} />}
               {(canPublish ? status === "draft" || status === "published" : status === "draft" && canRetire) && (
                 <ArchivePanel archived={false} wasLive={wasLive} livePosts={livePosts} initialTarget={null} busy={busy} onArchive={(target) => void changeStatus("archive", target)} />

@@ -21,6 +21,7 @@ export type PostRowView = {
   warnings: number;
   missingAlt: boolean;
   hasPending: boolean;
+  featured: boolean;
 };
 
 export function PostsTable({ rows }: { rows: PostRowView[] }) {
@@ -82,6 +83,7 @@ export function PostsTable({ rows }: { rows: PostRowView[] }) {
                     <div className="studio-hint">
                       /blog/{row.slug}
                       {row.source !== "manual" && ` · from ${row.source}`}
+                      {row.featured && " · featured"}
                       {row.hasPending && " · unpublished changes"}
                       {" · "}
                       <button type="button" className="posts-duplicate" disabled={copying !== ""} aria-label={`Duplicate ${row.title || "untitled post"}`} onClick={() => void duplicate(row.id)}>{copying === row.id ? "Duplicating…" : "Duplicate"}</button>

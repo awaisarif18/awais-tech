@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { analyseContent } from "../lib/blog/content";
 import { longDate } from "../lib/blog/dates";
+import { tagPath } from "../lib/blog/list-pages";
 import { PostBody } from "../lib/blog/render";
 import { NewsletterForm } from "../components/newsletter-form";
 import { PostToc, ReadingProgress, ShareLinks } from "./post-reading";
@@ -110,7 +111,7 @@ export function PostArticle({ post }: { post: ArticleData }) {
               </p>
               {post.tags.length > 0 && (
                 <ul className="post-tags" aria-label="Tags">
-                  {post.tags.map((tag) => <li key={tag.slug}><Link href={`/blog?tag=${tag.slug}`}>{tag.name}</Link></li>)}
+                  {post.tags.map((tag) => <li key={tag.slug}><Link href={tagPath(tag.slug)}>{tag.name}</Link></li>)}
                 </ul>
               )}
             </header>

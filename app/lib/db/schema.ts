@@ -55,6 +55,8 @@ export const posts = sqliteTable("posts", {
   /** The part of the cover that stays visible when it's cropped: "across down", in percent. */
   coverFocus: text("cover_focus").notNull().default("50 50"),
   authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
+  /** Shown at the top of the blog. At most one post has this; without one, the newest post is shown. */
+  featured: integer("featured", { mode: "boolean" }).notNull().default(false),
   /** The post suggested under "Continue reading". Null picks one automatically. */
   nextPostId: text("next_post_id"),
   /** Where visitors of an archived post are sent, if anywhere. Cleared when the post is restored. */

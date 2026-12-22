@@ -26,7 +26,7 @@ Phase 1 is live (commits 5179f4d and bc7d559). Email is set up: verified domain,
 Build order, updated 22 Dec 2026:
 1. ~~**LK** (links to blog posts) and **V** (leftover phase 1 checks)~~: done 22 Dec 2026.
 2. ~~**N2** (newsletter sending), **AR** (archive posts) and **E** (studio emails, including the backup alert)~~: built 22 Dec 2026.
-3. The editor and blog upgrades in the rest of the table. ~~#6, #10 and #11~~, then ~~#4, #21, #29 and #33~~, then ~~#1, #8, #12, #13 and #15~~: done 23 Dec 2026. Left: #26 and #27.
+3. The editor and blog upgrades in the rest of the table. ~~#6, #10 and #11~~, then ~~#4, #21, #29 and #33~~, then ~~#1, #8, #12, #13 and #15~~, then ~~#26 and #27~~: done 23 Dec 2026.
 4. **RK** (ranking work on the service pages), once Search Console shows which searches matter.
 
 | # | What | Effort |
@@ -47,10 +47,18 @@ Build order, updated 22 Dec 2026:
 | 13 ✓ | **Templates and Duplicate post.** | S–M |
 | 15 ✓ | **Keyboard shortcut list** (press `?`). | S |
 | 21 ✓ | **Click images to view them full-size.** | S–M |
-| 26 | **Blog list:** a featured post on top and pages of 12. | S–M |
-| 27 | **Tag pages** at `/blog/tag/<tag>`, included in the sitemap. | M |
+| 26 ✓ | **Blog list:** a featured post on top and pages of 12. | S–M |
+| 27 ✓ | **Tag pages** at `/blog/tag/<tag>`, included in the sitemap once a tag has 2 posts. | M |
 | 29 ✓ | **Cover focus point:** choose which part of the cover stays visible when it's cropped. | S–M |
 | 33 ✓ | **Speed check** before publishing (large images, too many videos). | S |
+
+### #26 and #27 as built (23 Dec 2026)
+
+- **Featured post:** editors and admins tick **Feature at the top of the blog** on a published post (Post tab). It applies straight away and replaces the previous one. With none chosen, or if the chosen post isn't live, the newest post goes on top with the label "Latest".
+- **Pages:** 12 posts each under the top post, at `/blog?page=2` and so on. Pages that don't exist return "not found".
+- **Tag pages:** `/blog/tag/<tag>`, also 12 to a page. They exist while a live post uses the tag. The old `/blog?tag=` addresses redirect to them for good.
+- **Search engines:** a tag with fewer than 2 indexable posts has a noindex tag and stays out of the sitemap, because its page would only repeat one post. It joins on its own at 2 posts (`minPostsForIndexedTag` in `app/lib/blog/list-pages.ts`). Reusing the same tags across posts is what makes these pages useful.
+- **Tag row:** the 12 tags with the most posts.
 
 ### #1, #8, #12, #13 and #15 as built (23 Dec 2026)
 
