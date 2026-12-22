@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Fails when the last successful backup is more than 36 hours old, which emails the owner.
+# Catches what a failure alert can't: a timer that never ran.
+set -euo pipefail
+stamp=${1:-/var/lib/awais-tech-backup/last-success}
+[[ -f $stamp ]] || { echo "No successful backup recorded." >&2; exit 1; }
+age=$(( ($(date +%s) - $(stat -c %Y "$stamp")) / 3600 ))
+echo "Last successful backup: $age hours ago."
+(( age <= 36 ))

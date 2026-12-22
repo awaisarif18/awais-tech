@@ -38,14 +38,14 @@ ssh -t oracle-devbox "sudo /usr/local/sbin/awais-tech-studio-recover --email you
 
 The newsletter list lives in the site's own database. Emails go out through Resend. The signup form at the end of every post only appears once a key is set:
 
-1. In Resend, verify the domain `awaisarif.tech` (its DNS records go in the domain registrar's DNS panel) and create an API key with **Sending access** for that domain.
+1. In Resend, verify the domain `awaisarif.tech` (its DNS records go in the domain registrar's DNS panel) and create an API key with **Full access** (newsletters need it to manage contacts and broadcasts).
 2. Install `awais-tech-email-credentials` to `/usr/local/sbin/` (root, mode 0755), then run it and paste the key at the hidden prompt:
 
 ```bash
 ssh -t oracle-devbox "sudo /usr/local/sbin/awais-tech-email-credentials"
 ```
 
-It adds `RESEND_API_KEY`, `NEWSLETTER_FROM` and `NEWSLETTER_REPLY_TO` (where replies go, since the sending address has no inbox) to `/etc/awais-tech/blog.env`, and restarts the site. Admins manage the list at `/studio/newsletter`, including CSV export.
+It creates the "Blog subscribers" segment and the webhook in Resend if they're missing. Then it adds `RESEND_API_KEY`, `RESEND_SEGMENT_ID`, `RESEND_WEBHOOK_SECRET`, `NEWSLETTER_FROM` and `NEWSLETTER_REPLY_TO` (where replies and server alerts go, since the sending address has no inbox) to `/etc/awais-tech/blog.env`, and restarts the site. If Resend refuses anything, the file isn't touched. Studio emails come from `studio@` on the same domain unless `STUDIO_FROM` is set. Admins manage the list at `/studio/newsletter`, including CSV export.
 
 ## Blog backups
 
@@ -55,5 +55,15 @@ It adds `RESEND_API_KEY`, `NEWSLETTER_FROM` and `NEWSLETTER_REPLY_TO` (where rep
 - Keys: `/etc/awais-tech/backup.env`, root only. To replace them, run `ssh -t oracle-devbox "sudo /usr/local/sbin/awais-tech-backup-credentials"`.
 - Prove a backup restores: `sudo /usr/local/sbin/awais-tech-restore-check`. It downloads the newest snapshot into a temporary folder and reports its contents.
 - Run a backup now: `sudo systemctl start awais-tech-backup.service`, then `journalctl -u awais-tech-backup.service -n 20`.
+
+### Alerts
+
+`awais-tech-alert@.service` emails the owner when a job fails. Three jobs use it through `OnFailure=`:
+
+- `awais-tech-backup.service`, the nightly backup.
+- `awais-tech-backup-watch.timer`, daily at 12:00 UTC. It fails when the last successful backup is more than 36 hours old, which also catches a timer that stopped.
+- `awais-tech-restore-check.timer`, a test restore on the 1st of each month.
+
+Install the scripts to `/usr/local/sbin/` (root, mode 0755) and the units to `/etc/systemd/system/` (mode 0644). Run a backup once so the watch has a date to read. Send a test with `sudo systemctl start awais-tech-alert@test.service`.
 
 To restore for real, stop `awais-tech.service`, put the downloaded `blog.db` in `/var/lib/awais-tech/` owned by `awais-web`, delete any `blog.db-wal` and `blog.db-shm` there, copy `media/` back with `rclone copy`, and start the service.

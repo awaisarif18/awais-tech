@@ -55,6 +55,8 @@ export const posts = sqliteTable("posts", {
   authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
   /** The post suggested under "Continue reading". Null picks one automatically. */
   nextPostId: text("next_post_id"),
+  /** Where visitors of an archived post are sent, if anywhere. Cleared when the post is restored. */
+  archivedToId: text("archived_to_id"),
   /** Service pages and case studies that list this post, as site paths (see content/post-pages.ts). */
   showOn: text("show_on", { mode: "json" }).$type<string[]>().notNull().default([]),
   /** Whose name the public sees. Null means the site owner. */
@@ -185,6 +187,9 @@ export const postAuthors = sqliteTable("post_authors", {
 
 export const subscriberStatuses = ["pending", "active", "unsubscribed"] as const;
 
+/** Why someone is off the list: our link, the link in a Resend newsletter, a dead address, or a spam complaint. */
+export const unsubscribeReasons = ["", "link", "resend", "bounced", "complained"] as const;
+
 /** Newsletter subscribers: double opt-in, nothing stored beyond the email and its status. */
 export const newsletterSubscribers = sqliteTable("newsletter_subscribers", {
   id: text("id").primaryKey(),
@@ -197,4 +202,29 @@ export const newsletterSubscribers = sqliteTable("newsletter_subscribers", {
   createdAt: createdAt(),
   confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
   unsubscribedAt: integer("unsubscribed_at", { mode: "timestamp_ms" }),
+  unsubscribeReason: text("unsubscribe_reason", { enum: unsubscribeReasons }).notNull().default(""),
+  resendContactId: text("resend_contact_id"),
+  /** This person's latest status hasn't reached Resend yet. */
+  needsSync: integer("needs_sync", { mode: "boolean" }).notNull().default(true),
 }, (table) => [index("newsletter_status_idx").on(table.status)]);
+
+/** "sending" also covers sends whose outcome is unknown, until someone checks them with Resend. */
+export const sendStatuses = ["sending", "sent", "failed"] as const;
+
+export type SendStats = { delivered: number; opened: number; clicked: number; bounced: number; complained: number; unsubscribed: number; checkedAt: string };
+
+/** Every newsletter sent about a post. Kept when the post is deleted. */
+export const newsletterSends = sqliteTable("newsletter_sends", {
+  id: text("id").primaryKey(),
+  postId: text("post_id").references(() => posts.id, { onDelete: "set null" }),
+  subject: text("subject").notNull(),
+  note: text("note").notNull().default(""),
+  status: text("status", { enum: sendStatuses }).notNull().default("sending"),
+  broadcastId: text("broadcast_id"),
+  recipients: integer("recipients").notNull().default(0),
+  error: text("error").notNull().default(""),
+  stats: text("stats", { mode: "json" }).$type<SendStats>(),
+  sentBy: text("sent_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  sentAt: integer("sent_at", { mode: "timestamp_ms" }),
+}, (table) => [index("newsletter_sends_post_idx").on(table.postId, table.createdAt)]);

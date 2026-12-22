@@ -67,6 +67,7 @@ jobs:
           curl -fsS http://127.0.0.1:3210/ | grep latest-posts-title > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:3210/api/refresh-pages)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{"email":"a@b.co"}' http://127.0.0.1:3210/api/newsletter)" = 400
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' http://127.0.0.1:3210/api/newsletter/webhook)" = 404
           test -f "$data/blog.db"
           test "$(curl -fsS http://127.0.0.1:3210/release.txt)" = "$GITHUB_SHA"
           tar -C "$stage" --exclude='./.next/cache' -czf portfolio-arm64.tar.gz .

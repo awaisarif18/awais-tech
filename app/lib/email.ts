@@ -1,4 +1,6 @@
 import "server-only";
+import { escapeHtml } from "./newsletter-email";
+import { resend } from "./resend";
 
 /*
  * Sends email through Resend's HTTP API (no SDK). Turned on by RESEND_API_KEY and
@@ -10,32 +12,25 @@ export function emailEnabled() {
   return Boolean(process.env.RESEND_API_KEY && process.env.NEWSLETTER_FROM);
 }
 
-export type Email = { to: string; subject: string; html: string; text: string; headers?: Record<string, string> };
+export type Email = { to: string; subject: string; html: string; text: string; headers?: Record<string, string>; from?: string };
 
 export async function sendEmail(email: Email) {
   if (!emailEnabled()) throw new Error("Email isn't set up on this server.");
-  const response = await fetch(`${process.env.RESEND_API_URL || "https://api.resend.com"}/emails`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: process.env.NEWSLETTER_FROM,
+  try {
+    await resend("POST", "/emails", {
+      from: email.from ?? process.env.NEWSLETTER_FROM,
       to: [email.to],
       ...(process.env.NEWSLETTER_REPLY_TO ? { reply_to: process.env.NEWSLETTER_REPLY_TO } : {}),
-      subject: email.subject,
+      subject: email.subject.replace(/\s+/g, " "),
       html: email.html,
       text: email.text,
       headers: email.headers,
-    }),
-    signal: AbortSignal.timeout(10_000),
-  });
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    console.error("Resend refused an email", response.status, detail.slice(0, 300));
+    });
+  } catch (error) {
+    console.error("Resend refused an email", error);
     throw new Error("The email couldn’t be sent.");
   }
 }
-
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[char]!);
 
 /** A plain, readable email: a heading, a few paragraphs and one button. Works in every mail app. */
 export function simpleEmail(options: { heading: string; paragraphs: string[]; button?: { label: string; href: string }; footer: string }) {

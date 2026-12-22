@@ -63,7 +63,11 @@ function load(id: string) {
   return { ...row.post, authorName: row.authorName, tags: tagsFor(id), authorIds: authorIdsOf(id) } satisfies EditablePost;
 }
 
+/** Whether readers could open this post at some point, even if they can't now. */
+export const wasLive = (post: Pick<PostRow, "publishedAt">) => Boolean(post.publishedAt && post.publishedAt <= new Date());
+
 function assertCanEdit(editor: StudioUser, post: PostRow) {
+  if (post.status === "archived") throw new PostError("This post is archived. Restore it to draft to edit it.", "forbidden");
   if (can.editAnyPost(editor)) return;
   if (post.authorId !== editor.id) throw new PostError("You can only edit your own posts.", "forbidden");
   if (post.status === "published") throw new PostError("Published posts can only be changed by an editor.", "forbidden");
@@ -391,6 +395,7 @@ export function publishPost(editor: StudioUser, id: string, baseVersion: number,
   return db.transaction(() => {
     const current = load(id);
     if (current.version !== baseVersion) throw new PostError("Save your latest changes first.", "conflict");
+    if (current.status === "archived") throw new PostError("Restore this post to draft before publishing it.");
     const post = withPending(current);
     const problems = assertPublishable(current);
     if (problems.length) throw new PostError(`Fix these before publishing: ${problems.join("; ")}.`);
@@ -398,31 +403,38 @@ export function publishPost(editor: StudioUser, id: string, baseVersion: number,
     if (post.hasPending) applyPatch(current, current.pendingJson as CleanPatch, version);
     const publishedAt = publishAt ?? (current.status === "published" && current.publishedAt ? current.publishedAt : new Date());
     db.update(posts).set({ status: "published", publishedAt, version, updatedAt: new Date() }).where(eq(posts.id, id)).run();
-    const wasLive = current.status === "published";
-    snapshot(id, editor.id, publishedAt > new Date() ? "Scheduled" : wasLive ? "Updated live post" : "Published");
-    if (!wasLive) addReview(id, editor.id, "published");
-    return { version, slug: post.slug, publishedAt };
+    const wasPublished = current.status === "published";
+    snapshot(id, editor.id, publishedAt > new Date() ? "Scheduled" : wasPublished ? "Updated live post" : "Published");
+    if (!wasPublished) addReview(id, editor.id, "published");
+    return { version, slug: post.slug, publishedAt, firstPublish: !wasPublished };
   });
 }
 
-export type StatusChange = "submit" | "withdraw" | "request_changes" | "unpublish";
+export type StatusChange = "submit" | "withdraw" | "request_changes" | "unpublish" | "archive" | "restore";
 
 /**
  * Moves a post through review. Writers submit and withdraw their own posts.
- * Editors request changes (with a note) and unpublish.
+ * Editors request changes (with a note), unpublish and archive. Writers can archive drafts of
+ * their own that were never live. Archiving an archived post again only changes where its visitors go.
  */
-export function changeStatus(editor: StudioUser, id: string, baseVersion: number, change: StatusChange, note = "") {
+export function changeStatus(editor: StudioUser, id: string, baseVersion: number, change: StatusChange, note = "", archivedToId: string | null = null) {
   const db = getDb();
   return db.transaction(() => {
     const post = load(id);
     if (post.version !== baseVersion) throw new PostError("Save your latest changes first.", "conflict");
     const own = post.authorId === editor.id;
     const editorRole = can.publish(editor);
-    const rules: Record<StatusChange, { from: PostRow["status"][]; allowed: boolean; to: "draft" | "review"; review?: ReviewAction; label: string }> = {
-      submit: { from: ["draft", "archived"], allowed: own || editorRole, to: "review", review: "submitted", label: "Submitted for review" },
+    const ownNeverLive = own && !wasLive(post);
+    const rules: Record<StatusChange, { from: PostRow["status"][]; allowed: boolean; to: "draft" | "review" | "archived"; review?: ReviewAction; label: string }> = {
+      submit: { from: ["draft"], allowed: own || editorRole, to: "review", review: "submitted", label: "Submitted for review" },
       withdraw: { from: ["review"], allowed: own || editorRole, to: "draft", review: "withdrawn", label: "Withdrawn from review" },
       request_changes: { from: ["review"], allowed: editorRole, to: "draft", review: "changes_requested", label: "Changes requested" },
       unpublish: { from: ["published"], allowed: editorRole, to: "draft", label: "Unpublished" },
+      archive: {
+        from: editorRole ? ["draft", "published", "archived"] : ["draft"], allowed: editorRole || ownNeverLive, to: "archived",
+        label: post.status === "archived" ? "Changed where visitors go" : "Archived",
+      },
+      restore: { from: ["archived"], allowed: editorRole || ownNeverLive, to: "draft", label: "Restored to draft" },
     };
     const rule = rules[change];
     if (!rule) throw new PostError("Unknown status change.");
@@ -433,9 +445,20 @@ export function changeStatus(editor: StudioUser, id: string, baseVersion: number
       const problems = assertPublishable(post);
       if (problems.length) throw new PostError(`Fix these before submitting: ${problems.join("; ")}.`);
     }
+    if (change === "archive" && archivedToId) {
+      if (!wasLive(post)) throw new PostError("This post was never live, so it has no visitors to send on.");
+      const target = db.select({ id: posts.id }).from(posts).where(and(eq(posts.id, archivedToId), isLive())).get();
+      if (!target || target.id === id) throw new PostError("Pick a different live post to send visitors to.");
+    }
     const version = post.version + 1;
     if (post.pendingJson) applyPatch(post, post.pendingJson as CleanPatch, version);
-    db.update(posts).set({ status: rule.to, version, updatedAt: new Date() }).where(eq(posts.id, id)).run();
+    // Taking down a scheduled post cancels its date, so it never counts as having been live.
+    const cancelled = post.status === "published" && !wasLive(post);
+    db.update(posts).set({
+      status: rule.to, version, updatedAt: new Date(),
+      archivedToId: change === "archive" ? archivedToId : null,
+      ...(cancelled ? { publishedAt: null } : {}),
+    }).where(eq(posts.id, id)).run();
     if (rule.review) addReview(id, editor.id, rule.review, note);
     snapshot(id, editor.id, rule.label);
     return { version, status: rule.to };
@@ -444,8 +467,8 @@ export function changeStatus(editor: StudioUser, id: string, baseVersion: number
 
 export function deletePost(editor: StudioUser, id: string) {
   const post = load(id);
-  const allowed = can.publish(editor) || (post.authorId === editor.id && post.status !== "published");
-  if (!allowed) throw new PostError("You can’t delete this post.", "forbidden");
+  const allowed = can.publish(editor) || (post.authorId === editor.id && post.status !== "published" && !wasLive(post));
+  if (!allowed) throw new PostError(wasLive(post) ? "This post has been live, so only an editor can delete it." : "You can’t delete this post.", "forbidden");
   if (post.status === "published") throw new PostError("Unpublish the post before deleting it.");
   getDb().delete(posts).where(eq(posts.id, id)).run();
   return post;
@@ -485,14 +508,23 @@ export function getPublishedPost(slug: string): PublicPost | null {
   return { ...row.post, cover: row.cover, tags: postTagRows, authorIds: authorIdsOf(row.post.id) };
 }
 
-export function findRedirect(slug: string) {
-  const row = getDb()
-    .select({ slug: posts.slug })
-    .from(redirects)
-    .innerJoin(posts, eq(redirects.postId, posts.id))
-    .where(and(eq(redirects.fromSlug, slug), isLive()))
-    .get();
-  return row?.slug ?? null;
+/**
+ * Where to send someone who opened an address with no live post. A renamed post redirects for good.
+ * An archived post redirects temporarily, because browsers remember permanent redirects and the
+ * post may come back.
+ */
+export function findRedirect(slug: string): { slug: string; permanent: boolean } | null {
+  const db = getDb();
+  const find = (where: ReturnType<typeof eq>) => db.select().from(posts).where(where).get();
+  const renamed = db.select({ postId: redirects.postId }).from(redirects).where(eq(redirects.fromSlug, slug)).get();
+  let post = find(eq(posts.slug, slug)) ?? (renamed && find(eq(posts.id, renamed.postId)));
+  const seen = new Set<string>();
+  while (post && !seen.has(post.id)) {
+    if (post.status === "published" && wasLive(post)) return { slug: post.slug, permanent: seen.size === 0 };
+    seen.add(post.id);
+    post = post.status === "archived" && post.archivedToId ? find(eq(posts.id, post.archivedToId)) : undefined;
+  }
+  return null;
 }
 
 /**

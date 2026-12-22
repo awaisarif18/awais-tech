@@ -11,11 +11,11 @@ const roleHelp = {
   admin: "Everything, including this Team page.",
 };
 
-export function CopyLink({ url, label }: { url: string; label: string }) {
+export function CopyLink({ url, label, email, emailed }: { url: string; label: string; email?: string; emailed?: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="studio-alert studio-alert--ok team-link" role="status">
-      <p>{label}</p>
+      <p>{label} {emailed ? `It was emailed to ${email}. You can also copy it:` : "It wasn’t emailed, so send it to them yourself:"}</p>
       <div className="team-link-row">
         <input type="text" value={url} readOnly aria-label="One-time link" onFocus={(event) => event.target.select()} />
         <button
@@ -29,7 +29,7 @@ export function CopyLink({ url, label }: { url: string; label: string }) {
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <small>This link is shown once. Send it to them directly; anyone with it can use it.</small>
+      <small>This link is shown once. Anyone with it can use it.</small>
     </div>
   );
 }
@@ -54,8 +54,8 @@ export function InviteForm() {
       </div>
       <small className="studio-hint">{roleHelp[role]} The link expires in 7 days.</small>
       {state && !state.ok && <p className="studio-alert studio-alert--error" role="alert">{state.error}</p>}
-      {state?.ok && state.url && <CopyLink url={state.url} label="Invite created. Send this link to them:" />}
-      <div><button className="studio-button studio-button--primary" disabled={pending}>{pending ? "Creating…" : "Create invite link"}</button></div>
+      {state?.ok && state.url && <CopyLink url={state.url} email={state.email} emailed={state.emailed} label="Invite created." />}
+      <div><button className="studio-button studio-button--primary" disabled={pending}>{pending ? "Creating…" : "Send invite"}</button></div>
     </form>
   );
 }
@@ -108,7 +108,7 @@ export function MemberActions({ member }: { member: Member }) {
         </div>
       </details>
       {result && !result.ok && <p className="studio-alert studio-alert--error" role="alert">{result.error}</p>}
-      {result?.ok && result.url && <CopyLink url={result.url} label="Reset link created (valid 24 hours):" />}
+      {result?.ok && result.url && <CopyLink url={result.url} email={result.email} emailed={result.emailed} label="Reset link created (valid 24 hours)." />}
     </div>
   );
 }

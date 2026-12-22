@@ -1,0 +1,12 @@
+[Unit]
+Description=Email the site owner about %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/awais-tech/blog.env
+ExecStart=/usr/local/sbin/awais-tech-alert %i
+TimeoutStartSec=5min
+DynamicUser=yes
+ProtectHome=yes

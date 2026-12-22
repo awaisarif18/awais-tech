@@ -25,7 +25,7 @@ Phase 1 is live (commits 5179f4d and bc7d559). Email is set up: verified domain,
 ## Phase 2: editor power and discovery
 Build order, updated 22 Dec 2026:
 1. ~~**LK** (links to blog posts) and **V** (leftover phase 1 checks)~~: done 22 Dec 2026.
-2. **N2** (newsletter sending), **AR** (archive posts) and **E** (studio emails, including the backup alert).
+2. ~~**N2** (newsletter sending), **AR** (archive posts) and **E** (studio emails, including the backup alert)~~: built 22 Dec 2026.
 3. The editor and blog upgrades in the rest of the table.
 4. **RK** (ranking work on the service pages), once Search Console shows which searches matter.
 
@@ -34,9 +34,9 @@ Build order, updated 22 Dec 2026:
 | LK ✓ | **Links to blog posts** from the homepage, matching case studies and service pages, plus a noindex header on the RSS feed (details below). | S |
 | V ✓ | **Leftover phase 1 checks:** run Lighthouse on a post page and fix what it finds; confirm the Copy buttons for code, share link and headings really copy. | S |
 | RK | **Ranking work:** a `/services` page, more links between service pages, and deeper service pages (details below). | M |
-| N2 | **Newsletter sending:** "Email subscribers" on a published post, sent through Resend Broadcasts (details below). | M |
-| AR | **Archive posts:** take a post off the blog without deleting it, and bring it back later (details below). | S |
-| E | **Studio emails:** invite links by email, "ready for review" alerts, and a backup-failure alert. Uses the same Resend setup. | S–M |
+| N2 ✓ | **Newsletter sending:** "Email subscribers" on a live post, sent through Resend Broadcasts (details below). | M |
+| AR ✓ | **Archive posts:** take a post off the blog without deleting it, and bring it back later (details below). | S |
+| E ✓ | **Studio emails:** invite links by email, "ready for review" alerts, and a backup-failure alert. Uses the same Resend setup. | S–M |
 | 1 | **Slash menu:** type `/` to insert any block. | M |
 | 4 | **Image block:** width (normal, wide, full), a visible caption, Replace, and making the image a link. | M |
 | 6 | **Link search** of your pages and posts when adding a link, plus a broken-link check in the SEO tab. | M |
@@ -52,61 +52,27 @@ Build order, updated 22 Dec 2026:
 | 29 | **Cover focus point:** choose which part of the cover stays visible when it's cropped. | S–M |
 | 33 | **Speed check** before publishing (large images, too many videos). | S |
 
-### N2: newsletter sending through Resend Broadcasts (decided 18 Dec 2026)
+### N2, AR and E as built (22 Dec 2026)
 
-**Why Broadcasts:** they're free for up to 1,000 subscribers and don't use the 100-a-day / 3,000-a-month allowance that confirmation and studio emails need.
+**Newsletter sending**
+- **Where:** on a live post, **Email subscribers** in the editor's Post tab (editors and admins). It has a subject, an optional note, a preview, a test to yourself and a second confirmation before sending. The email always uses the live version of the post.
+- **How it goes out:** one Resend broadcast to the "Blog subscribers" segment. Broadcasts are free for up to 1,000 contacts and don't use the 100-a-day allowance. Test emails do.
+- **Before every send** the site compares its list with the segment and fixes differences. If it can't, nothing is sent. Contacts in the segment that never confirmed on the site are taken out of it.
+- **Unsubscribing in either place counts in both.** The webhook at `/api/newsletter/webhook` also takes people off the list after a permanent bounce or a spam complaint. If Resend repeats an old event after someone confirmed again, it's ignored.
+- **No accidental repeats:** a double click, a second tab or another editor can't send the same post twice. If Resend doesn't clearly confirm a send, it shows as "not confirmed" with a **Check now** button, and the post can't be sent again until that's settled.
+- **Results** (delivered, unsubscribed, bounced, spam) load on request at `/studio/newsletter`. Opens and clicks need tracking turned on in Resend, which is off by default. The privacy page says there are no tracking pixels, so change that page first.
+- **Removing a subscriber** deletes the contact in Resend first. If that fails, they stay listed so it can be tried again.
 
-**Sender:** `Awais Arif <newsletter@awaisarif.tech>`, replies to your Gmail (the existing `NEWSLETTER_FROM` and `NEWSLETTER_REPLY_TO`).
+**Archive posts**
+- **Archive** is for editors and admins, on drafts and live or scheduled posts. Writers can archive and restore their own drafts that were never live.
+- An archived post is read-only until **Restore to draft**. If it was live, its visitors can be sent to another live post. That redirect is temporary (307), because browsers remember permanent ones. Older addresses of the post follow it too.
+- A post that was ever live can only be deleted by an editor or admin.
 
-**Keeping both lists in step**
+**Studio emails**, from `studio@awaisarif.tech`
+- Invite and password reset links (both can still be copied), "ready for review" to editors and admins, and "changes requested", "published" or "scheduled" to the writer. A failed email never blocks the action.
+- Server alerts to the reply address: a failed nightly backup, no successful backup for 36 hours, and a failed monthly test restore. They run on the VM, so they work when the website is down, but not when the whole VM is.
 
-The list in our database stays the source of truth.
-- **Contacts:**
-  - When someone confirms, they're added as a contact in a Resend segment called "Blog subscribers".
-  - When they unsubscribe on our site, the contact is marked unsubscribed in Resend.
-- **Unsubscribes made in Resend** (the link in a broadcast email): a Resend webhook posts to a new route, `/api/newsletter/webhook`, which marks them unsubscribed in our list too. The route checks Resend's signature, using a webhook secret stored on the VM.
-- **One-time sync:** a "Sync with Resend" button on `/studio/newsletter` copies the current active subscribers across and reports differences. It's used once at launch and whenever the counts don't match.
-- **Schema:** each subscriber gets a `resend_contact_id`.
-
-**Email subscribers panel**
-
-On a published post, for editors and admins:
-1. Subject, defaulting to the post title.
-2. Optional short note shown above the post.
-3. A preview of the email: note, cover, title, excerpt, a **Read the post** button, and Resend's unsubscribe link (`{{{RESEND_UNSUBSCRIBE_URL}}}`).
-4. **Send a test to me** (to the signed-in person's email).
-5. **Send to N subscribers.** It asks for confirmation, then creates and sends the broadcast through the Resend API.
-
-**Sends:**
-- **Tracking:** a new `newsletter_sends` table records post id, subject, broadcast id, recipient count, sender, sent_at and status.
-- **No accidental resends:** a post that was already sent shows "Sent on … to N subscribers". Sending again needs an explicit "Send again" choice.
-- **Activity log:** each send, its test email and the sync are recorded.
-
-**Setup for you**
-1. In Resend, create the segment, and the webhook pointing at `https://awaisarif.tech/api/newsletter/webhook` (events: contact updated and deleted).
-2. Create a new API key with **Full access**. The current key has Sending access, which can't manage contacts or broadcasts. Delete the old key once the new one works.
-3. Store the new key and the webhook secret with the email credentials script, which will gain a hidden prompt for the secret.
-
-**Checks**
-- A local fake Resend server records the API calls: contact create and update, broadcast create and send, a test send, and webhook signatures (valid and forged).
-- On live: send a test to yourself, then a first real broadcast.
-
-### AR: archive posts
-
-**What it does:** takes a post off the blog without deleting it, and brings it back later.
-
-**The "archived" status:**
-- The status already exists, and the posts list filters by it, but no button sets it.
-- An archived post disappears from the blog, sitemap, RSS, author pages, related posts and Continue reading. Its address returns "not found", like a draft.
-
-**Buttons in the publish panel:**
-- **Archive** on a published or draft post, for editors and admins. It asks for confirmation and applies any unpublished edits first, as Unpublish does.
-- **Restore to draft** on an archived post. It goes back to draft, ready to edit and republish.
-- Writers can archive their own drafts. They can't archive published posts.
-
-**Server and records:** a new `archive` / `restore` change in `changeStatus` (`app/lib/blog/posts.ts`). It's stored as a review-history milestone and written to the activity log.
-
-**Optional: redirect on archive.** When archiving a live post, choose a live post it should send visitors to. That keeps any search traffic it had instead of a dead link. It reuses the existing redirects table, which already maps an old address to a post. Sending visitors to a non-blog page, such as a service page, would need a small addition to that table.
+**Setup:** a **Full access** Resend key, entered with `awais-tech-email-credentials`. The script creates the segment and the webhook. The free plan allows one webhook, and this uses it.
 
 ### Indexing status (22 Dec 2026): solved
 
@@ -166,7 +132,7 @@ API keys, the draft API (it reuses the Markdown converter) and the YouTube-to-dr
 These steps are done in Resend, at your DNS provider, and on the VM:
 1. Create a free account at resend.com: 1,000 subscribers for newsletters, plus 3,000 other emails a month.
 2. Add the domain `awaisarif.tech` and put its DNS records in the DNS panel of your domain registrar (name servers `ns1`–`ns4.dns.host`). Then verify the domain in Resend.
-3. Create an API key with **Sending access** for `awaisarif.tech`.
+3. Create an API key with **Full access**. (Sending access is enough for signups, but not for newsletters.)
 4. Store the key on the VM: `ssh -t oracle-devbox "sudo /usr/local/sbin/awais-tech-email-credentials"`. The signup form appears once the key is set.
 
 The list lives in your own database. **Export CSV** at `/studio/newsletter` moves it to any other service later.

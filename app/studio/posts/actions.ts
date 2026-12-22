@@ -4,6 +4,7 @@ import { getSchema, type JSONContent } from "@tiptap/core";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { cleanPostPages } from "../../content/post-pages";
 import { blogExtensions } from "../../lib/blog/extensions";
 import { announcePosts } from "../../lib/blog/announce";
@@ -12,6 +13,7 @@ import {
   changeStatus, createPost, deletePost, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
 } from "../../lib/blog/posts";
 import { logAudit } from "../../lib/studio/audit";
+import { notifyReview, notifyWriter } from "../../lib/studio/notify";
 import { convertPastedMarkdown, ImportError } from "../../lib/studio/import";
 import { assertStudioUser, StudioAccessError } from "../../lib/studio/session";
 
@@ -94,19 +96,23 @@ export async function publishPostAction(id: string, version: number, publishAt: 
     refreshPostPages();
     // Live now: tell search engines straight away. Scheduled posts are announced when their time comes.
     if (result.publishedAt <= new Date()) void announcePosts([{ id: String(id), slug: result.slug }]);
+    if (result.firstPublish) after(() => notifyWriter(String(id), user, { kind: "published" }));
     return { version: result.version, publishedAt: result.publishedAt.toISOString() };
   });
 }
 
-const statusChanges: StatusChange[] = ["submit", "withdraw", "request_changes", "unpublish"];
+const statusChanges: StatusChange[] = ["submit", "withdraw", "request_changes", "unpublish", "archive", "restore"];
 
-export async function changeStatusAction(id: string, version: number, change: StatusChange, note = "") {
+export async function changeStatusAction(id: string, version: number, change: StatusChange, note = "", archivedToId: string | null = null) {
   return run(async () => {
     const user = await assertStudioUser();
     if (!statusChanges.includes(change)) throw new PostError("Unknown status change.");
-    const result = changeStatus(user, String(id), Number(version), change, String(note ?? ""));
-    logAudit(user.id, `post.${change}`, String(id));
-    if (change === "unpublish") refreshPostPages();
+    const result = changeStatus(user, String(id), Number(version), change, String(note ?? ""), archivedToId ? String(archivedToId) : null);
+    // "post.restore" already means restoring an old version.
+    logAudit(user.id, change === "restore" ? "post.unarchive" : `post.${change}`, String(id));
+    if (change === "unpublish" || change === "archive") refreshPostPages();
+    if (change === "submit") after(() => notifyReview(String(id), user, String(note ?? "")));
+    if (change === "request_changes") after(() => notifyWriter(String(id), user, { kind: "changes", note: String(note ?? "") }));
     return result;
   });
 }

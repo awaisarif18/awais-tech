@@ -7,7 +7,7 @@ import { logAudit } from "../../lib/studio/audit";
 import { assertStudioUser, can, StudioAccessError, type StudioUser } from "../../lib/studio/session";
 import { createInvite, createResetLink, getMember, isStudioRole, resetTwoFactor, revokeInvite, TeamError } from "../../lib/studio/team";
 
-export type TeamResult = { ok: true; url?: string } | { ok: false; error: string };
+export type TeamResult = { ok: true; url?: string; email?: string; emailed?: boolean } | { ok: false; error: string };
 
 async function asAdmin<T extends object>(work: (admin: StudioUser) => Promise<T | void>): Promise<TeamResult> {
   try {
@@ -34,16 +34,14 @@ async function target(admin: StudioUser, userId: string) {
 }
 
 export async function inviteAction(_state: TeamResult | null, form: FormData): Promise<TeamResult> {
-  return asAdmin(async (admin) => ({
-    url: await createInvite(admin, { name: String(form.get("name") ?? ""), email: String(form.get("email") ?? ""), role: String(form.get("role") ?? "") }),
-  }));
+  return asAdmin((admin) => createInvite(admin, { name: String(form.get("name") ?? ""), email: String(form.get("email") ?? ""), role: String(form.get("role") ?? "") }));
 }
 
 export async function resetLinkAction(userId: string) {
   return asAdmin(async (admin) => {
     const member = getMember(String(userId));
     if (member?.isOwner && member.id !== admin.id) throw new TeamError("The site owner’s password can’t be reset here.");
-    return { url: await createResetLink(admin, String(userId)) };
+    return createResetLink(admin, String(userId));
   });
 }
 

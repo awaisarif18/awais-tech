@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Emails the site owner that a background job failed. Started by systemd (OnFailure=), and works
+# even when the website is down. Reads the Resend settings from /etc/awais-tech/blog.env.
+set -euo pipefail
+unit=${1:?Which job failed?}
+[[ -n ${RESEND_API_KEY:-} && -n ${NEWSLETTER_FROM:-} && -n ${NEWSLETTER_REPLY_TO:-} ]] || { echo "Email isn't set up, so nobody was told that $unit failed." >&2; exit 1; }
+
+case $unit in
+  awais-tech-backup.service) what="The nightly blog backup failed." ;;
+  awais-tech-backup-watch.service) what="There hasn't been a successful blog backup for more than 36 hours." ;;
+  awais-tech-restore-check.service) what="The monthly test restore of the blog backup failed." ;;
+  test) what="This is a test. Alerts from the server reach you." ;;
+  *) what="$unit failed." ;;
+esac
+domain=${NEWSLETTER_FROM##*@}
+text="$what
+
+When: $(date -u '+%d %b %Y, %H:%M') UTC"
+[[ $unit == test ]] || text+="
+See why: ssh oracle-devbox \"sudo journalctl -u $unit -n 40\""
+
+jq -n --arg from "Awais Arif Studio <studio@${domain%>}>" --arg to "$NEWSLETTER_REPLY_TO" --arg subject "[awaisarif.tech] $what" --arg text "$text" \
+  '{from: $from, to: [$to], subject: $subject, text: $text}' |
+  curl -fsS --retry 5 --retry-delay 20 --retry-connrefused --max-time 20 -o /dev/null -X POST "${RESEND_API_URL:-https://api.resend.com}/emails" \
+    -K <(printf 'header = "Authorization: Bearer %s"\n' "$RESEND_API_KEY") -H 'Content-Type: application/json' --data-binary @-
+echo "Emailed: $what"

@@ -2,6 +2,7 @@
 Description=Back up the blog database and images to Oracle Object Storage
 Wants=network-online.target
 After=network-online.target
+OnFailure=awais-tech-alert@%n.service
 ConditionPathExists=/var/lib/awais-tech/blog.db
 
 [Service]
@@ -13,6 +14,7 @@ TimeoutStartSec=30min
 Nice=10
 IOSchedulingClass=idle
 PrivateTmp=yes
+StateDirectory=awais-tech-backup
 ProtectHome=yes
 ProtectSystem=strict
 # SQLite readers of a WAL database write to its -shm file.

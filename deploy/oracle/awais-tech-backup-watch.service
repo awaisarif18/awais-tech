@@ -1,0 +1,9 @@
+[Unit]
+Description=Check that blog backups are recent
+OnFailure=awais-tech-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/awais-tech-backup-watch
+ProtectSystem=strict
+ProtectHome=yes

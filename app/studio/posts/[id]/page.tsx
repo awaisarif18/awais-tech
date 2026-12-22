@@ -6,6 +6,8 @@ import { projects } from "../../../content/projects";
 import { services } from "../../../content/seo";
 import { listAuthorOptions } from "../../../lib/blog/authors";
 import { getPostForEditor, listPublishedPosts, listReviews, PostError } from "../../../lib/blog/posts";
+import { listSends } from "../../../lib/newsletter-send";
+import { broadcastsEnabled } from "../../../lib/newsletter-sync";
 import { getMedia, mediaUrl } from "../../../lib/studio/media";
 import { can, requireStudioUser } from "../../../lib/studio/session";
 import { StudioShell } from "../../studio-shell";
@@ -64,7 +66,9 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           authorIds: post.authorIds,
           nextPostId: post.nextPostId,
           showOn: post.showOn,
+          archivedToId: post.archivedToId,
         }}
+        newsletter={{ enabled: broadcastsEnabled(), sends: can.publish(user) ? listSends(post.id) : [] }}
         canPublish={can.publish(user)}
         library={library}
         internalLinks={internalLinks}

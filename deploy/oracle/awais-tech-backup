@@ -29,4 +29,6 @@ fi
 # Keep 14 daily and about 8 weekly database snapshots.
 rclone delete "$remote/db/daily" --min-age 15d
 rclone delete "$remote/db/weekly" --min-age 57d
+# awais-tech-backup-watch reads this file's age.
+if [[ -d ${STATE_DIRECTORY:-} ]]; then touch "$STATE_DIRECTORY/last-success"; fi
 echo "Backed up blog-$stamp.db.gz"

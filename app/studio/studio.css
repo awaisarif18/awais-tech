@@ -435,3 +435,8 @@
 .ed-pages > div { display: grid; gap: 0.3rem; margin-block-start: 0.5rem; }
 .ed-pages label { display: flex; gap: 0.5rem; align-items: start; font-size: 0.9rem; font-weight: 400; cursor: pointer; }
 .ed-pages input { flex: none; margin-block-start: 0.25rem; }
+
+.newsletter-dialog { inline-size: min(980px, 100vw - 2rem); max-block-size: calc(100dvh - 2rem); overflow-y: auto; }
+.newsletter-dialog-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 1.25rem; }
+.newsletter-dialog iframe { inline-size: 100%; block-size: min(520px, 55dvh); border: 1px solid var(--studio-line); border-radius: 8px; background: #f4f5f6; }
+@media (max-width: 720px) { .newsletter-dialog-grid { grid-template-columns: minmax(0, 1fr); } }

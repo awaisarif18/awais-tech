@@ -5,6 +5,7 @@ import { siteUrl } from "../content/seo";
 import { getDb } from "./db";
 import { newsletterSubscribers } from "./db/schema";
 import { emailEnabled, sendEmail, simpleEmail } from "./email";
+import { deleteContact, pushSoon } from "./newsletter-sync";
 
 export class NewsletterError extends Error {}
 
@@ -69,7 +70,10 @@ export function confirm(confirmToken: string) {
   const db = getDb();
   const row = db.select().from(newsletterSubscribers).where(eq(newsletterSubscribers.confirmTokenHash, hash(confirmToken))).get();
   if (!row || row.status !== "pending" || !row.confirmSentAt || Date.now() - row.confirmSentAt.getTime() > confirmLifetime) return null;
-  db.update(newsletterSubscribers).set({ status: "active", confirmedAt: new Date(), confirmTokenHash: null }).where(eq(newsletterSubscribers.id, row.id)).run();
+  db.update(newsletterSubscribers).set({
+    status: "active", confirmedAt: new Date(), confirmTokenHash: null, unsubscribedAt: null, unsubscribeReason: "", needsSync: true,
+  }).where(eq(newsletterSubscribers.id, row.id)).run();
+  pushSoon(row.id);
   return row.email;
 }
 
@@ -82,7 +86,10 @@ export function unsubscribe(unsubscribeToken: string) {
   const row = findByUnsubscribeToken(unsubscribeToken);
   if (!row) return null;
   if (row.status !== "unsubscribed") {
-    getDb().update(newsletterSubscribers).set({ status: "unsubscribed", unsubscribedAt: new Date(), confirmTokenHash: null }).where(eq(newsletterSubscribers.id, row.id)).run();
+    getDb().update(newsletterSubscribers).set({
+      status: "unsubscribed", unsubscribedAt: new Date(), unsubscribeReason: "link", confirmTokenHash: null, needsSync: true,
+    }).where(eq(newsletterSubscribers.id, row.id)).run();
+    pushSoon(row.id);
   }
   return row.email;
 }
@@ -91,7 +98,7 @@ export function unsubscribe(unsubscribeToken: string) {
 
 export function listSubscribers() {
   return getDb().select({
-    id: newsletterSubscribers.id, email: newsletterSubscribers.email, status: newsletterSubscribers.status, source: newsletterSubscribers.source,
+    id: newsletterSubscribers.id, email: newsletterSubscribers.email, status: newsletterSubscribers.status, source: newsletterSubscribers.source, reason: newsletterSubscribers.unsubscribeReason,
     createdAt: newsletterSubscribers.createdAt, confirmedAt: newsletterSubscribers.confirmedAt, unsubscribedAt: newsletterSubscribers.unsubscribedAt,
   }).from(newsletterSubscribers).orderBy(desc(newsletterSubscribers.createdAt)).all();
 }
@@ -103,8 +110,10 @@ export function subscriberCounts() {
   return counts;
 }
 
-export function removeSubscriber(id: string) {
+/** Deletes someone from Resend first, so a failure there never leaves a forgotten copy behind. */
+export async function removeSubscriber(id: string) {
   const row = getDb().select().from(newsletterSubscribers).where(eq(newsletterSubscribers.id, id)).get();
+  if (row) await deleteContact(row.email);
   if (row) getDb().delete(newsletterSubscribers).where(eq(newsletterSubscribers.id, id)).run();
   return row?.email ?? null;
 }

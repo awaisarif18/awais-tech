@@ -1,6 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Metadata } from "next";
-import { notFound, permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import "@fontsource/barlow-semi-condensed/latin-600.css";
@@ -62,7 +62,8 @@ export default async function BlogPostPage({ params }: Props) {
   const post = await loadPost(slug);
   if (!post) {
     const moved = findRedirect(slug);
-    if (moved) permanentRedirect(`/blog/${moved}`);
+    if (moved?.permanent) permanentRedirect(`/blog/${moved.slug}`);
+    if (moved) redirect(`/blog/${moved.slug}`);
     notFound();
   }
 

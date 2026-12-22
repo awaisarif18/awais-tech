@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { analyseContent, slugify } from "../../../lib/blog/content";
 import { runSeoChecks } from "../../../lib/blog/seo";
+import type { SendView } from "../../../lib/newsletter-send";
 import { LocalTime } from "../../local-time";
 import type { LibraryItem as PickedImage } from "../../media/library-types";
 import { importReportKey } from "../../import-markdown";
@@ -14,10 +15,12 @@ import { MediaPicker } from "../../media/media-library";
 import { setMediaAlt } from "../../media/actions";
 import { changeStatusAction, convertMarkdownAction, deletePostAction, publishPostAction, restoreRevisionAction, savePostAction } from "../actions";
 import { editorExtensions } from "./editor-extensions";
+import { ArchivePanel } from "./archive-panel";
 import { AuthorsField, type AuthorOption } from "./authors-field";
 import { SelectionMenu } from "./bubble-menu";
 import { PagesField } from "./pages-field";
 import { HistoryPanel } from "./history-panel";
+import { NewsletterPanel } from "./newsletter-panel";
 import { internalLinksListId, replaceImageEvent } from "./node-views";
 import { SeoPanel } from "./seo-panel";
 import { Toolbar } from "./toolbar";
@@ -48,10 +51,11 @@ type Initial = Omit<EditorFields, "tags"> & {
   authorName: string;
   source: string;
   hasPending: boolean;
+  archivedToId: string | null;
 };
 
 type Review = { id: string; action: "submitted" | "withdrawn" | "changes_requested" | "published"; note: string; createdAt: string; userName: string | null };
-type Change = "submit" | "withdraw" | "request_changes" | "unpublish";
+type Change = "submit" | "withdraw" | "request_changes" | "unpublish" | "archive" | "restore";
 
 const reviewLabels: Record<Review["action"], string> = {
   submitted: "Submitted for review",
@@ -59,6 +63,8 @@ const reviewLabels: Record<Review["action"], string> = {
   changes_requested: "Changes requested",
   published: "Published",
 };
+
+const reviewActions = { submit: "submitted", withdraw: "withdrawn", request_changes: "changes_requested" } as const;
 
 type LibraryItem = { id: string; url: string; alt: string; width: number; height: number };
 type SaveState = "saved" | "dirty" | "saving" | "error";
@@ -71,7 +77,7 @@ const toLocalInput = (iso: string | null) => {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 
-export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks, authorOptions, reviews: initialReviews, livePosts }: {
+export function PostEditor({ initial, canPublish, library: initialLibrary, internalLinks, authorOptions, reviews: initialReviews, livePosts, newsletter }: {
   initial: Initial;
   canPublish: boolean;
   library: LibraryItem[];
@@ -79,6 +85,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   authorOptions: AuthorOption[];
   reviews: Review[];
   livePosts: { id: string; title: string }[];
+  newsletter: { enabled: boolean; sends: SendView[] };
 }) {
   const [fields, setFields] = useState<EditorFields>({ ...initial, tags: initial.tags.join(", ") });
   const [doc, setDoc] = useState<JSONContent>(initial.contentJson);
@@ -93,6 +100,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   const [schedule, setSchedule] = useState(toLocalInput(initial.publishedAt && new Date(initial.publishedAt) > new Date() ? initial.publishedAt : null));
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState(initial.hasPending);
+  const [archivedTo, setArchivedTo] = useState(initial.archivedToId);
 
   const version = useRef(initial.version);
   const latest = useRef({ fields, doc });
@@ -151,8 +159,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     return ok;
   }, [initial.id]);
 
-  // Writers can't change a post while it waits for review or is live.
-  const locked = !canPublish && (status === "review" || status === "published");
+  // Writers can't change a post while it waits for review or is live. Nobody edits an archived one.
+  const locked = status === "archived" || (!canPublish && (status === "review" || status === "published"));
 
   // Autosave a moment after typing stops.
   useEffect(() => {
@@ -280,6 +288,9 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
   const live = status === "published" && publishedAt && new Date(publishedAt) <= new Date();
   const scheduled = status === "published" && publishedAt && new Date(publishedAt) > new Date();
   const cover = library.find((item) => item.id === fields.coverMediaId);
+  const wasLive = Boolean(publishedAt && new Date(publishedAt) <= new Date());
+  // Once readers have seen a post, only editors can restore or delete it.
+  const canRetire = canPublish || !wasLive;
 
   async function withSaved<T>(work: () => Promise<T>) {
     setBusy(true);
@@ -303,16 +314,18 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
     });
   }
 
-  async function changeStatus(change: Change) {
+  async function changeStatus(change: Change, target: string | null = null) {
     if (change === "request_changes" && !note.trim()) return setMessage({ kind: "error", text: "Write a note saying what needs to change." });
     await withSaved(async () => {
-      const result = await changeStatusAction(initial.id, version.current, change, note);
+      const result = await changeStatusAction(initial.id, version.current, change, note, target);
       if (!result.ok) return setMessage({ kind: "error", text: result.error });
       version.current = result.version;
       setPending(false);
       setStatus(result.status);
-      if (change !== "unpublish") {
-        const action = ({ submit: "submitted", withdraw: "withdrawn", request_changes: "changes_requested" } as const)[change];
+      setArchivedTo(change === "archive" ? target : null);
+      if (scheduled && result.status !== "review") setPublishedAt(null);
+      const action = change in reviewActions ? reviewActions[change as keyof typeof reviewActions] : null;
+      if (action) {
         setReviews((current) => [...current, { id: crypto.randomUUID(), action, note: note.trim(), createdAt: new Date().toISOString(), userName: "You" }]);
       }
       setNote("");
@@ -323,6 +336,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
           withdraw: "Withdrawn from review. You can edit it again.",
           request_changes: "Sent back to the writer with your note.",
           unpublish: "Moved back to draft. It’s no longer on the blog.",
+          archive: target ? "Archived. Visitors now go to the post you picked." : "Archived. You can restore it any time.",
+          restore: "Restored to draft. Publish it when it’s ready.",
         }[change],
       });
     });
@@ -403,7 +418,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
         {importReportText && !reportDismissed && <ImportReportBanner text={importReportText} onDismiss={() => { window.sessionStorage.removeItem(importReportKey(initial.id)); setReportDismissed(true); }} />}
         {locked && (
           <p className="studio-alert ed-banner">
-            {status === "review" ? "This post is waiting for review, so it’s read-only. Withdraw it from review to keep editing." : "This post is live. Ask an editor if it needs changes."}
+            {status === "archived" ? "This post is archived, so it’s read-only. Restore it to draft to edit or publish it." : status === "review" ? "This post is waiting for review, so it’s read-only. Withdraw it from review to keep editing." : "This post is live. Ask an editor if it needs changes."}
           </p>
         )}
         {!canPublish && status === "draft" && lastReview?.action === "changes_requested" && (
@@ -459,7 +474,12 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
               {live && pending && <p className="studio-alert studio-alert--ok" style={{ color: "var(--studio-warn)", borderColor: "#5a4a22", background: "#211d13" }}>You have changes that aren’t live yet. Click “Update live post” to publish them.</p>}
               <p className="studio-hint">Written by {initial.authorName}{initial.source !== "manual" && ` · created by ${initial.source}`}</p>
 
-              {canPublish ? (
+              {status === "archived" ? (
+                <>
+                  {canRetire && <button type="button" className="studio-button studio-button--primary" disabled={busy} onClick={() => void changeStatus("restore")}>Restore to draft</button>}
+                  {canPublish && <ArchivePanel key={archivedTo ?? ""} archived wasLive={wasLive} livePosts={livePosts} initialTarget={archivedTo} busy={busy} onArchive={(target) => void changeStatus("archive", target)} />}
+                </>
+              ) : canPublish ? (
                 <>
                   <button type="button" className="studio-button studio-button--primary" disabled={busy || blocking.length > 0} onClick={() => void publish(null)}>
                     {live ? (pending ? "Update live post" : "Republish") : "Publish now"}
@@ -481,7 +501,7 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
                     </div>
                   )}
                 </>
-              ) : status === "draft" || status === "archived" ? (
+              ) : status === "draft" ? (
                 <div className="ed-review-box">
                   <label className="studio-field">
                     <span>Note to the editor (optional)</span>
@@ -494,6 +514,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
                 <button type="button" className="studio-button" disabled={busy} onClick={() => void changeStatus("withdraw")}>Withdraw from review</button>
               ) : null}
               {live && <a className="studio-button studio-button--ghost" href={`/blog/${fields.slug}`} target="_blank" rel="noreferrer">View live post ↗</a>}
+              {live && canPublish && <NewsletterPanel postId={initial.id} enabled={newsletter.enabled} initialSends={newsletter.sends} />}
+              {(canPublish ? status === "draft" || status === "published" : status === "draft" && canRetire) && (
+                <ArchivePanel archived={false} wasLive={wasLive} livePosts={livePosts} initialTarget={null} busy={busy} onArchive={(target) => void changeStatus("archive", target)} />
+              )}
               {reviews.length > 0 && (
                 <details className="ed-timeline" open={status === "review" || lastReview?.action === "changes_requested"}>
                   <summary>Review history ({reviews.length})</summary>
@@ -564,10 +588,10 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
               <button type="button" className="studio-button" onClick={() => setPicker("cover")}>{cover ? "Change cover" : "Choose from media library"}</button>
             </div>
 
-            {status !== "published" && (
+            </fieldset>
+            {status !== "published" && canRetire && (canPublish || status !== "review") && (
               <button type="button" className="studio-button studio-button--danger" onClick={() => void remove()}>Delete post</button>
             )}
-            </fieldset>
           </div>
         )}
       </aside>

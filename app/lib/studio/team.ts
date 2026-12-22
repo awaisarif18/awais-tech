@@ -7,6 +7,7 @@ import { createProfile } from "../blog/authors";
 import { getDb } from "../db";
 import { auditLog, authors, invites, twoFactor, user } from "../db/schema";
 import { logAudit } from "./audit";
+import { emailInvite, emailReset } from "./notify";
 import type { StudioUser } from "./session";
 
 export class TeamError extends Error {}
@@ -56,7 +57,7 @@ export async function createInvite(admin: StudioUser, input: { name: string; ema
   revokeOpen("invite", email);
   const url = issue("invite", { email, name, role: input.role }, admin.id);
   logAudit(admin.id, "team.invite", email, input.role);
-  return url;
+  return { url, email, emailed: await emailInvite({ to: email, name, role: input.role, url, invitedBy: admin.name }) };
 }
 
 export async function createResetLink(admin: StudioUser, userId: string) {
@@ -65,7 +66,7 @@ export async function createResetLink(admin: StudioUser, userId: string) {
   revokeOpen("reset", target.email);
   const url = issue("reset", { email: target.email, name: target.name, role: target.role ?? "writer", userId }, admin.id);
   logAudit(admin.id, "team.reset-link", target.email);
-  return url;
+  return { url, email: target.email, emailed: await emailReset({ to: target.email, name: target.name, url }) };
 }
 
 export function revokeInvite(admin: StudioUser, id: string) {

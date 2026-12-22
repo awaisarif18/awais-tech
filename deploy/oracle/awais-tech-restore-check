@@ -15,6 +15,9 @@ trap 'rm -rf -- "$work"' EXIT
 rclone copyto "$remote/db/daily/$latest" "$work/blog.db.gz"
 gunzip "$work/blog.db.gz"
 echo "Restored $latest"
-echo "Integrity: $(sqlite3 "$work/blog.db" 'PRAGMA integrity_check;')"
+integrity=$(sqlite3 "$work/blog.db" 'PRAGMA integrity_check;')
+echo "Integrity: $integrity"
+[[ $integrity == ok ]] || { echo "The backup is damaged." >&2; exit 1; }
 sqlite3 "$work/blog.db" "SELECT 'Posts: ' || count(*) FROM posts; SELECT 'Users: ' || count(*) FROM user; SELECT 'Images: ' || count(*) FROM media;"
+[[ $(sqlite3 "$work/blog.db" "SELECT (SELECT count(*) FROM posts) > 0 AND (SELECT count(*) FROM user) > 0;") == 1 ]] || { echo "The backup has no posts or no accounts." >&2; exit 1; }
 echo "Images in the bucket: $(rclone lsf "$remote/media" --recursive --files-only 2>/dev/null | wc -l)"

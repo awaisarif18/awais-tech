@@ -1,0 +1,15 @@
+[Unit]
+Description=Test that the newest blog backup restores
+Wants=network-online.target
+After=network-online.target
+OnFailure=awais-tech-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/awais-tech-restore-check
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
