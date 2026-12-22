@@ -14,7 +14,9 @@ let cleaned = false;
 export default class CacheHandler extends FileSystemCache {
   constructor(options) {
     super(options);
-    this.imageDir = path.join(options.serverDistDir, "..", "cache", "resized-images");
+    // proxy.ts gets a handler with no folder or file access. It caches nothing, as without this file.
+    this.enabled = Boolean(options.serverDistDir);
+    if (this.enabled) this.imageDir = path.join(options.serverDistDir, "..", "cache", "resized-images");
   }
 
   // Keys are case-sensitive but some file systems aren't, so file names use hex.
@@ -23,6 +25,7 @@ export default class CacheHandler extends FileSystemCache {
   }
 
   async get(key, context) {
+    if (!this.enabled) return null;
     if (context.kind !== "IMAGE") return super.get(key, context);
     try {
       const file = await readFile(this.imageFile(key));
@@ -35,6 +38,7 @@ export default class CacheHandler extends FileSystemCache {
   }
 
   async set(key, data, context) {
+    if (!this.enabled) return;
     if (data?.kind !== "IMAGE") return super.set(key, data, context);
     const { buffer, ...value } = data;
     const header = Buffer.from(JSON.stringify({ ...value, lastModified: Date.now() }));
