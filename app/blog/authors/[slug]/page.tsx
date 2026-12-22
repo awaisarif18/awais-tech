@@ -14,7 +14,7 @@ import { siteName, siteUrl } from "../../../content/seo";
 import { authorPath, authorSchema, getAuthorBySlug } from "../../../lib/blog/authors";
 import { listPublishedPosts } from "../../../lib/blog/posts";
 import { mediaUrl } from "../../../lib/studio/media";
-import { longDate } from "../../post-article";
+import { longDate } from "../../../lib/blog/dates";
 
 type Props = { params: Promise<{ slug: string }> };
 

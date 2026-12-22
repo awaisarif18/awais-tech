@@ -3,6 +3,7 @@ import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { PagePosts } from "../components/blog-links";
 import { JsonLd } from "../components/json-ld";
 import { CoverArtwork } from "../components/project-cover";
 import { BookingLink, Footer } from "../components/site";
@@ -10,6 +11,9 @@ import { personId, siteUrl } from "../content/seo";
 
 const title = "Zapier Automations for Small Businesses";
 const description = "Zapier automations for small businesses: route leads, onboard clients, approve invoices and catch late shipments. See examples or book a call.";
+
+/** Prebuilt, then refreshed on visits every 5 minutes at most, so scheduled posts appear. */
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title,
@@ -128,6 +132,7 @@ export default function ZapierAutomationPage() {
             </article>
           ))}
         </div>
+        <PagePosts page="/zapier-automation" />
         <section className="case-section case-discovery">
           <h2>Have a workflow in mind?</h2>
           <div className="case-prose">

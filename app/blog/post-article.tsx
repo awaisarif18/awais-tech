@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { analyseContent } from "../lib/blog/content";
+import { longDate } from "../lib/blog/dates";
 import { PostBody } from "../lib/blog/render";
 import { NewsletterForm } from "../components/newsletter-form";
 import { PostToc, ReadingProgress, ShareLinks } from "./post-reading";
@@ -84,8 +85,6 @@ export function Byline({ authors }: { authors: Pick<ArticleAuthor, "name" | "hre
   );
 }
 
-export const longDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Karachi" });
-
 export function PostArticle({ post }: { post: ArticleData }) {
   const stats = analyseContent(post.contentJson);
   const toc = stats.headings.filter((heading) => heading.level <= 3);
@@ -116,7 +115,7 @@ export function PostArticle({ post }: { post: ArticleData }) {
           </header>
           {post.cover && (
             <figure className="post-cover">
-              <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} sizes="(max-width: 1080px) 92vw, 1020px" priority />
+              <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} sizes="(max-width: 1080px) 92vw, 1020px" loading="eager" fetchPriority="high" />
             </figure>
           )}
           <div className="post-layout">

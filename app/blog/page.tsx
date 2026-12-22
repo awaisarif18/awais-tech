@@ -8,11 +8,12 @@ import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "./blog.css";
 import { Footer } from "../components/site";
 import { JsonLd } from "../components/json-ld";
+import { staticArticles } from "../content/post-pages";
 import { homeImage, personId, siteName, siteUrl } from "../content/seo";
 import { bylineText, loadAuthors } from "../lib/blog/authors";
 import { listPublishedPosts, listTagsInUse } from "../lib/blog/posts";
 import { mediaUrl } from "../lib/studio/media";
-import { longDate } from "./post-article";
+import { longDate } from "../lib/blog/dates";
 
 const title = "Blog: AI Tools, Automation and RAG in Practice";
 const description = "Practical write-ups on building AI tools, RAG chatbots and automations that teams can rely on, with real results and the limits I found.";
@@ -24,17 +25,6 @@ export const metadata: Metadata = {
   openGraph: { type: "website", title, description, url: "/blog", siteName, images: [{ url: homeImage, alt: "Awais Arif looking out over mountains at sunset" }] },
   twitter: { card: "summary_large_image" },
 };
-
-/** Articles written as pages in the codebase, listed alongside studio posts. */
-const staticArticles = [
-  {
-    slug: "/forward-deployed-engineer",
-    title: "What Is a Forward Deployed Engineer?",
-    excerpt: "A forward deployed engineer builds software inside a customer’s team. What the role involves, how it differs from similar jobs, and real examples.",
-    publishedAt: new Date("2026-12-15T09:00:00Z"),
-    tags: ["career"],
-  },
-];
 
 export default async function BlogPage({ searchParams }: { searchParams: Promise<{ tag?: string }> }) {
   await connection();
@@ -54,7 +44,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
       minutes: Math.max(1, Math.round(post.contentText.split(/\s+/).filter(Boolean).length / 225)),
       cover: post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null,
     })),
-    ...(activeTag ? [] : staticArticles.map((article) => ({ href: article.slug, title: article.title, excerpt: article.excerpt, author: authors.owner.name, date: article.publishedAt, minutes: 6, cover: null }))),
+    ...(activeTag ? [] : staticArticles.map((article) => ({ href: article.slug, title: article.title, excerpt: article.excerpt, author: authors.owner.name, date: article.publishedAt, minutes: article.minutes, cover: null }))),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
 
   const schema = {

@@ -52,6 +52,9 @@ const content: ServiceContent = {
   },
 };
 
+/** Prebuilt, then refreshed on visits every 5 minutes at most, so scheduled posts appear. */
+export const revalidate = 300;
+
 export const metadata = serviceMetadata(content);
 
 export default function TradeCopierPage() {

@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ProjectKind } from "../content/projects";
 import { personId, siteName, siteUrl } from "../content/seo";
+import { PagePosts } from "./blog-links";
 import { JsonLd } from "./json-ld";
 import { covers, ProjectCover } from "./project-cover";
 import { BookingLink, Footer } from "./site";
@@ -86,6 +87,7 @@ export function ServicePage({ content, children }: { content: ServiceContent; ch
         </section>
         {children}
         <Section section={{ title: "Common questions", body: questions }} />
+        <PagePosts page={path} />
         <section className="case-section case-discovery">
           <h2>{cta.title}</h2>
           <div className="case-prose">

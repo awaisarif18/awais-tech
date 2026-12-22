@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./node_modules/better-sqlite3/prebuilds/linux-*.node"],
   },
+  // The server's release folder is read-only, so refreshed pages are kept in memory only.
+  experimental: { isrFlushToDisk: false },
   images: {
     // Setting localPatterns blocks every other local path, so list them all.
     localPatterns: [

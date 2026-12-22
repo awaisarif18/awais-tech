@@ -18,8 +18,8 @@
 .post-body > :is(h2, h3, h4):first-child { margin-block-start: 0; }
 .post-body :is(h2, h3, h4) + * { margin-block-start: .55em; }
 .post-body p { text-wrap: pretty; overflow-wrap: break-word; }
-.post-body a { color: var(--paper); text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; }
-.post-body a:hover { color: var(--accent); }
+.post-body a:where(:not(.action)) { color: var(--paper); text-decoration-color: var(--accent); text-decoration-thickness: 1.5px; }
+.post-body a:where(:not(.action)):hover { color: var(--accent); }
 .post-body strong { color: var(--paper); }
 .post-body :is(ul, ol) { padding-inline-start: 1.3em; }
 .post-body li + li { margin-block-start: .35em; }

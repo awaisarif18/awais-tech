@@ -55,6 +55,8 @@ export const posts = sqliteTable("posts", {
   authorId: text("author_id").references(() => user.id, { onDelete: "set null" }),
   /** The post suggested under "Continue reading". Null picks one automatically. */
   nextPostId: text("next_post_id"),
+  /** Service pages and case studies that list this post, as site paths (see content/post-pages.ts). */
+  showOn: text("show_on", { mode: "json" }).$type<string[]>().notNull().default([]),
   /** Whose name the public sees. Null means the site owner. */
   bylineId: text("byline_id").references(() => user.id, { onDelete: "set null" }),
   publishedAt: integer("published_at", { mode: "timestamp_ms" }),

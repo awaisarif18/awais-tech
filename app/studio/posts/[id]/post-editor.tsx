@@ -16,6 +16,7 @@ import { changeStatusAction, convertMarkdownAction, deletePostAction, publishPos
 import { editorExtensions } from "./editor-extensions";
 import { AuthorsField, type AuthorOption } from "./authors-field";
 import { SelectionMenu } from "./bubble-menu";
+import { PagesField } from "./pages-field";
 import { HistoryPanel } from "./history-panel";
 import { internalLinksListId, replaceImageEvent } from "./node-views";
 import { SeoPanel } from "./seo-panel";
@@ -34,6 +35,7 @@ export type EditorFields = {
   tags: string;
   authorIds: string[];
   nextPostId: string | null;
+  showOn: string[];
 };
 
 type Initial = Omit<EditorFields, "tags"> & {
@@ -535,6 +537,8 @@ export function PostEditor({ initial, canPublish, library: initialLibrary, inter
               </select>
               <small>Shown as a card at the end of the post. If the chosen post is unpublished later, the automatic pick takes over.</small>
             </label>
+
+            <PagesField value={fields.showOn} onChange={(showOn) => set({ showOn })} />
 
             <div className="studio-field">
               <span>Cover image</span>

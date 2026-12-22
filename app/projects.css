@@ -180,3 +180,9 @@
   .more-projects-list { grid-template-columns: 1fr; }
   .case-actions .action { padding-inline: .78rem; }
 }
+
+/* Blog posts on the homepage, service pages and case studies */
+.blog-links { --case-text: #cdd5da; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; }
+.blog-link-meta { color: var(--muted); font-size: .92rem; }
+.latest-posts { display: grid; gap: clamp(1.5rem, 3vw, 2.6rem); padding-block: clamp(44px, 5.5vw, 86px); border-top: 1px solid var(--rule); }
+.latest-posts .all-projects-link { justify-self: start; margin-block-start: 0; }

@@ -4,6 +4,7 @@ import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PagePosts } from "../../components/blog-links";
 import { CaseArrival } from "../../components/case-arrival";
 import { ClinicDemo } from "../../components/clinic-demo";
 import { LinkPreview } from "../../components/aceternity/link-preview";
@@ -19,6 +20,9 @@ import { projects, surveyLiveAppUrl, type CaseText, type ProjectKind } from "../
 import { personId, siteName, siteUrl } from "../../content/seo";
 
 type CasePageProps = { params: Promise<{ slug: string }> };
+
+/** Prebuilt, then refreshed on visits every 5 minutes at most, so scheduled posts appear. */
+export const revalidate = 300;
 
 export function generateStaticParams() {
   return projects.map(({ slug }) => ({ slug }));
@@ -119,6 +123,7 @@ export default async function CaseStudy({ params }: CasePageProps) {
               </div>
             </section>
           ))}
+          <PagePosts page={`/projects/${project.slug}`} />
           <MoreProjects slug={project.slug} />
           <section className="case-section case-discovery">
             <h2>{project.booking.title}</h2>

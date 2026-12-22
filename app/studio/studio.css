@@ -428,3 +428,10 @@
 .seo-pill--bad { background: #3a1a17; color: var(--studio-danger); }
 .seo-pill--warn { background: #33290f; color: var(--studio-warn); }
 .seo-pill--ok { background: #13302a; color: var(--studio-ok); }
+
+/* Show on pages */
+.ed-pages { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.ed-pages legend { padding: 0; font-weight: 600; }
+.ed-pages > div { display: grid; gap: 0.3rem; margin-block-start: 0.5rem; }
+.ed-pages label { display: flex; gap: 0.5rem; align-items: start; font-size: 0.9rem; font-weight: 400; cursor: pointer; }
+.ed-pages input { flex: none; margin-block-start: 0.25rem; }

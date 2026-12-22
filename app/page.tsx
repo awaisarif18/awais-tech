@@ -12,9 +12,13 @@ import { JsonLd } from "./components/json-ld";
 import { ProjectList } from "./components/project-list";
 import { ServicesList } from "./components/services-list";
 import { BookingLink, Footer } from "./components/site";
+import { LatestPosts } from "./components/blog-links";
 import { FlippingStage } from "./components/text-motion";
 import { socialLinks } from "./content/profile";
 import { homeDescription, homeImage, homeTitle, personId, role, services, siteName, siteUrl } from "./content/seo";
+
+/** Prebuilt, then refreshed on visits every 5 minutes at most, so scheduled posts appear. */
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   alternates: { canonical: `${siteUrl}/` },
@@ -122,6 +126,8 @@ export default function Home() {
             </li>
           </Timeline>
         </section>
+
+        <LatestPosts />
 
         <FAQ />
 

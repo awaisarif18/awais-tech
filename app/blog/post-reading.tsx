@@ -3,6 +3,37 @@
 import { Check, Copy, Link2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
+/** Copies text. Falls back to the older method where the clipboard is blocked, as in some in-app browsers. */
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const field = document.createElement("textarea");
+    field.value = text;
+    field.style.cssText = "position:fixed;inset:0 auto auto 0;opacity:0";
+    document.body.append(field);
+    field.select();
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    } finally {
+      field.remove();
+    }
+  }
+}
+
+/** Runs a copy and reports the result for a moment. */
+function useCopy() {
+  const [result, setResult] = useState<"copied" | "failed" | null>(null);
+  const copy = async (text: string) => {
+    setResult(await copyText(text) ? "copied" : "failed");
+    window.setTimeout(() => setResult(null), 1800);
+  };
+  return [result, copy] as const;
+}
+
 /** A thin bar at the top that fills as the article is read. */
 export function ReadingProgress() {
   const [progress, setProgress] = useState(0);
@@ -65,44 +96,32 @@ export function PostToc({ items }: { items: TocItem[] }) {
 
 /** "#" beside a heading: copies a link to that section. */
 export function HeadingAnchor({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false);
+  const [result, copy] = useCopy();
   return (
     <a
       className="heading-anchor"
       href={`#${id}`}
       aria-label="Copy a link to this section"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(`${window.location.origin}${window.location.pathname}#${id}`);
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1500);
-        } catch {
-          // The link still jumps to the section.
-        }
-      }}
+      // If copying fails, the link still jumps to the section.
+      onClick={() => void copy(`${window.location.origin}${window.location.pathname}#${id}`)}
     >
-      {copied ? <Check size={16} aria-hidden="true" /> : "#"}
+      {result === "copied" ? <Check size={16} aria-hidden="true" /> : "#"}
     </a>
   );
 }
 
 /** A code block with a Copy button. The highlighted HTML comes from the server. */
 export function CodeBlock({ html, language }: { html: string; language: string }) {
-  const [copied, setCopied] = useState(false);
+  const [result, copy] = useCopy();
   return (
     <div className="code-block">
       <div className="code-block-bar">
         <span>{language}</span>
         <button
           type="button"
-          onClick={async (event) => {
-            const code = event.currentTarget.closest(".code-block")?.querySelector("pre")?.textContent ?? "";
-            await navigator.clipboard.writeText(code);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), 1500);
-          }}
+          onClick={(event) => void copy(event.currentTarget.closest(".code-block")?.querySelector("pre")?.textContent ?? "")}
         >
-          {copied ? <><Check size={14} aria-hidden="true" /> Copied</> : <><Copy size={14} aria-hidden="true" /> Copy</>}
+          {result === "copied" ? <><Check size={14} aria-hidden="true" /> Copied</> : result === "failed" ? "Couldn’t copy" : <><Copy size={14} aria-hidden="true" /> Copy</>}
         </button>
       </div>
       <div dangerouslySetInnerHTML={{ __html: html }} />
@@ -112,7 +131,7 @@ export function CodeBlock({ html, language }: { html: string; language: string }
 
 /** Share links: plain links, no tracking scripts. */
 export function ShareLinks({ url, title }: { url: string; title: string }) {
-  const [copied, setCopied] = useState(false);
+  const [result, copy] = useCopy();
   const encoded = encodeURIComponent(url);
   const text = encodeURIComponent(title);
   const link = (href: string, label: string, children: ReactNode) => (
@@ -124,15 +143,8 @@ export function ShareLinks({ url, title }: { url: string; title: string }) {
       {link(`https://www.linkedin.com/sharing/share-offsite/?url=${encoded}`, "LinkedIn", "LinkedIn")}
       {link(`https://x.com/intent/post?url=${encoded}&text=${text}`, "X", "X")}
       {link(`https://wa.me/?text=${text}%20${encoded}`, "WhatsApp", "WhatsApp")}
-      <button
-        type="button"
-        onClick={async () => {
-          await navigator.clipboard.writeText(url);
-          setCopied(true);
-          window.setTimeout(() => setCopied(false), 1500);
-        }}
-      >
-        {copied ? <><Check size={14} aria-hidden="true" /> Copied</> : <><Link2 size={14} aria-hidden="true" /> Copy link</>}
+      <button type="button" onClick={() => void copy(url)}>
+        {result === "copied" ? <><Check size={14} aria-hidden="true" /> Copied</> : result === "failed" ? "Couldn’t copy" : <><Link2 size={14} aria-hidden="true" /> Copy link</>}
       </button>
     </div>
   );

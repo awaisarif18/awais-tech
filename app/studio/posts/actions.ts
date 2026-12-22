@@ -2,9 +2,12 @@
 
 import { getSchema, type JSONContent } from "@tiptap/core";
 import { Node as PMNode } from "@tiptap/pm/model";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { cleanPostPages } from "../../content/post-pages";
 import { blogExtensions } from "../../lib/blog/extensions";
 import { announcePosts } from "../../lib/blog/announce";
+import { pagesWithPosts } from "../../lib/blog/refresh";
 import {
   changeStatus, createPost, deletePost, getRevision, listRevisions, PostError, publishPost, restoreRevision, savePost, type PostPatch, type StatusChange,
 } from "../../lib/blog/posts";
@@ -47,7 +50,13 @@ function cleanPatch(raw: PostPatch): PostPatch {
     tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === "string").slice(0, 8) : [],
     authorIds: Array.isArray(raw.authorIds) ? raw.authorIds.filter((id): id is string => typeof id === "string").slice(0, 5) : undefined,
     nextPostId: typeof raw.nextPostId === "string" && raw.nextPostId ? raw.nextPostId : null,
+    showOn: Array.isArray(raw.showOn) ? cleanPostPages(raw.showOn) : undefined,
   };
+}
+
+/** The homepage, service pages and case studies are prebuilt: rebuild them when the live posts change. */
+function refreshPostPages() {
+  for (const path of pagesWithPosts) revalidatePath(path);
 }
 
 async function run<T extends object>(work: () => T | Promise<T>): Promise<ActionResult<T>> {
@@ -82,6 +91,7 @@ export async function publishPostAction(id: string, version: number, publishAt: 
     if (when && Number.isNaN(when.getTime())) throw new PostError("The publish date is invalid.");
     const result = publishPost(user, String(id), Number(version), when);
     logAudit(user.id, "post.publish", String(id), result.publishedAt.toISOString());
+    refreshPostPages();
     // Live now: tell search engines straight away. Scheduled posts are announced when their time comes.
     if (result.publishedAt <= new Date()) void announcePosts([{ id: String(id), slug: result.slug }]);
     return { version: result.version, publishedAt: result.publishedAt.toISOString() };
@@ -96,6 +106,7 @@ export async function changeStatusAction(id: string, version: number, change: St
     if (!statusChanges.includes(change)) throw new PostError("Unknown status change.");
     const result = changeStatus(user, String(id), Number(version), change, String(note ?? ""));
     logAudit(user.id, `post.${change}`, String(id));
+    if (change === "unpublish") refreshPostPages();
     return result;
   });
 }

@@ -10,7 +10,7 @@ import { getRevisionAction, listRevisionsAction } from "../actions";
 type Revision = { id: string; createdAt: string; note: string; kind: "milestone" | "checkpoint"; editorName: string | null };
 type RevisionData = {
   title: string; slug: string; excerpt: string; contentJson: JSONContent; seoTitle: string; seoDescription: string; focusKeyword: string;
-  canonicalUrl: string; noindex: boolean; coverMediaId: string | null; tags: string[]; authorIds?: string[]; bylineId?: string | null;
+  canonicalUrl: string; noindex: boolean; coverMediaId: string | null; tags: string[]; authorIds?: string[]; bylineId?: string | null; showOn?: string[];
 };
 export type CurrentPost = Omit<RevisionData, "tags"> & { tags: string[] };
 
@@ -89,6 +89,7 @@ function fieldChanges(before: RevisionData, after: CurrentPost, authorNames: (id
   add("Cover image", before.coverMediaId ? "An image" : "", after.coverMediaId ? (after.coverMediaId === before.coverMediaId ? "An image" : "A different image") : "");
   add("Tags", before.tags.join(", "), after.tags.join(", "));
   if (before.authorIds) add("Authors", authorNames(before.authorIds), authorNames(after.authorIds));
+  if (before.showOn) add("Shown on pages", before.showOn.join(", "), (after.showOn ?? []).join(", "));
   return rows;
 }
 

@@ -63,6 +63,7 @@ export default async function EditPostPage({ params }: { params: Promise<{ id: s
           hasPending: post.hasPending,
           authorIds: post.authorIds,
           nextPostId: post.nextPostId,
+          showOn: post.showOn,
         }}
         canPublish={can.publish(user)}
         library={library}

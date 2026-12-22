@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { JSONContent } from "@tiptap/core";
 import { and, asc, count, desc, eq, inArray, lt, lte, ne, notInArray, or, sql } from "drizzle-orm";
+import { cleanPostPages } from "../../content/post-pages";
 import { getDb } from "../db";
 import { authors, media, postAuthors, posts, postReviews, postRevisions, postTags, redirects, tags, user, type reviewActions } from "../db/schema";
 import { can, type StudioUser } from "../studio/session";
@@ -157,6 +158,8 @@ export type PostPatch = {
   authorIds?: string[];
   /** The post suggested under "Continue reading". Null picks one automatically. */
   nextPostId?: string | null;
+  /** Service pages and case studies that list this post. */
+  showOn?: string[];
 };
 
 function setTags(postId: string, names: string[]) {
@@ -194,6 +197,7 @@ function validatePatch(current: PostRow, patch: PostPatch): CleanPatch {
   return {
     ...patch,
     authorIds,
+    showOn: patch.showOn && cleanPostPages(patch.showOn),
     slug,
     title: patch.title.trim().slice(0, 200),
     excerpt: patch.excerpt.trim().slice(0, 400),
@@ -224,6 +228,7 @@ function applyPatch(current: PostRow, patch: CleanPatch, version: number) {
     noindex: patch.noindex,
     coverMediaId: patch.coverMediaId,
     nextPostId: patch.nextPostId === undefined ? current.nextPostId : patch.nextPostId,
+    showOn: patch.showOn ?? current.showOn,
     pendingJson: null,
     updatedAt: new Date(),
     version,
@@ -281,7 +286,7 @@ function revisionData(post: EditablePost): RevisionData {
   return {
     title: view.title, slug: view.slug, excerpt: view.excerpt, contentJson: view.contentJson as JSONContent,
     seoTitle: view.seoTitle, seoDescription: view.seoDescription, focusKeyword: view.focusKeyword, canonicalUrl: view.canonicalUrl,
-    noindex: view.noindex, coverMediaId: view.coverMediaId, tags: view.tags, authorIds: view.authorIds, nextPostId: view.nextPostId,
+    noindex: view.noindex, coverMediaId: view.coverMediaId, tags: view.tags, authorIds: view.authorIds, nextPostId: view.nextPostId, showOn: view.showOn,
   };
 }
 
@@ -549,6 +554,21 @@ export function getRelatedPosts(post: { id: string; tagSlugs: string[] }, exclud
   const rows = db.select({ id: posts.id, slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription, publishedAt: posts.publishedAt, cover: media })
     .from(posts).leftJoin(media, eq(posts.coverMediaId, media.id)).where(inArray(posts.id, ranked.map((row) => row.id))).all();
   return ranked.map((row) => rows.find((item) => item.id === row.id)!).filter(Boolean);
+}
+
+/** The newest live posts a visitor should be pointed to, for the homepage or for one service page or case study. */
+export function listPostsFor(options: { page?: string; limit: number }) {
+  const onPage = options.page ? sql`exists (select 1 from json_each(${posts.showOn}) where value = ${options.page})` : undefined;
+  return getDb()
+    .select({
+      slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription,
+      publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, contentText: posts.contentText,
+    })
+    .from(posts)
+    .where(and(isLive(), eq(posts.noindex, false), onPage))
+    .orderBy(desc(posts.publishedAt))
+    .limit(options.limit)
+    .all();
 }
 
 /** Live posts, newest first, optionally by tag or by credited author. */
