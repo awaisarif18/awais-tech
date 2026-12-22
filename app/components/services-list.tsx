@@ -5,16 +5,14 @@ import { services } from "../content/seo";
 import { ServiceStage } from "./service-stage";
 import "./services-list.css";
 
-// Service cards shared by the homepage and /projects. Each card plays the service at work once
+// Service cards on /projects. Each card plays the service at work once
 // (classes s1–s6 are the steps, see services-list.css), a moment after the card before it.
-// Anchors only on the homepage.
-export function ServicesList({ anchors = false }: { anchors?: boolean }) {
+export function ServicesList() {
   return (
     <div className="services-list">
       {services.map(({ id, name, summary, proof, link }, index) => (
         <article
           key={id}
-          id={anchors ? id : undefined}
           className="service-card"
           style={{ "--d": `${(index % 3) * .2}s` } as CSSProperties}
         >

@@ -1,4 +1,4 @@
-/* Service cards: a "live proof" demo on top, text below. Shared by the homepage and /projects. */
+/* Service cards: a "live proof" demo on top, text below. Used on /projects. */
 .services-list { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
 /* Each card spans two subgrid rows, so stages and bodies line up across a row. */
 .service-card { display: grid; grid-column: span 2; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; border: 1px solid var(--rule); background: #111b23; transition: border-color .3s ease, background .3s ease, transform .3s ease; }

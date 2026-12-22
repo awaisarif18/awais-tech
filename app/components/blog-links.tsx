@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { longDate } from "../lib/blog/dates";
-import { latestPosts, postsForPage, type PostLink } from "../lib/blog/post-links";
+import { postsForPage, type PostLink } from "../lib/blog/post-links";
 
 function PostCards({ posts }: { posts: PostLink[] }) {
   return (
@@ -15,17 +15,6 @@ function PostCards({ posts }: { posts: PostLink[] }) {
         </Link>
       ))}
     </div>
-  );
-}
-
-/** The newest posts on the homepage. */
-export function LatestPosts() {
-  return (
-    <section className="section-shell latest-posts" aria-labelledby="latest-posts-title">
-      <h2 id="latest-posts-title" className="section-title">Latest From the Blog</h2>
-      <PostCards posts={latestPosts()} />
-      <Link className="service-link all-projects-link" href="/blog">All posts <ArrowRight size={16} aria-hidden="true" /></Link>
-    </section>
   );
 }
 

@@ -38,3 +38,17 @@ export const experience = [
     contribution: "For a medical consultancy, I built the site, set up the domain, and gave patients a way to book appointments online.",
   },
 ];
+
+export const bio = [
+  "I studied computer science at COMSATS. Outside engineering, I take my camera into the mountains.",
+  "I’m based in Lahore, Pakistan. I take on remote freelance projects and I’m open to full-time roles.",
+];
+
+export const approach = {
+  intro: "I work with the people who do the job today. They help me spot the exceptions and check the first version against their own work.",
+  steps: [
+    { title: "Start With a Real Example", text: "Walk through a survey response, a document question, or a record your team reviews." },
+    { title: "Agree on a Good Result", text: "Pick examples to test and decide which cases still need someone’s judgment." },
+    { title: "Prototype, Pilot, Release", text: "Build one useful part and test it on your examples. Pilot it with the people who do the work, then release it into the full workflow." },
+  ],
+};

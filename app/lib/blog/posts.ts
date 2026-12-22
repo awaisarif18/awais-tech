@@ -737,8 +737,10 @@ export function listPostsFor(options: { page?: string; limit: number }) {
     .select({
       slug: posts.slug, title: posts.title, excerpt: posts.excerpt, seoDescription: posts.seoDescription,
       publishedAt: posts.publishedAt, updatedAt: posts.updatedAt, contentText: posts.contentText,
+      coverFocus: posts.coverFocus, cover: media,
     })
     .from(posts)
+    .leftJoin(media, eq(posts.coverMediaId, media.id))
     .where(and(isLive(), eq(posts.noindex, false), onPage))
     .orderBy(desc(posts.publishedAt))
     .limit(options.limit)

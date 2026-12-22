@@ -7,7 +7,6 @@ import { homeDescription, homeTitle, siteName, siteUrl } from "./content/seo";
 import "@fontsource-variable/zalando-sans-expanded/wght.css";
 import "@fontsource-variable/source-sans-3/wght.css";
 import "./globals.css";
-import "./home.css";
 import "./projects.css";
 import "./aceternity.css";
 
@@ -27,10 +26,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head><script dangerouslySetInnerHTML={{ __html: readingScript }} /></head>
       <body>
         <a className="skip-link" href="#main">Skip to Content</a>
-        <SiteChrome>
+        <SiteChrome exceptHome>
           <div className="site-cubes" aria-hidden="true"><DeferredCubes /></div>
-          <Navigation />
         </SiteChrome>
+        <SiteChrome><Navigation /></SiteChrome>
         {children}
       </body>
     </html>

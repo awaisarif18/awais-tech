@@ -13,12 +13,12 @@ export function FloatingNav({ home, links }: { home: ReactNode; links: NavLink[]
   const reduced = useReducedMotion();
   const shown = visible || focused;
 
-  // Hidden over the hero so it never covers the name; visible once the page is scrolled 5% down.
+  // Hidden over the hero so it never covers the name; visible after half a screen, or 5% of a shorter page.
   // Also checked on load and pageshow, because a restored scroll position can arrive without a scroll event.
   useEffect(() => {
     const update = () => {
       const range = document.documentElement.scrollHeight - window.innerHeight;
-      setVisible(range > 0 && window.scrollY / range >= .05);
+      setVisible(range > 0 && window.scrollY >= Math.min(range * .05, window.innerHeight / 2));
     };
     const timer = window.setTimeout(update);
     const events = ["scroll", "resize", "load", "pageshow"] as const;

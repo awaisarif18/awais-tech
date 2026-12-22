@@ -5,7 +5,8 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { JsonLd } from "../components/json-ld";
-import { BookingLink, Footer } from "../components/site";
+import { BookingLink } from "../components/booking-link";
+import { Footer } from "../components/site";
 import { homeImage, personId, role, siteName, siteUrl } from "../content/seo";
 
 const path = "/forward-deployed-engineer";

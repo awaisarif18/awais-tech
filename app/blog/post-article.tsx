@@ -10,7 +10,8 @@ import { PostBody } from "../lib/blog/render";
 import { NewsletterForm } from "../components/newsletter-form";
 import { PostToc, ReadingProgress, ShareLinks } from "./post-reading";
 import { ReadingToggle } from "./reading-mode";
-import { BookingLink, Footer } from "../components/site";
+import { BookingLink } from "../components/booking-link";
+import { Footer } from "../components/site";
 
 export type ArticleData = {
   title: string;

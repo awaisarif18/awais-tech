@@ -71,18 +71,6 @@
 .tilt-item { transform: scale(1.035); transition: transform .28s ease-out; }
 .tilt-body[data-tilted] .tilt-item { transform: translateZ(10px) scale(1.065); }
 
-.word-cover {
-  position: relative;
-  white-space: nowrap;
-  color: var(--teal);
-  text-decoration: underline;
-  text-decoration-color: #92c6b865;
-  text-decoration-thickness: 1px;
-  text-underline-offset: .17em;
-}
-
-.word-cover-beam { position: absolute; inset: auto 0 -.12em; block-size: 1px; transform-origin: left; background: var(--teal); pointer-events: none; }
-
 .link-preview-position { z-index: 30; }
 .link-preview {
   inline-size: min(230px, calc(100vw - 40px));

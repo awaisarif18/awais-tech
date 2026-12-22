@@ -3,16 +3,14 @@ import Link from "next/link";
 import { projects } from "../content/projects";
 import { ProjectCover } from "./project-cover";
 
-// The alternating project spreads used on the homepage and on /projects.
-export function ProjectList({ headingLevel = "h3" }: { headingLevel?: "h2" | "h3" }) {
-  const Heading = headingLevel;
-
+// The alternating project spreads on /projects.
+export function ProjectList() {
   return (
     <div className="project-list">
       {projects.map((project) => (
         <article key={project.slug} className="spread">
           <div className="spread-copy">
-            <Heading><Link className="spread-title" href={`/projects/${project.slug}`}>{project.title}</Link></Heading>
+            <h2><Link className="spread-title" href={`/projects/${project.slug}`}>{project.title}</Link></h2>
             <div className="spread-notes">
               <p>{project.summary}</p>
               <p className="project-proof">{project.proof}</p>

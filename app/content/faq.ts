@@ -1,9 +1,6 @@
-import { Plus } from "lucide-react";
-import Link from "next/link";
-
 type Question = { question: string; answer: string; link?: { href: string; label: string } };
 
-const questions: Question[] = [
+export const faqQuestions: Question[] = [
   {
     question: "What Does a Forward Deployed AI Engineer Do?",
     answer: "I work directly with your team to understand a manual workflow, build the software around it, and test it on examples you already handle. I focus on document review, knowledge-base chatbots, and survey analysis.",
@@ -31,19 +28,3 @@ const questions: Question[] = [
     answer: "I test it against examples your team has reviewed, including cases people disagree on. Depending on the task, I’ll show the source behind an answer, let reviewers correct a tag, or send uncertain results to a person.",
   },
 ];
-
-export function FAQ() {
-  return (
-    <section className="section-shell faq" id="faq" aria-labelledby="faq-title">
-      <h2 className="section-title" id="faq-title">Frequently Asked Questions</h2>
-      <div className="faq-list">
-        {questions.map(({ question, answer, link }) => (
-          <details key={question} name="portfolio-faq">
-            <summary>{question}<Plus aria-hidden="true" size={20} /></summary>
-            <p>{answer}{link && <> <Link href={link.href}>{link.label}</Link></>}</p>
-          </details>
-        ))}
-      </div>
-    </section>
-  );
-}

@@ -9,7 +9,7 @@ export const personId = `${siteUrl}/#awais-arif`;
 type Service = {
   id: string;
   name: string;
-  // description: the full text for structured data and llms.txt; summary and proof: the homepage card.
+  // description: the full text for structured data and llms.txt; summary and proof: the homepage row and the card on /projects.
   description: string;
   summary: string;
   proof: string;
@@ -29,7 +29,7 @@ export const services: Service[] = [
     id: "rag-chatbot-development",
     name: "RAG Chatbot Development",
     summary: "Answers from your documents and shows the page behind every claim.",
-    proof: "93.75% Hit@1 · 100% Hit@5 on held-out questions",
+    proof: "Right page first for 30 of 32 test questions",
     description: "I build document chatbots that use retrieval-augmented generation (RAG) to answer questions from your PDFs or internal knowledge base. Each answer can point to the source passage so your team can check it.",
     link: { href: "/rag-chatbots", label: "See how I build RAG chatbots" },
   },

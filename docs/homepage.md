@@ -1,0 +1,42 @@
+# The homepage: one night in the mountains
+
+Scrolling the homepage takes you from sunset, through the night, to sunrise. The booking button waits in the morning light. `app/page.tsx` lists the scenes in order, and each one is a file in `app/components/home/`.
+
+| Time | Scene | File | Where its words live |
+|---|---|---|---|
+| 5:12 pm | Sunset, name and booking button | `hero.tsx` | `app/content/seo.ts` (role), the file itself |
+| 6:05 pm | Survey Theme Analysis, with the review demo | `survey.tsx`, `survey-slips.tsx`, `review-words.ts` | `app/content/projects.ts` |
+| 7:10 pm | Pakistan North Travel AI | `river.tsx` | `app/content/projects.ts` |
+| 8:00 pm | 32 lights, one for each test question | `valley.tsx` | the file itself |
+| 8:50 pm | Clinic Waitlist Automation, with the calendar | `clinic.tsx`, `clinic-week.tsx` | `app/content/projects.ts` |
+| 9:30 pm | TradeSync Pro, with the size slider | `trade.tsx`, `trade-sizes.tsx` | `app/content/projects.ts` |
+| 10:04 pm to 12:18 am | Overnight AI Build Lab | `build-lab.tsx`, `build-times.ts` | `app/content/projects.ts` |
+| 1:40 am | Services | `services.tsx` | `app/content/seo.ts` |
+| 5:20 am | How I Work, the trail | `trail.tsx` | `app/content/profile.ts` |
+| 5:50 am | Experience | `experience.tsx` | `app/content/profile.ts` |
+| 6:20 am | Latest posts | `posts.tsx` | the blog |
+| 6:40 am | Questions | `questions.tsx` | `app/content/faq.ts` |
+| 6:45 to 7:02 am | Sunrise and booking | `sunrise.tsx` | the file itself |
+
+The valley's "30 of 32" is the same result as "93.75% Hit@1" in the case study. If the test is run again, change both, and `missed` in `valley.tsx`.
+
+## How the sky works
+
+Each scene says which light it stands in and what time it is: `data-sky="ember" data-time="18:05"`. Scenes that stay on screen while you scroll also have `data-end`. `night.ts` reads these, fades from one sky to the next, and moves the clock, the stars and the few things that follow the scroll. The sky colours are the `data-layer` rules in `home.module.css`.
+
+- Skies are listed in page order in `night.ts`. Keep that order, because each new sky fades in over the one before it.
+- A new scene needs `data-sky` and `data-time`, and nothing else.
+- Every scene is complete without JavaScript and with reduced motion: lights on, build finished, sun up. Scrolling only plays the way there.
+
+## Swapping a drawing for a photo
+
+The valley, the trail's hill and the sunrise mountains are drawings from `mountains.ts`. To use a photo:
+
+1. Save it as a wide WebP, about 2400 pixels across, in `public/images/home/`.
+2. In `valley.tsx` or `sunrise.tsx`, replace `<Ridges ... />` with an `<Image>` that has the photo's width, height, an `alt` text and `sizes="100vw"`.
+3. In `home.module.css`, give it the same box as the drawing it replaces (`.land svg` or `.dawn svg`) plus `object-fit: cover`.
+4. In the valley, move the lights onto houses or tents in the photo by replacing `valleyLights` with your own list of spots. `x` and `y` are percentages.
+
+## The photos
+
+`dusk.webp` and `awais.webp` are the same photo at the same size, so the cut-out lines up with the background. Replace them together. The photos in this folder already have their colours adjusted, because colour filters on large images make phones slow.

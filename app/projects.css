@@ -1,3 +1,29 @@
+.services { display: grid; gap: clamp(1.5rem, 4vw, 4rem); padding-block: clamp(44px, 5.5vw, 86px); }
+.service-link { display: inline-block; margin-block-start: .8rem; font-weight: 650; }
+.service-link svg { margin-inline-start: .3rem; vertical-align: -.15em; }
+.service-link:hover { color: var(--teal); }
+.work.projects-page { padding-block-start: clamp(72px, 9vw, 140px); border-top: 0; }
+.work.projects-page > .section-title { margin-block-end: 1rem; }
+.projects-intro { max-inline-size: 58ch; margin-block-end: clamp(32px, 3.4vw, 60px); color: var(--muted); font-size: clamp(1.125rem, 1.5vw, 1.35rem); }
+
+.discovery {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  align-items: center;
+  gap: 2rem 3.2rem;
+  border-block-start: 1px solid var(--rule);
+  padding-block: clamp(56px, 4.5vw, 90px);
+}
+
+.discovery h2 { max-inline-size: 20ch; text-wrap: initial; }
+.discovery p { max-inline-size: 60ch; margin-block-start: 1.05rem; color: var(--muted); }
+.discovery-action p { margin-block-start: .5rem; font-size: .9375rem; }
+.discovery-action .action { min-inline-size: min(237px, 100%); }
+
+@media (max-width: 900px) {
+  .discovery { grid-template-columns: 1fr; }
+}
+
 .work { padding-block: clamp(40px, 3.8vw, 74px); border-top: 1px solid var(--rule); }
 .work > .section-title { margin-block-end: clamp(28px, 2.6vw, 52px); }
 
@@ -124,7 +150,7 @@
 }
 
 .case-shell :is(h1, h2, h3) { font-family: var(--case-heading); font-weight: 600; }
-/* Spreads and cover art default to the homepage display font; inside case pages they use the case heading font. */
+/* Spreads and cover art default to the site's display font; inside case pages they use the case heading font. */
 .case-shell .spread .spread-copy :is(h2, h3), .case-shell .cover-statement { font-family: var(--case-heading); font-weight: 600; letter-spacing: -.01em; }
 .case-topbar { display: flex; justify-content: space-between; align-items: center; padding-block: 1.9rem 1.1rem; border-bottom: 1px solid var(--rule); }
 .case-topbar a { display: inline-flex; align-items: center; gap: .55rem; padding-block: .25rem; font-weight: 650; text-decoration: none; }
@@ -185,8 +211,6 @@
   .case-actions .action { padding-inline: .78rem; }
 }
 
-/* Blog posts on the homepage, service pages and case studies */
+/* Blog posts on service pages and case studies */
 .blog-links { --case-text: #cdd5da; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1rem; }
 .blog-link-meta { color: var(--muted); font-size: .92rem; }
-.latest-posts { display: grid; gap: clamp(1.5rem, 3vw, 2.6rem); padding-block: clamp(44px, 5.5vw, 86px); border-top: 1px solid var(--rule); }
-.latest-posts .all-projects-link { justify-self: start; margin-block-start: 0; }

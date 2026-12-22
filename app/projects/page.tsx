@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { JsonLd } from "../components/json-ld";
 import { ProjectList } from "../components/project-list";
 import { ServicesList } from "../components/services-list";
-import { BookingLink, Footer } from "../components/site";
+import { BookingLink } from "../components/booking-link";
+import { Footer } from "../components/site";
 import { projects } from "../content/projects";
 import { homeImage, personId, siteName, siteUrl } from "../content/seo";
 
@@ -44,7 +45,7 @@ export default function ProjectsPage() {
         <section className="section-shell work projects-page" aria-labelledby="projects-title">
           <h1 id="projects-title" className="section-title">Projects</h1>
           <p className="projects-intro">Case studies of tools I’ve built, with the tests and numbers behind them. Each one shows what I measured and where it still falls short.</p>
-          <ProjectList headingLevel="h2" />
+          <ProjectList />
         </section>
         <section className="section-shell services" aria-labelledby="projects-services-title">
           <h2 id="projects-services-title" className="section-title">Services</h2>

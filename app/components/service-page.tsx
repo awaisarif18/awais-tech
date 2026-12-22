@@ -9,7 +9,8 @@ import { personId, siteName, siteUrl } from "../content/seo";
 import { PagePosts } from "./blog-links";
 import { JsonLd } from "./json-ld";
 import { covers, ProjectCover } from "./project-cover";
-import { BookingLink, Footer } from "./site";
+import { BookingLink } from "./booking-link";
+import { Footer } from "./site";
 
 type Item = { heading?: string; text: ReactNode };
 export type ServiceSection = { title: string; intro?: ReactNode; body: Item[] };

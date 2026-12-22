@@ -6,7 +6,8 @@ import Link from "next/link";
 import { PagePosts } from "../components/blog-links";
 import { JsonLd } from "../components/json-ld";
 import { CoverArtwork } from "../components/project-cover";
-import { BookingLink, Footer } from "../components/site";
+import { BookingLink } from "../components/booking-link";
+import { Footer } from "../components/site";
 import { personId, siteUrl } from "../content/seo";
 
 const title = "Zapier Automations for Small Businesses";

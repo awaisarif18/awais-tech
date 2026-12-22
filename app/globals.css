@@ -81,8 +81,6 @@ img { display: block; }
 .footer-name { display: inline-flex; align-items: center; gap: .65rem; font-weight: 700; text-decoration: none; }
 .brand-logo { block-size: auto; filter: invert(1); }
 .footer-logo { inline-size: 72px; flex: none; }
-.faq summary { list-style: none; cursor: pointer; }
-.faq summary::-webkit-details-marker { display: none; }
 
 .section-shell {
   margin-inline: var(--gutter);
@@ -156,7 +154,6 @@ img { display: block; }
 
 @media (max-width: 680px) {
   :root { --floating-nav-clearance: calc(76px + env(safe-area-inset-top)); }
-  .desktop-break { display: none; }
   .footer-meta { flex-direction: column-reverse; }
   .site-footer nav a { font-size: 0.875rem; }
 }

@@ -1,13 +1,8 @@
 import Link from "next/link";
-import { appointmentUrl, sectionLinks, socialLinks } from "../content/profile";
+import { sectionLinks, socialLinks } from "../content/profile";
 import { LinkPreview } from "./aceternity/link-preview";
-import { NoiseBackground } from "./aceternity/noise-background";
 import { AnalyticsPreferences } from "./analytics-preferences";
 import { BrandLogo } from "./brand-logo";
-
-export function BookingLink() {
-  return <LinkPreview className="action action--primary" url={appointmentUrl} title="Google Calendar appointment"><NoiseBackground primary />Book a Discovery Call</LinkPreview>;
-}
 
 export function Footer() {
   return (
