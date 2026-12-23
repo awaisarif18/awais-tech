@@ -121,19 +121,65 @@
 /* Clinic */
 .clinic { padding-block: clamp(70px, 9vw, 140px); background: linear-gradient(#0c1623, #0c162300 40%); }
 .clinic .wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr); gap: clamp(36px, 6vw, 110px); align-items: center; }
-/* On wide screens the calendar sits first, so the demos don't all line up on the right. */
-.calendar { order: -1; display: grid; justify-items: start; gap: 2rem; }
-.week { inline-size: 100%; padding: clamp(14px, 2vw, 30px); border-radius: 14px; background: #eef1ec; color: #1c2a2e; box-shadow: 0 40px 90px #0009; }
-.week table { inline-size: 100%; border-collapse: collapse; table-layout: fixed; font-size: clamp(.8rem, 1.15vw, 1.05rem); }
-.week caption { padding-block-end: .8rem; text-align: start; font: 700 clamp(1.05rem, 1.7vw, 1.5rem) / 1.2 var(--display); letter-spacing: -.03em; }
-.week th { padding: .5rem .3rem; font-weight: 650; text-align: start; }
-.week td { block-size: clamp(46px, 5vw, 66px); padding: .25rem; border-block-start: 1px solid #c4cdc9; }
-.week td span { display: grid; place-content: center; block-size: 100%; border-radius: 7px; background: #d6dfda; text-align: center; line-height: 1.1; overflow-wrap: anywhere; transition: background .4s, color .4s; }
-.week [data-slot] { font-weight: 700; }
-.week [data-slot="open"] { background: #f5a27c; }
-.week [data-slot="offered"] { background: #ffe0a1; }
-.week [data-slot="filled"] { background: #256b5a; color: #fff; }
-.status { min-block-size: 3em; padding-block-start: .9rem; font-weight: 650; }
+/* An open appointment looks for a patient: a planner page, and three phones in the dark.
+   The planner's rows have fixed heights, because the open slot travels between it and the phones. */
+.story {
+  --row: 44px;
+  --visit: 76px;
+  --between: clamp(10px, 1.5vw, 20px);
+  --drop: clamp(20px, 2.4vw, 32px);
+  /* On wide screens the story sits first, so the demos don't all line up on the right. */
+  order: -1;
+  display: grid;
+  justify-items: start;
+}
+.stageSet { display: grid; justify-items: center; gap: var(--drop); inline-size: 100%; }
+.day { inline-size: 100%; padding: 14px clamp(12px, 1.6vw, 24px); border-radius: 12px; background: #eef1ec; color: #1c2a2e; box-shadow: 0 30px 80px #0009; }
+.day > p { padding-block: .2rem .6rem; font: 700 clamp(1.1rem, 1.7vw, 1.5rem) / 1.2 var(--display); letter-spacing: -.03em; }
+.hour { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); align-items: center; block-size: var(--row); border-block-start: 1px solid #c4cdc9; font-weight: 600; }
+.hour > span { font-variant-numeric: tabular-nums; }
+.hour em { color: #55666a; font-style: normal; font-weight: 400; }
+.slot { block-size: var(--visit); }
+.slot > span { font-weight: 750; }
+.slot > div { position: relative; block-size: calc(100% - 12px); border-radius: 9px; }
+.slot [data-open] { background: #f9d9c4; box-shadow: inset 0 0 0 2px #c2571b; }
+.visit { position: absolute; z-index: 3; inset: 0; display: grid; align-content: center; padding-inline: .9rem; border-radius: 9px; background: #cbd8d1; font-size: .95rem; font-weight: 500; line-height: 1.25; }
+.visit strong { font: 700 clamp(1.15rem, 1.7vw, 1.45rem) / 1.2 var(--display); letter-spacing: -.03em; }
+.newVisit { background: #1f6656; color: #fff; }
+
+.phones { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--between); inline-size: min(100%, 560px); }
+.phone { display: grid; justify-items: center; gap: .6rem; color: #a9b7bf; transition: color .4s; }
+.screen { position: relative; display: grid; align-content: start; justify-items: center; inline-size: 100%; block-size: clamp(168px, 17vw, 236px); padding: 80px 8px 0; overflow: hidden; border: 5px solid #1d2935; border-radius: clamp(18px, 1.9vw, 26px); background: #0a121b; text-align: center; transition: background .5s, box-shadow .6s; }
+/* The speaker slot */
+.screen::before { content: ""; position: absolute; inset: 9px auto auto 50%; inline-size: 30%; block-size: 5px; translate: -50% 0; border-radius: 9px; background: #1d2935; }
+.message { font-size: clamp(.95rem, 1.15vw, 1.08rem); font-weight: 650; line-height: 1.25; text-wrap: balance; }
+.phone:not([data-state="offer"]) .screen { align-content: center; padding-block: 12px 0; }
+.phone[data-state="offer"] { color: var(--paper); }
+.phone[data-state="offer"] .screen { background: linear-gradient(#5b3a22, #2a2230); box-shadow: 0 0 50px 6px #f58a4b66; }
+.phone[data-state="no"] .message { color: #b9c3c8; }
+.phone[data-state="yes"] { color: #dff5ec; }
+.phone[data-state="yes"] .screen { background: linear-gradient(#2c8a74, #174c40); box-shadow: 0 0 60px 8px #4fc7a866; }
+.phone[data-state="yes"] .message { font: 800 clamp(1.6rem, 2.4vw, 2.2rem) / 1 var(--display); letter-spacing: -.04em; }
+.countdown { position: absolute; inset: auto 12% 14px; block-size: 5px; border-radius: 9px; background: #ffcf9f; transform-origin: left; }
+
+/* The open slot. It waits in the planner, then goes from phone to phone. */
+.token { position: absolute; z-index: 4; inset: 0 auto auto 0; display: grid; place-content: center; inline-size: calc((100% - 2 * var(--between)) / 3 - 26px); block-size: 38px; margin-inline-start: 13px; border-radius: 99px; background: var(--sun); color: #1b0d05; font: 800 clamp(1.05rem, 1.5vw, 1.3rem) / 1 var(--display); letter-spacing: -.03em; box-shadow: 0 0 30px 4px #f58a4b80; opacity: 0; translate: calc(var(--turn) * (100% + 26px + var(--between))) 32px; }
+.token[data-shown] { opacity: 1; }
+.token[data-at="planner"], .token[data-at="leaving"] { translate: calc(100% + 26px + var(--between)) calc(-1 * (var(--drop) + 14px + var(--row) + var(--visit) / 2 + 19px)); }
+.token[data-at="leaving"] { background: #2f8a74; color: #fff; box-shadow: 0 0 30px 4px #4fc7a880; }
+.telling { min-block-size: 3.2em; margin-block-start: 1.1rem; font-size: clamp(1.1rem, 1.4vw, 1.25rem); font-weight: 650; line-height: 1.4; text-wrap: balance; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .token { transition: translate .65s cubic-bezier(.5, 0, .2, 1), opacity .3s, background .3s; }
+  .visit[data-falling] { animation: fall 1s cubic-bezier(.5, 0, .9, .5) forwards; }
+  .page[data-live] .newVisit { animation: land .55s var(--ease) backwards; }
+  .phone[data-state="offer"] .screen { animation: buzz .5s .55s linear; }
+  .countdown { animation: runOut 2.1s .3s linear forwards; }
+}
+@keyframes fall { 18% { rotate: -3deg; translate: 0 -8px; opacity: 1; } to { rotate: 22deg; translate: 40px 300px; opacity: 0; } }
+@keyframes land { from { scale: 1.12; opacity: 0; } }
+@keyframes buzz { 15%, 55% { translate: -3px 0; rotate: -1.2deg; } 35%, 75% { translate: 3px 0; rotate: 1.2deg; } }
+@keyframes runOut { to { transform: scaleX(0); } }
 
 /* A picture with a drawing on top. The drawing uses the picture's own pixels, so it stays lined up at any size. */
 .artwork { position: absolute; aspect-ratio: 1586 / 992; }
@@ -226,8 +272,9 @@
 .path { fill: none; stroke: #ffcf97; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p, 1)); }
 .trail .wrap { z-index: 2; display: grid; gap: 1rem; padding-block-start: clamp(110px, 13vw, 190px); }
 .trail .wrap p { max-inline-size: 32ch; font-size: clamp(1.125rem, 1.5vw, 1.35rem); }
-.trail li { position: absolute; z-index: 2; inset: var(--y) auto auto var(--x); inline-size: min(25vw, 340px); padding-block-start: 38px; }
-.trail li::before { content: ""; position: absolute; inset: -9px auto auto 0; inline-size: 18px; aspect-ratio: 1; border-radius: 50%; background: var(--warm); box-shadow: 0 0 0 6px #ffb95c40, 0 0 40px 14px #ff9a3a55; }
+.trail li:not(.switchbacks) { position: absolute; z-index: 2; inset: var(--y) auto auto var(--x); inline-size: min(25vw, 340px); padding-block-start: 38px; }
+.trail li:not(.switchbacks)::before { content: ""; position: absolute; inset: -9px auto auto 0; inline-size: 18px; aspect-ratio: 1; border-radius: 50%; background: var(--warm); box-shadow: 0 0 0 6px #ffb95c40, 0 0 40px 14px #ff9a3a55; }
+.switchbacks, .fold { display: none; }
 .trail h3 { font-size: clamp(1.25rem, 1.9vw, 1.6rem); }
 .trail li p { margin-block-start: .4rem; color: var(--soft); }
 
@@ -286,10 +333,8 @@
   .hero { --fs: 25.4vw; }
   .hero h1 .last { inset-block-end: calc(clamp(24px, 5svh, 56px) + 17.4rem); }
   .survey .wrap, .clinic .wrap, .stage .wrap, .faq .wrap, .services li, .experience li, .posts { grid-template-columns: minmax(0, 1fr); }
-  .calendar { order: 0; }
-  .week { padding-inline: clamp(10px, 3.4vw, 30px); }
-  .week table { font-size: clamp(.7rem, 3.3vw, 1rem); }
-  .week td { padding: .2rem .12rem; }
+  .story { --visit: 68px; order: 0; }
+  .screen { block-size: clamp(172px, 27svh, 200px); padding-inline: 5px; }
   .posts { grid-template-rows: none; }
   .posts a:first-child { grid-row: auto; }
   .river .shot::after { background: linear-gradient(#0a1826b0, #0a182680 45%, #0a1826c0); }
@@ -313,17 +358,42 @@
   .film { inset: 0 0 auto; block-size: 60svh; mask-image: linear-gradient(#0000, #000 14% 54%, #0000 80%); }
   .film .artwork { inset: 43% auto auto 0; inline-size: 205cqh; translate: calc(-15% * (1 - var(--light)) + (102cqw - 100%) * var(--light)) calc(-70% + var(--light) * 36%); }
   .film::after { content: none; }
-  .trail { block-size: auto; }
-  .page .portrait { inset: 210px auto auto 0; block-size: 520px; object-position: 40% 20%; mask-image: linear-gradient(#0000, #000 26%); }
-  .trail::before { content: none; }
-  .trail > svg { inset-block: 195px auto; block-size: 560px; }
-  .trail .wrap { align-content: start; min-block-size: 700px; padding-block-start: 90px; }
-  .trail ol { position: relative; z-index: 2; display: grid; gap: 1.8rem; padding: 0 var(--pad) 20px; background: #0b1220; }
-  .trail li { position: relative; inset: auto; inline-size: auto; padding: 0 0 0 40px; }
-  .trail li::before { inset-block-start: 5px; }
-  .trail li:not(:last-child)::after { content: ""; position: absolute; inset: 30px auto -26px 8px; border-inline-start: 2px dashed #ffcf9799; }
+  /* The trail winds down the page. He looks down at it from above, with his whole face in view, and each
+     step stands on its own ridge. --p on the list is how far the light has come. */
+  .trail { block-size: auto; overflow: clip; }
+  .trail::before, .trail > svg { display: none; }
+  .trail .wrap { padding-block-start: 90px; }
+  .page .portrait { position: relative; inset: auto; inline-size: 100%; block-size: clamp(330px, 108vw, 460px); margin-block-start: -34px; object-position: 33% 50%; mask-image: linear-gradient(#0000, #000 24%); }
+  .trail { display: grid; }
+  .trail .wrap { order: 0; }
+  .page .portrait { order: 1; }
+  .trail ol { order: 2; position: relative; z-index: 2; display: grid; grid-auto-rows: 1fr; margin-block-start: -70px; }
+  .trail .switchbacks { position: absolute; z-index: 3; pointer-events: none; inset: 0; display: block; }
+  .switchbacks svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+  .switchbacks path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+  .unlit path { stroke: #93a3c0; stroke-width: 2; stroke-dasharray: 1 9; }
+  .lit { clip-path: inset(0 0 calc(100% - 100% * var(--p, 1)) 0); }
+  .lit path { stroke: #ffcf97; stroke-width: 4; }
+  .trail li:not(.switchbacks) { position: relative; inset: auto; inline-size: auto; padding: 100px 22px 74px 17%; }
+  .trail li:nth-child(3):not(.switchbacks) { padding-inline: 22px 17%; }
+  .trail .fold { position: absolute; z-index: -1; inset: 0 0 -1px; display: block; inline-size: 100%; block-size: calc(100% + 1px); }
+  .trail li:nth-child(2) { --on: .13; }
+  /* Behind each ridge is the colour of the one before it. */
+  .trail li:nth-child(3) { --on: .46; background: #1c2848; }
+  .trail li:nth-child(4) { --on: .79; background: #131d37; }
+  .trail li:not(.switchbacks)::before { inset: 104px auto auto 7%; z-index: 3; translate: -50% 0; opacity: clamp(.25, (var(--p, 1) - var(--on)) * 40, 1); }
+  .trail li:nth-child(3)::before { inset-inline-start: 93%; }
+  .trail h3 { font: 700 1.45rem / 1.12 var(--display); letter-spacing: -.035em; }
+  .trail li p { color: #d9dcda; }
   .experience { padding-block-start: 60px; }
   .dawn .sun { inset-inline-start: 78%; }
+}
+
+/* Very short phones: a smaller picture that fades out before the title. */
+@media (max-width: 800px) and (max-height: 600px) {
+  .film { block-size: 285px; mask-image: linear-gradient(#0000, #000 14% 58%, #0000 78%); }
+  .film .artwork { inset-block-start: 45%; }
+  .build h2 { text-shadow: 0 0 6px #04060a, 0 0 18px #04060a; }
 }
 
 /* Short laptop screens: lower mountains, so the last text stays on the bright sky. */

@@ -52,6 +52,7 @@ export function startNight(page: HTMLElement, sky: HTMLElement, clock: HTMLEleme
   const timed = find("[data-time]");
   const [hero, build, trail, dawn] = ["hero", "build", "trail", "dawn"].map((name) => page.querySelector<HTMLElement>(`[data-scene="${name}"]`)!);
   const drifting = find("[data-drift]").map((frame) => ({ frame, photo: frame.firstElementChild as HTMLElement }));
+  const climb = page.querySelector<HTMLElement>("[data-climb]")!;
   const buildClock = page.querySelector<HTMLElement>("[data-build-time]")!;
   const buildSteps = find("[data-build-step]");
   const buildStepTimes = buildSteps.map((step) => minutesOf(step.textContent!.trim().slice(0, 5)));
@@ -66,7 +67,7 @@ export function startNight(page: HTMLElement, sky: HTMLElement, clock: HTMLEleme
 
   function measure() {
     screen = window.innerHeight;
-    boxes = new Map([...timed, ...drifting.map((item) => item.frame)].map((element) => [
+    boxes = new Map([...timed, climb, ...drifting.map((item) => item.frame)].map((element) => [
       element,
       { top: element.getBoundingClientRect().top + window.scrollY, height: element.offsetHeight },
     ]));
@@ -137,6 +138,8 @@ export function startNight(page: HTMLElement, sky: HTMLElement, clock: HTMLEleme
     setProgress(dawn, through(dawn, scroll));
     const trailBox = boxes.get(trail)!;
     setProgress(trail, limit((scroll + screen * .75 - trailBox.top) / (trailBox.height * .8)));
+    const climbBox = boxes.get(climb)!;
+    setProgress(climb, limit((scroll + screen * .68 - climbBox.top) / climbBox.height));
 
     if (scroll < screen * 1.2) hero.style.setProperty("--drift", `${(scroll * .16).toFixed(1)}px`);
     for (const { frame: box, photo } of drifting) {
@@ -152,7 +155,7 @@ export function startNight(page: HTMLElement, sky: HTMLElement, clock: HTMLEleme
 
   /** Back to the finished state that the server sent. */
   function finish() {
-    for (const scene of [build, trail, dawn]) scene.style.removeProperty("--p");
+    for (const scene of [build, trail, climb, dawn]) scene.style.removeProperty("--p");
     hero.style.removeProperty("--drift");
     for (const { photo } of drifting) photo.style.translate = "";
     showBuild(buildEnd);

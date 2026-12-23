@@ -8,7 +8,7 @@ Scrolling the homepage takes you from sunset, through the night, to sunrise. The
 | 6:05 pm | Survey Theme Analysis, with the review demo | `survey.tsx`, `survey-slips.tsx`, `review-words.ts` | `app/content/projects.ts` |
 | 7:10 pm | Pakistan North Travel AI | `river.tsx` | `app/content/projects.ts` |
 | 8:00 pm | 32 lights, one for each test question | `valley.tsx` | the file itself |
-| 8:50 pm | Clinic Waitlist Automation, with the calendar | `clinic.tsx`, `clinic-week.tsx` | `app/content/projects.ts` |
+| 8:50 pm | Clinic Waitlist Automation, with the open slot looking for a patient | `clinic.tsx`, `waitlist-story.tsx` | `app/content/projects.ts` |
 | 9:30 pm | TradeSync Pro, with the trade you can send | `trade.tsx`, `trade-stage.tsx` | `app/content/projects.ts` |
 | 10:04 pm to 12:18 am | Overnight AI Build Lab | `build-lab.tsx`, `build-times.ts` | `app/content/projects.ts` |
 | 1:40 am | Services | `services.tsx` | `app/content/seo.ts` |
@@ -36,6 +36,14 @@ In TradeSync Pro and the Build Lab, light is drawn on top of the picture with an
 - **Build Lab:** the light follows the scroll. In `build-lab.tsx`, `--from`, `--to` and `--at` say when each part lights up, from 0 (brief sent) to 1 (report done). On phones the camera moves too, from the phone to the report.
 
 If you replace either picture, the positions have to be measured again. `desk.webp` is `overnight-ai-build-lab-cover.webp` with the line, the server and the ticks taken out, because the page draws those.
+
+## The waitlist story
+
+`waitlist-story.tsx` plays once when it comes into view, and again when a visitor presses "Cancel the 2:30". The `steps` list holds the sentence and the length of each step. It follows the same order as the case study's demo: a decline, no reply, then a yes.
+
+## How I Work on phones
+
+At 800px and narrower, the steps leave the hillside and stand on ridges of their own, joined by a winding path that lights up as you scroll. Both drawings are in `trail.tsx`.
 
 ## Swapping a drawing for a photo
 
