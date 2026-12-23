@@ -3,9 +3,9 @@
   --demo-positive: var(--teal);
   --demo-neutral: #afb9c3;
   --demo-negative: #f4a28e;
-  --frame: #2b1d18;
-  --well: #1d1310;
-  --rule: #5a4036;
+  --frame: #2e130e;
+  --well: #1f0c08;
+  --rule: #6b3d31;
   scroll-margin-block-start: var(--floating-nav-clearance);
 }
 

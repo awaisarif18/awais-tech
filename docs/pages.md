@@ -26,16 +26,11 @@ The default text styles in `night.module.css` use `:where()`, so any page can ch
 
 The words are in `app/content/projects.ts`. `steps` is the story: each step has a title and one or more paragraphs, and stands left or right of the thread.
 
-`app/components/case/scenes.tsx` says what else happens along the thread, by step number, counted from 0:
+Two case studies follow a thread: a wire (TradeSync Pro) and a line of light (Build Lab). `app/components/case/scenes.tsx` says what happens along it. `scene` is a drawing across the full width that belongs to one step, by number, counted from 0. If you add or remove a step, check that number. `light` is a point of light that travels down while you read.
 
-- `scene`: a drawing across the full width that belongs to one step
-- `demo`: a longer walkthrough after a step. It also becomes the button at the top of the page
-- `token`: something that travels down the thread while you read
-- `splitsAt`: the step where the thread comes apart in two
+The other three have a place of their own. In `scenes.tsx`, `stage` replaces the first picture and `story` replaces the thread. `demo` is the walkthrough inside the story, and gives the first screen a button that leads to it.
 
-If you add or remove a step, check the numbers there.
-
-Two case studies have more than a thread. In `scenes.tsx`, `stage` replaces the first picture and `story` replaces the thread.
+**Survey (`case/paper/`):** a paper-sorting machine. `answers.ts` holds the answers visitors can feed it, each with exactly two parts. The scissors, the tubes and the cabinets all show the one that was chosen. `cabinets.tsx` has one cabinet for each step after the walkthrough, in the same order as the steps. The jars and the reviewer's desk use the walkthrough's sample answers from `survey-demo-data.ts`. `machine.tsx` gives each part `--p`, from 0 to 1, as it comes into view.
 
 **Clinic (`case/clinic/`):** a waiting room with a flip board. `waiting-room.tsx` lists what the board says at the top, and `follow-board.tsx` what it says beside each step. A patient fits in 14 letters, a status in 9.
 

@@ -53,44 +53,25 @@ export function CaseHero({ project }: { project: Project }) {
  */
 export function CaseStory({ project }: { project: Project }) {
   const { kind, steps } = project;
-  const { token, scene, demo, splitsAt, story: Story } = scenes[kind];
+  const { light, scene, story: Story } = scenes[kind];
   if (Story) return <Story steps={steps} />;
   const blocks: ReactNode[] = [];
   let run: ReactNode[] = [];
 
-  let split = false;
-
   const closeRun = () => {
-    if (run.length) blocks.push(<Run key={`run-${blocks.length}`} token={token} split={split}>{run}</Run>);
+    if (run.length) blocks.push(<div key={`run-${blocks.length}`} className={styles.run}><div className={styles.thread} aria-hidden="true">{light && <b />}</div>{run}</div>);
     run = [];
   };
   steps.forEach((step, index) => {
-    if (index === splitsAt) {
-      closeRun();
-      split = true;
-    }
     if (scene?.step === index) {
       closeRun();
       blocks.push(<section key={step.title} className={styles.scene} data-scene={kind}><StepText step={step} />{scene.node}</section>);
     } else {
       run.push(<section key={step.title} className={styles.step} data-side={index % 2 ? "left" : "right"}><StepText step={step} /></section>);
     }
-    if (demo?.after === index) {
-      closeRun();
-      blocks.push(<div key="demo" className={styles.scene}>{demo.node}</div>);
-    }
   });
   closeRun();
   return <div className={`${night.wrap} ${styles.story}`} data-thread={kind}>{blocks}</div>;
-}
-
-function Run({ children, token, split }: { children: ReactNode; token?: string; split: boolean }) {
-  return (
-    <div className={styles.run} data-split={split || undefined}>
-      <div className={styles.thread} aria-hidden="true">{token !== undefined && <b>{token}</b>}</div>
-      {children}
-    </div>
-  );
 }
 
 /** What it was made with, in one line each. */
