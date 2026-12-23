@@ -60,7 +60,7 @@ export function startNight(page: HTMLElement, sky: HTMLElement, clock: HTMLEleme
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let marks: Mark[] = [];
-  let boxes = new Map<HTMLElement, { top: number; height: number }>();
+  let boxes = new Map<HTMLElement, { top: number; height: number; stay: number }>();
   let screen = 0;
   let starsWidth = 0;
   let frame = 0;
@@ -69,13 +69,18 @@ export function startNight(page: HTMLElement, sky: HTMLElement, clock: HTMLEleme
     screen = window.innerHeight;
     boxes = new Map([...timed, climb, ...drifting.map((item) => item.frame)].map((element) => [
       element,
-      { top: element.getBoundingClientRect().top + window.scrollY, height: element.offsetHeight },
+      {
+        top: element.getBoundingClientRect().top + window.scrollY,
+        height: element.offsetHeight,
+        // How long its picture stays on screen. A phone's toolbar can make the screen taller than the picture, or shorter.
+        stay: element.offsetHeight - (element.querySelector<HTMLElement>("[data-hold]")?.offsetHeight ?? screen),
+      },
     ]));
     marks = timed.flatMap((scene): Mark[] => {
-      const { top, height } = boxes.get(scene)!;
+      const { top, height, stay } = boxes.get(scene)!;
       const start = { at: top, minutes: minutesOf(scene.dataset.time!), sky: scene.dataset.sky as Sky };
       if (!scene.dataset.end) return [{ ...start, at: top + height / 2 - screen / 2 }];
-      const end = { at: top + height - screen, minutes: minutesOf(scene.dataset.end) };
+      const end = { at: top + stay, minutes: minutesOf(scene.dataset.end) };
       if (scene !== dawn) return [start, { ...end, sky: start.sky }];
       // Full daylight comes early, before the dark text appears on it.
       return [start, { at: mix(start.at, end.at, .55), minutes: mix(start.minutes, end.minutes, .55), sky: "sunrise" }, { ...end, sky: "sunrise" }];
@@ -90,8 +95,8 @@ export function startNight(page: HTMLElement, sky: HTMLElement, clock: HTMLEleme
 
   /** How far a scene that stays on screen has been scrolled, from 0 to 1. */
   function through(scene: HTMLElement, scroll: number) {
-    const { top, height } = boxes.get(scene)!;
-    return limit((scroll - top) / Math.max(1, height - screen));
+    const { top, stay } = boxes.get(scene)!;
+    return limit((scroll - top) / Math.max(1, stay));
   }
 
   const setProgress = (scene: HTMLElement, value: number) => {
@@ -177,8 +182,8 @@ export function startNight(page: HTMLElement, sky: HTMLElement, clock: HTMLEleme
 
   /** The booking button fades in with the sun, so reaching it with the Tab key brings the daylight too. */
   function wakeUp(event: FocusEvent) {
-    const { top, height } = boxes.get(dawn)!;
-    if (!calm.matches && (event.target as Element).matches(":focus-visible") && through(dawn, window.scrollY) < .9) window.scrollTo({ top: top + height - screen });
+    const { top, stay } = boxes.get(dawn)!;
+    if (!calm.matches && (event.target as Element).matches(":focus-visible") && through(dawn, window.scrollY) < .9) window.scrollTo({ top: top + stay });
   }
 
   function changeMotion() {

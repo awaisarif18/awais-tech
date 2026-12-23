@@ -20,7 +20,7 @@ const at = (value: number) => ({ "--at": value }) as CSSProperties;
 export function BuildLab() {
   return (
     <section className={styles.build} aria-labelledby="overnight-ai-build-lab-title" data-scene="build" data-sky="deep" data-time="22:04" data-end="00:18">
-      <div className={styles.hold}>
+      <div className={styles.hold} data-hold>
         <div className={styles.film}>
           <div className={styles.artwork}>
             <Image src="/images/home/desk.webp" alt="A desk at night: a phone sends a brief, and a finished report leans against the wall" width={1586} height={992} sizes="(max-width: 800px) 115vh, 110vw" />

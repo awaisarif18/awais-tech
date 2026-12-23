@@ -15,7 +15,7 @@ export function Sunrise() {
   return (
     <section className={styles.dawn} aria-labelledby="contact-title" data-scene="dawn" data-sky="first" data-time="06:45" data-end="07:02">
       <span className={styles.landing} id="contact" />
-      <div className={styles.hold}>
+      <div className={styles.hold} data-hold>
         <i className={styles.sun} />
         <Ridges paths={mountains} />
         <div className={styles.wrap}>

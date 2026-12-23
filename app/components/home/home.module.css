@@ -308,14 +308,22 @@
 .faq summary:hover { color: #ffdcba; }
 .faq details p { max-inline-size: 58ch; padding: 0 0 1.1rem 1.15rem; }
 
-/* Sunrise */
-.dawn { block-size: 220svh; color: var(--night-ink); }
+/* Sunrise. The scene is as tall as the screen gets once a phone's toolbar has shrunk. The mountains stand where the
+   smaller screen ends, on ground that fills the rest. */
+.dawn { --toolbar: calc(100lvh - 100svh); --ground: #12222b; block-size: 220svh; color: var(--night-ink); }
 /* Links land here: the point where the sun is fully up. It undoes the space kept for the menu. */
-.landing { position: absolute; inset-block-start: calc(100% - 100svh); scroll-margin-block-start: calc(-1 * var(--floating-nav-clearance)); }
-.dawn .hold { align-items: start; }
+.landing { position: absolute; inset-block-start: calc(100% - 100lvh); scroll-margin-block-start: calc(-1 * var(--floating-nav-clearance)); }
+.dawn .hold { align-items: start; block-size: 100lvh; }
+.dawn .hold::after { content: ""; position: absolute; inset: auto 0 0; block-size: var(--toolbar); background: var(--ground); }
 .page:not([data-live]) .dawn .hold { background: linear-gradient(#7fb0d3, #f2c998 55%, #fde7bd); }
-.dawn svg { position: absolute; inset: auto 0 -1px; inline-size: 100%; block-size: 52%; }
-.dawn .sun { position: absolute; inset: 98% auto auto 70%; inline-size: clamp(110px, 15vw, 230px); aspect-ratio: 1; margin-block-start: calc(var(--p, 1) * -47svh); translate: -50% -50%; border-radius: 50%; background: #fff6da; box-shadow: 0 0 70px 30px #ffe3a6, 0 0 260px 130px #ffc06a99; }
+.dawn svg { position: absolute; inset: auto 0 calc(var(--toolbar) - 1px); inline-size: 100%; block-size: 52%; }
+/* The peaks are dark until the light reaches them. The nearest ridge stays the colour of the ground. */
+.dawn path { fill: color-mix(in srgb, var(--dark), var(--lit) calc(min(1, var(--p, 1) * 1.5) * 100%)); }
+.dawn path:nth-child(1) { --dark: #35375a; --lit: #c98f7c; }
+.dawn path:nth-child(2) { --dark: #272b49; --lit: #8a6a72; }
+.dawn path:nth-child(3) { --dark: #1b2338; --lit: #4b5363; }
+.dawn path:nth-child(4) { --dark: var(--ground); --lit: var(--ground); }
+.dawn .sun { --rise: 47svh; position: absolute; inset: 98svh auto auto 70%; inline-size: clamp(110px, 15vw, 230px); aspect-ratio: 1; translate: -50% calc(-50% - var(--p, 1) * var(--rise)); border-radius: 50%; background: #fff6da; box-shadow: 0 0 70px 30px #ffe3a6, 0 0 260px 130px #ffc06a99; }
 .dawn .wrap { display: grid; gap: 1.2rem; justify-items: start; padding-block-start: clamp(90px, 15svh, 170px); opacity: clamp(0, (var(--p, 1) - .55) * 6, 1); translate: 0 calc((1 - var(--p, 1)) * 60px); }
 .page .dawn h2 { max-inline-size: 13ch; font-size: clamp(2.5rem, min(7vw, 12.5svh), 7rem); }
 .dawn p { max-inline-size: 40ch; font-size: clamp(1.125rem, 1.5vw, 1.35rem); font-weight: 500; }
@@ -386,7 +394,15 @@
   .trail h3 { font: 700 1.45rem / 1.12 var(--display); letter-spacing: -.035em; }
   .trail li p { color: #d9dcda; }
   .experience { padding-block-start: 60px; }
-  .dawn .sun { inset-inline-start: 78%; }
+  /* The sun comes up in the middle, between the button and the mountains. */
+  .dawn { block-size: 175svh; }
+  .dawn .hold { min-block-size: 0; }
+  .dawn svg { block-size: 27svh; }
+  .dawn .sun { --rise: 18svh; inset: 104svh auto auto 50%; inline-size: clamp(130px, 27svh, 250px); }
+  .dawn .wrap { gap: .8rem; padding-block-start: clamp(80px, 13svh, 130px); }
+  .page .dawn h2 { font-size: clamp(2rem, 10.2vw, 3.6rem); }
+  .dawn p { font-size: clamp(1.0625rem, 2.6vw, 1.25rem); }
+  .dawn .button { min-block-size: 56px; }
 }
 
 /* Very short phones: a smaller picture that fades out before the title. */

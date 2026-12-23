@@ -45,6 +45,10 @@ If you replace either picture, the positions have to be measured again. `desk.we
 
 At 800px and narrower, the steps leave the hillside and stand on ridges of their own, joined by a winding path that lights up as you scroll. Both drawings are in `trail.tsx`.
 
+## The sunrise and phone toolbars
+
+A phone's toolbar shrinks as you scroll, which makes the screen taller. In CSS, `svh` is the height with the toolbar and `lvh` the height without it. The sunrise is `lvh` tall and its mountains stand at the `svh` line, on ground that fills the rest, so no strip of sky shows under them. Test changes to this scene at both heights.
+
 ## Swapping a drawing for a photo
 
 The valley, the trail's hill and the sunrise mountains are drawings from `mountains.ts`. To use a photo:
