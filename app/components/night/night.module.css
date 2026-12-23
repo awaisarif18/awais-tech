@@ -48,16 +48,25 @@
 :where(.page) :where(img) { max-inline-size: 100%; block-size: auto; }
 :where(.page) :where(h1, h2) { font: 800 clamp(2.1rem, 4.4vw, 4rem) / 1.02 var(--display); letter-spacing: -.045em; text-wrap: balance; }
 :where(.page) :where(h1) { font-size: clamp(2.5rem, 6.4vw, 6.2rem); }
+@media (width <= 480px) {
+  /* Grows with the screen, so a title that fits on one phone fits on the next. */
+  :where(.page) :where(h1) { font-size: clamp(2rem, 9.7vw, 2.75rem); }
+}
 :where(.page) :where(h3) { font: 700 clamp(1.3rem, 1.8vw, 1.6rem) / 1.12 var(--display); letter-spacing: -.035em; text-wrap: balance; }
 :where(.page) :where(p) { text-wrap: pretty; }
 .page a:hover { text-decoration-color: var(--sun); }
 .page :focus-visible { outline: 3px solid var(--sun); outline-offset: 4px; }
 
 .wrap { position: relative; inline-size: min(100% - 2 * var(--pad), 1360px); margin-inline: auto; }
-.lede { max-inline-size: 42ch; font-size: clamp(1.15rem, 1.6vw, 1.4rem); font-weight: 500; line-height: 1.42; }
-.small { max-inline-size: 58ch; color: var(--soft); font-size: 1rem; line-height: 1.45; }
+/* Widths of titles are in em, not ch: a "ch" is wider in the stand-in font, so lines would break differently until the real one arrives. */
+.lede { max-inline-size: 21.0em; font-size: clamp(1.15rem, 1.6vw, 1.4rem); font-weight: 500; line-height: 1.42; }
+.small { max-inline-size: 29.1em; color: var(--soft); font-size: 1rem; line-height: 1.45; }
 .proof { color: var(--glow); font-weight: 650; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.6rem; font-weight: 650; }
+@media (width <= 480px) {
+  /* One to a line, so the row never changes when the real font arrives. */
+  .links:has(> :nth-child(3)) { flex-direction: column; align-items: start; gap: .2rem; }
+}
 .links a:not(.button), .link { display: inline-flex; align-items: center; min-block-size: 44px; }
 
 .button { display: inline-flex; align-items: center; justify-content: center; min-block-size: 54px; padding: .7rem 1.6rem; border: 0; border-radius: 99px; background: var(--sun); color: #1b0d05; font: 700 1.08rem / 1.2 var(--body); text-decoration: none; cursor: pointer; transition: background .25s, translate .25s; }
@@ -69,7 +78,7 @@
 
 /* The top of a page without a scene */
 .head { display: grid; gap: 1.1rem; justify-items: start; padding-block: clamp(120px, 12vw, 170px) clamp(34px, 4vw, 56px); }
-.head h1 { max-inline-size: 16ch; font-size: clamp(2.4rem, 5.6vw, 5.2rem); }
+.head h1 { max-inline-size: 14.5em; font-size: clamp(2.4rem, 5.6vw, 5.2rem); }
 
 /* Posts chosen for a page */
 .posts { padding-block: clamp(50px, 7vw, 100px); }
@@ -83,7 +92,7 @@
 .end .sun { position: absolute; inset: auto auto 230px 72%; inline-size: clamp(150px, 14vw, 210px); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #fff6da; box-shadow: 0 0 70px 30px #ffe3a6, 0 0 240px 110px #ffc06a80; }
 .end > svg { position: absolute; inset: auto 0 -1px; inline-size: 100%; block-size: 300px; }
 .end .wrap { display: grid; gap: 1.1rem; justify-items: start; }
-.end h2 { max-inline-size: 15ch; font-size: clamp(2.2rem, 5vw, 4.6rem); }
+.end h2 { max-inline-size: 13.6em; font-size: clamp(2.2rem, 5vw, 4.6rem); }
 .end p { max-inline-size: 44ch; font-size: clamp(1.1rem, 1.5vw, 1.3rem); font-weight: 500; }
 .page .end .button { min-block-size: 58px; margin-block-start: .3rem; background: #14202b; color: #fff3dc; }
 .page .end .button:hover { background: #2a3c4c; }

@@ -24,7 +24,7 @@
 .room > .board > p span:nth-child(2) { inline-size: calc(var(--tile) * 13.9); }
 .room > .board > p span:nth-child(3) { inline-size: calc(var(--tile) * 8.9); }
 .room > div:not(.board, .chairs) { z-index: 1; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem clamp(30px, 5vw, 80px); align-items: end; }
-.room h1 { grid-row: span 3; max-inline-size: 11ch; font-size: clamp(2.6rem, 5.8vw, 5.6rem); }
+.room h1 { grid-row: span 3; max-inline-size: 10.0em; font-size: clamp(2.6rem, 5.8vw, 5.6rem); }
 .chairs { position: absolute; inset: auto 0 clamp(14px, 2.2vw, 30px); display: flex; justify-content: center; gap: clamp(8px, 1.6vw, 26px); }
 .chairs svg { flex: none; inline-size: clamp(64px, 7.4vw, 112px); overflow: visible; }
 .seat { fill: #2b6f68; }
@@ -55,7 +55,7 @@
 .follow li[data-lit] { background: #ffd9a0; color: #1b0d05; }
 .follow li[data-now] { box-shadow: 0 0 0 5px #ffb95c40, 0 0 30px 6px #ff9a3a80; }
 .steps > section { display: grid; align-content: center; gap: 1.1rem; min-block-size: 92svh; padding-block: 60px; }
-.steps h2 { max-inline-size: 13ch; font-size: clamp(2rem, 3.9vw, 3.7rem); }
+.steps h2 { max-inline-size: 11.8em; font-size: clamp(2rem, 3.9vw, 3.7rem); }
 .count { display: flex; align-items: center; gap: .9rem; color: var(--glow); font-weight: 650; }
 .count b { font: 900 clamp(4.4rem, 8vw, 8rem) / .8 var(--display); letter-spacing: -.07em; color: #ffd9a0; }
 .trace { margin-block-start: .8rem; color: #14202b; line-height: 1.35; }

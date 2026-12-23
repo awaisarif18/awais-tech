@@ -14,10 +14,12 @@ const range = { seed: 41, frequency: 4.6, base: 760 };
 const far = ridgePaths([
   { ...range, height: 640, fill: "#c6d3e4" }, { ...range, base: 700, height: 400, fill: "var(--rock)" },
   { seed: 17, frequency: 6.2, base: 860, height: 560, fill: "var(--slope)" },
-], 300);
-const near = ridgePaths([{ seed: 23, frequency: 9, base: 900, height: 620, fill: "var(--hill)" }], 320);
+], 200);
+const near = ridgePaths([{ seed: 23, frequency: 9, base: 900, height: 620, fill: "var(--hill)" }], 220);
 
-const surface = road.map((height, index) => `${index ? "L" : "M"}${index * 10} ${Math.round((1 - height) * 1000)}`).join("");
+const down = road.map((height) => Math.round((1 - height) * 1000));
+// Written as small steps from point to point, to keep the page light.
+const surface = `M0 ${down[0]}l${down.slice(1).map((y, index) => `10 ${y - down[index]}`).join(" ")}`;
 const ground = `${surface}V1001H0Z`;
 const heightAt = (x: number) => road[Math.round(x * (road.length - 1))];
 const stand = (x: number) => ({ "--x": x, "--y": heightAt(x) }) as CSSProperties;
@@ -87,8 +89,8 @@ export function RoadTrip({ steps }: { steps: (typeof projects)[number]["steps"] 
                 <linearGradient id="road-ground"><stop offset="0" stopColor="#0d1c1b" /><stop offset=".45" stopColor="#141d24" /><stop offset=".72" stopColor="#2a3542" /><stop offset=".86" stopColor="#8fa6ba" /><stop offset="1" stopColor="#dbe6ee" /></linearGradient>
               </defs>
               <path d={ground} fill="url(#road-ground)" />
-              <path className={styles.asphalt} d={surface} />
-              <path className={styles.dashes} d={surface} />
+              <path id="road-line" className={styles.asphalt} d={surface} />
+              <use className={styles.dashes} href="#road-line" />
             </svg>
             {stops.map(({ name, altitude }, index) => (
               <div key={name} className={styles.stone} style={stand(place(index))}><b>{name}</b><span>{altitude.toLocaleString("en")} m</span></div>
