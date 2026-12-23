@@ -19,7 +19,7 @@ export function CaseHero({ project }: { project: Project }) {
   const main = demo ? undefined : actions.find(({ label }) => label === "Open Live App");
   return (
     <header className={styles.hero}>
-      <Image src={src} alt={alt} width={width} height={height} sizes="100vw" loading="eager" fetchPriority="high" />
+      <Image src={src} alt={alt} width={width} height={height} sizes="(max-width: 800px) 88vw, 100vw" loading="eager" fetchPriority="high" />
       <div className={night.wrap}>
         <h1>{title}</h1>
         <p className={night.lede}>{premise}</p>
