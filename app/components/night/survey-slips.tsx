@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import styles from "./home.module.css";
+import styles from "./survey-slips.module.css";
 import { splitReview } from "./review-words";
 
 const first = "Good flavour. Hard to open.";
@@ -30,7 +30,7 @@ export function SurveySlips() {
   }, [review]);
 
   return (
-    <div className={styles.desk}>
+    <div className={styles.desk} data-typed={shown !== first || undefined}>
       <label htmlFor="home-review">Type a review and watch it come apart</label>
       <textarea id="home-review" ref={field} rows={2} maxLength={180} value={review} onChange={(event) => setReview(event.target.value)} aria-describedby="home-review-note" />
       <div className={styles.tries}>
@@ -45,7 +45,7 @@ export function SurveySlips() {
           </li>
         ))}
       </ul>
-      <p className={styles.small} id="home-review-note">This is a simple word-matching demo, not the model from the case study.</p>
+      <p className={styles.note} id="home-review-note">This is a simple word-matching demo, not the model from the case study.</p>
     </div>
   );
 }

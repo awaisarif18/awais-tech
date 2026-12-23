@@ -3,22 +3,24 @@
 // Adapted from https://ui.aceternity.com/registry/floating-navbar.json.
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 type NavLink = { label: string; href: string; hideInPhoneMenu?: boolean };
 
 export function FloatingNav({ home, links }: { home: ReactNode; links: NavLink[] }) {
+  const pathname = usePathname();
+  const onHome = pathname === "/";
   const [visible, setVisible] = useState(false);
   const [focused, setFocused] = useState(false);
   const reduced = useReducedMotion();
-  const shown = visible || focused;
+  const shown = !onHome || visible || focused;
 
-  // Hidden over the hero so it never covers the name; visible after half a screen, or 5% of a shorter page.
+  // Always there, except on the homepage: hidden over the hero so it never covers the name, then visible after half a screen.
   // Also checked on load and pageshow, because a restored scroll position can arrive without a scroll event.
   useEffect(() => {
     const update = () => {
-      const range = document.documentElement.scrollHeight - window.innerHeight;
-      setVisible(range > 0 && window.scrollY >= Math.min(range * .05, window.innerHeight / 2));
+      setVisible(window.scrollY >= window.innerHeight / 2);
     };
     const timer = window.setTimeout(update);
     const events = ["scroll", "resize", "load", "pageshow"] as const;
@@ -44,7 +46,7 @@ export function FloatingNav({ home, links }: { home: ReactNode; links: NavLink[]
     >
       <Link href="/" className="floating-nav-home" aria-label="Home">{home}</Link>
       {links.map(({ label, href, hideInPhoneMenu }) => (
-        <Link key={href} href={href} className={`floating-nav-link${hideInPhoneMenu ? " floating-nav-wide" : ""}`}>{label}</Link>
+        <Link key={href} href={href} aria-current={pathname === href ? "page" : pathname.startsWith(`${href}/`) ? "true" : undefined} className={`floating-nav-link${hideInPhoneMenu ? " floating-nav-wide" : ""}`}>{label}</Link>
       ))}
     </motion.nav>
   );

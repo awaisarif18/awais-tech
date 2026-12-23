@@ -1,3 +1,23 @@
+/* Stand-ins for the moment before the two fonts arrive: a font every device has, stretched to the same width and height,
+   so lines break in the same places and nothing jumps when the real font appears. */
+@font-face {
+  font-family: "Display Stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Roboto-Bold"), local("Helvetica Bold"), local("Arial");
+  font-weight: 200 900;
+  size-adjust: 125.8%;
+  ascent-override: 76.3%;
+  descent-override: 19.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Body Stand-in";
+  src: local("Arial"), local("ArialMT"), local("Roboto"), local("Helvetica");
+  size-adjust: 92.5%;
+  ascent-override: 110.3%;
+  descent-override: 43.2%;
+  line-gap-override: 0%;
+}
+
 :root {
   color-scheme: dark;
   --ink: #0c1218;
@@ -9,8 +29,8 @@
   --teal: #92c6b8;
   --gutter: clamp(24px, 4.86vw, 96px);
   --floating-nav-clearance: calc(88px + env(safe-area-inset-top));
-  --display: "Zalando Sans Expanded Variable", sans-serif;
-  --body: "Source Sans 3 Variable", sans-serif;
+  --display: "Zalando Sans Expanded Variable", "Display Stand-in", sans-serif;
+  --body: "Source Sans 3 Variable", "Body Stand-in", sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -115,9 +135,11 @@ img { display: block; }
 .action--primary:hover { border-color: #ff9b75; background: #ff9b75; }
 
 .site-footer {
+  margin-inline: 0;
+  padding: clamp(2rem, 4vw, 4.25rem) var(--gutter) 1.3rem;
+  /* The ground below the last mountains. */
+  background: #12222b;
   text-align: center;
-  padding-block: clamp(2rem, 4vw, 4.25rem) 1.3rem;
-  border-top: 1px solid var(--rule);
 }
 
 .footer-name {
@@ -158,6 +180,3 @@ img { display: block; }
   .site-footer nav a { font-size: 0.875rem; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .case-content { opacity: 1 !important; }
-}

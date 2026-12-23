@@ -1,12 +1,9 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../../blog.css";
+import night from "../../../components/night/night.module.css";
 import { Footer } from "../../../components/site";
 import { JsonLd } from "../../../components/json-ld";
 import { homeImage, siteName, siteUrl } from "../../../content/seo";
@@ -71,17 +68,14 @@ export default async function TagPage({ params, searchParams }: Props) {
   return (
     <>
       <JsonLd data={schema} />
-      <main className="case-shell" id="main">
-        <div className="case-topbar">
-          <Link href="/blog"><ArrowLeft size={17} aria-hidden="true" /> Blog</Link>
-          <ReadingToggle />
-        </div>
-        <header className="case-header">
+      <main id="main" className={night.page} data-hour="blog">
+        <header className={`${night.wrap} ${night.head}`}>
           <h1>Posts About {tag.name}</h1>
           <p>{posts.length} {posts.length === 1 ? "post" : "posts"}, newest first.</p>
           <TagNav tags={tags} active={tag.slug} />
+          <ReadingToggle />
         </header>
-        <div className="blog-list">
+        <div className={`${night.wrap} blog-list`}>
           {entries.map((entry) => <PostCard key={entry.href} entry={entry} />)}
           <Pagination base={base} page={list.page} pages={list.pages} />
         </div>

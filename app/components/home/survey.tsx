@@ -1,6 +1,6 @@
 import styles from "./home.module.css";
 import { ProjectCopy } from "./project-copy";
-import { SurveySlips } from "./survey-slips";
+import { SurveySlips } from "../night/survey-slips";
 
 export function Survey() {
   return (

@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../blog.css";
+import night from "../../components/night/night.module.css";
 import { Footer } from "../../components/site";
 import { staticArticles } from "../../content/post-pages";
 import { loadAuthors } from "../../lib/blog/authors";
@@ -48,12 +45,8 @@ export default async function SearchPage({ searchParams }: Props) {
 
   return (
     <>
-      <main className="case-shell" id="main">
-        <div className="case-topbar">
-          <Link href="/blog"><ArrowLeft size={17} aria-hidden="true" /> Blog</Link>
-          <ReadingToggle />
-        </div>
-        <header className="case-header">
+      <main id="main" className={night.page} data-hour="blog">
+        <header className={`${night.wrap} ${night.head}`}>
           <h1>Search the Blog</h1>
           <SearchForm query={query} />
           {query && (
@@ -64,8 +57,9 @@ export default async function SearchPage({ searchParams }: Props) {
             </p>
           )}
           {count === 0 && <TagNav tags={listTagsInUse()} active="" />}
+          <ReadingToggle />
         </header>
-        <div className="blog-list">
+        <div className={`${night.wrap} blog-list`}>
           {list.items.map(({ entry, text }) => (
             <PostCard
               key={entry.href}

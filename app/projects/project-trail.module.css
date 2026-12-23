@@ -1,0 +1,69 @@
+/* Five lamps on a trail. On wide screens the open project's picture stands behind the list, on phones it opens under the title.
+   Nothing between the picture and the stage may be positioned, or the picture would shrink to fit it. */
+.stage { position: relative; isolation: isolate; min-block-size: max(860px, 100svh); padding-block: 128px 80px; overflow: hidden; }
+.stage > div { position: static; }
+.stage h1 { margin-block-end: .7rem; font-size: clamp(1.7rem, 2.3vw, 2.1rem); letter-spacing: -.03em; }
+.trail { display: grid; max-inline-size: 820px; margin-block-start: clamp(28px, 4vw, 48px); }
+.trail li { --stop: 34px; padding-inline-start: 56px; background: repeating-linear-gradient(#93a3c0 0 2px, #0000 2px 9px) 11px 0 / 2px 100% no-repeat; }
+.trail li:first-child { background-position-y: var(--stop); }
+.trail li:last-child { background-size: 2px var(--stop); }
+.trail h2 { font-size: inherit; line-height: inherit; letter-spacing: inherit; }
+.trail button { position: relative; display: block; inline-size: 100%; min-block-size: 68px; padding: 8px 0; border: 0; background: none; color: #bcc4cb; font: 800 clamp(2rem, 3.3vw, 3.1rem) / 1.05 var(--display); letter-spacing: -.05em; text-align: start; cursor: pointer; transition: color .3s; }
+.trail button::before { content: ""; position: absolute; inset: calc(var(--stop) - 9px) auto auto -53px; inline-size: 18px; aspect-ratio: 1; border-radius: 50%; background: #5d6a78; transition: background .4s, box-shadow .4s; }
+.trail :is(li[data-open] button, button:hover) { color: #fff8ea; }
+.trail button:hover::before { background: #c9a06a; }
+.trail li[data-open] button::before { background: var(--warm); box-shadow: 0 0 0 6px #ffb95c40, 0 0 40px 14px #ff9a3a66; }
+
+.more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease); }
+.more > div { overflow: hidden; visibility: hidden; transition: visibility .5s; }
+.more p { max-inline-size: 42ch; }
+.more > div > p:first-of-type { font-size: 1.2rem; }
+.more .picture + p { margin-block-start: 0; }
+.more a { margin-block-end: 14px; }
+li[data-open] .more { grid-template-rows: 1fr; }
+li[data-open] .more > div { visibility: visible; }
+
+.sky { position: absolute; z-index: -2; inset: 0; opacity: 0; transition: opacity .7s; }
+li[data-open] .sky { opacity: 1; }
+.sky[data-kind="survey"] { background: linear-gradient(#17181d, #2c1c18 55%, #542a19); }
+.sky[data-kind="clinic"] { background: linear-gradient(#0a1423, #12283b); }
+.sky[data-kind="travel"] { background: linear-gradient(#0d1a2b, #12283b 55%, #1b3b4b); }
+.sky[data-kind="build"] { background: linear-gradient(#05080e, #1a1009); }
+.sky[data-kind="trade"] { background: linear-gradient(#04100f, #0a2a2d); }
+.picture { position: absolute; z-index: -1; inset: 0 0 0 auto; inline-size: 74%; opacity: 0; mask-image: linear-gradient(90deg, #0000 20%, #000 62%), linear-gradient(#000 72%, #0000); mask-composite: intersect; transition: opacity .7s; }
+.picture img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.picture[data-kind="survey"] { inline-size: 64%; }
+.picture[data-kind="clinic"] { inline-size: 62%; }
+li[data-open] .picture { opacity: 1; }
+li[data-open] .picture[data-kind="clinic"] { opacity: .75; }
+
+/* What each project can become for you */
+.services { padding-block: clamp(72px, 8vw, 120px); background: linear-gradient(#0c1531, #1c2747 60%, #75565d); }
+.services h2 { max-inline-size: 16ch; }
+.services ul { display: grid; margin-block-start: clamp(1.6rem, 3vw, 2.8rem); }
+.services a { display: grid; grid-template-columns: 1.1fr 1fr; gap: .2rem 1.5rem; align-items: baseline; padding-block: .95rem; text-decoration: none; }
+.services strong { font: 700 clamp(1.35rem, 2vw, 1.8rem) / 1.15 var(--display); letter-spacing: -.035em; }
+.services a:hover strong { text-decoration: underline 2px #f58a4b; text-underline-offset: .18em; }
+.services span { color: #dfe3ea; }
+.services em { display: block; color: #ffd0b0; font-style: normal; font-weight: 650; }
+
+@media (width <= 800px) {
+  .stage { min-block-size: 0; padding-block: 104px 56px; }
+  .stage h1 { font-size: 2.5rem; letter-spacing: -.045em; }
+  .trail { max-inline-size: none; margin-block-start: 1.4rem; }
+  .trail li { --stop: 31px; padding-inline-start: 38px; }
+  .trail button { min-block-size: 62px; font-size: clamp(1.45rem, 7vw, 2.4rem); }
+  .trail button::before { inset-inline-start: -35px; }
+  .more, .more > div { transition: none; }
+  li[data-open] .more > div { overflow: visible; }
+  .picture { position: static; inline-size: calc(100% + 38px + 2 * var(--pad)) !important; margin-inline-start: calc(-38px - var(--pad)); margin-block-end: .7rem; mask-image: linear-gradient(#0000, #000 12% 82%, #0000); mask-composite: add; }
+  .picture img { position: static; block-size: auto; aspect-ratio: 1.5; }
+  .services a { grid-template-columns: 1fr; }
+}
+/* Laptops with a short screen: everything a little smaller, so the open project's link stays in view. */
+@media (width > 800px) and (height <= 760px) {
+  .stage { min-block-size: 640px; padding-block: 92px 32px; }
+  .trail { margin-block-start: 1.2rem; }
+  .trail li { --stop: 26px; }
+  .trail button { min-block-size: 52px; padding-block: 4px; font-size: 2.1rem; }
+}

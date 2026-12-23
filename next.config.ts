@@ -9,9 +9,13 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./node_modules/better-sqlite3/prebuilds/linux-*.node"],
   },
-  // The server's release folder is read-only, so refreshed pages are kept in memory only.
-  experimental: { isrFlushToDisk: false },
-  // Keeps resized images on disk, which the line above would otherwise turn off too.
+  experimental: {
+    // The server's release folder is read-only, so refreshed pages are kept in memory only.
+    isrFlushToDisk: false,
+    // Pages load close to only their own styles. By default, the homepage also got those of the service pages.
+    cssChunking: "graph",
+  },
+  // Keeps resized images on disk, which isrFlushToDisk would otherwise turn off too.
   cacheHandler: path.resolve("cache-handler.mjs"),
   images: {
     customCacheHandler: true,

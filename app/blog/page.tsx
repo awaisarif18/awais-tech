@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "./blog.css";
-import { Footer } from "../components/site";
 import { JsonLd } from "../components/json-ld";
+import { NewsletterForm } from "../components/newsletter-form";
+import night from "../components/night/night.module.css";
+import { SunriseEnd } from "../components/night/sunrise-end";
+import { Footer } from "../components/site";
 import { staticArticles } from "../content/post-pages";
 import { homeImage, personId, siteName, siteUrl } from "../content/seo";
 import { loadAuthors } from "../lib/blog/authors";
 import { pageOf, pagePath, tagPath } from "../lib/blog/list-pages";
 import { listPublishedPosts, listTagsInUse } from "../lib/blog/posts";
+import { newsletterEnabled } from "../lib/newsletter";
+import { Camp } from "./camp";
 import { Pagination, PostCard, postEntry, SearchForm, TagNav, type ListEntry } from "./post-list";
 import { ReadingToggle } from "./reading-mode";
 
@@ -33,7 +34,7 @@ const loadList = cache(async () => {
     ...staticArticles.map((article) => ({ href: article.slug, title: article.title, excerpt: article.excerpt, author: authors.owner.name, date: article.publishedAt, minutes: article.minutes, cover: null })),
   ].sort((a, b) => b.date.getTime() - a.date.getTime());
   const top = entries.find((entry) => entry.href === `/blog/${chosen?.slug}`) ?? entries[0];
-  return { top, label: chosen ? "Featured" : "Latest", rest: entries.filter((entry) => entry !== top) };
+  return { top, label: chosen ? "Featured" : "Latest", rest: entries.filter((entry) => entry !== top), newest: entries.slice(0, 3) };
 });
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
@@ -59,7 +60,7 @@ export default async function BlogPage({ searchParams }: Props) {
   const oldTag = tags.find((item) => item.slug === tag);
   if (oldTag) permanentRedirect(tagPath(oldTag.slug));
 
-  const { top, label, rest } = await loadList();
+  const { top, label, rest, newest } = await loadList();
   const list = pageOf(rest, param);
   if (!list) notFound();
   const { page, pages } = list;
@@ -76,24 +77,32 @@ export default async function BlogPage({ searchParams }: Props) {
     blogPost: shown.map((entry) => ({ "@type": "BlogPosting", headline: entry.title, url: `${siteUrl}${entry.href}`, datePublished: entry.date.toISOString() })),
   };
 
+  const intro = (
+    <>
+      <h1>Blog</h1>
+      <p className={night.lede}>Notes from building AI tools and automations for real teams: what worked, what I measured and where things broke.</p>
+    </>
+  );
+
   return (
     <>
       <JsonLd data={schema} />
-      <main className="case-shell" id="main">
-        <div className="case-topbar">
-          <Link href="/"><ArrowLeft size={17} aria-hidden="true" /> Home</Link>
-          <div className="blog-tools"><a href="/blog/rss.xml">RSS</a><ReadingToggle /></div>
-        </div>
-        <header className="case-header">
-          <h1>Blog</h1>
-          <p>Notes from building AI tools and automations for real teams: what worked, what I measured and where things broke.</p>
-          <SearchForm />
+      <main id="main" className={night.page} data-hour="blog">
+        {page === 1 ? <Camp posts={newest}>{intro}</Camp> : <header className={`${night.wrap} ${night.head}`}>{intro}</header>}
+        <div className={`${night.wrap} blog-tools`}>
           <TagNav tags={tags} />
-        </header>
-        <div className="blog-list">
+          <div><a href="/blog/rss.xml">RSS</a><ReadingToggle /></div>
+          <SearchForm />
+        </div>
+        <div className={`${night.wrap} blog-list`}>
           {shown.map((entry) => <PostCard key={entry.href} entry={entry} label={entry === top ? label : undefined} />)}
           <Pagination base="/blog" page={page} pages={pages} />
         </div>
+        {newsletterEnabled() ? (
+          <SunriseEnd title="Get new posts by email" text="Practical notes on AI tools, RAG and automation, when a new post is out. No spam, unsubscribe in one click.">
+            <NewsletterForm source="/blog" bare />
+          </SunriseEnd>
+        ) : <SunriseEnd title="Want this working on your own data?" text="Bring one task and a real example. We can work out what a first version would handle and how you’d know it works." />}
       </main>
       <Footer />
     </>

@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../blog/blog.css";
+import night from "../components/night/night.module.css";
 import { Footer } from "../components/site";
 
 const updated = new Date("2026-12-23T12:00:00Z");
@@ -17,15 +14,12 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <>
-      <main className="case-shell" id="main">
-        <div className="case-topbar">
-          <Link href="/"><ArrowLeft size={17} aria-hidden="true" /> Home</Link>
-        </div>
-        <header className="case-header">
+      <main id="main" className={night.page} data-hour="blog">
+        <header className={`${night.wrap} ${night.head}`}>
           <h1>Privacy</h1>
-          <p>Short version: no ads, no tracking unless you allow it, and your email only if you subscribe. Updated <time dateTime={updated.toISOString()}>23 December 2026</time>.</p>
+          <p className={night.lede}>Short version: no ads, no tracking unless you allow it, and your email only if you subscribe. Updated <time dateTime={updated.toISOString()}>23 December 2026</time>.</p>
         </header>
-        <div className="post-body privacy-body">
+        <div className={`${night.wrap} post-body privacy-body`}>
           <h2>Analytics</h2>
           <p>Google Analytics runs only if you click “Allow Analytics”. It uses cookies to count visits and clicks so I can see which pages are useful. If you decline, or never choose, no analytics code loads. You can change your choice any time with “Analytics Preferences” at the bottom of every page.</p>
 

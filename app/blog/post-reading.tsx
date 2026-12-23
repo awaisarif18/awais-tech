@@ -35,28 +35,6 @@ function useCopy() {
   return [result, copy] as const;
 }
 
-/** A thin bar at the top that fills as the article is read. */
-export function ReadingProgress() {
-  const [progress, setProgress] = useState(0);
-  useEffect(() => {
-    const update = () => {
-      const article = document.querySelector("article");
-      if (!article) return;
-      const rect = article.getBoundingClientRect();
-      const total = rect.height - window.innerHeight;
-      setProgress(total > 0 ? Math.min(1, Math.max(0, -rect.top / total)) : 1);
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
-  return <div className="reading-progress" style={{ transform: `scaleX(${progress})` }} aria-hidden="true" />;
-}
-
 type TocItem = { id: string; text: string; level: number };
 
 /** Desktop: stays beside the text and highlights the section being read. Phones: collapsed. */
@@ -72,10 +50,12 @@ export function PostToc({ items }: { items: TocItem[] }) {
     return () => observer.disconnect();
   }, [items]);
 
+  const current = items.findIndex((item) => item.id === active);
+  // A lamp for each section: lit once you have reached it.
   const list = (
     <ol>
-      {items.map((item) => (
-        <li key={item.id} className={`toc-${item.level}`}>
+      {items.map((item, index) => (
+        <li key={item.id} className={`toc-${item.level}`} data-read={index < current || undefined}>
           <a href={`#${item.id}`} aria-current={active === item.id ? "location" : undefined}>{item.text}</a>
         </li>
       ))}

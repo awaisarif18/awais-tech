@@ -1,0 +1,135 @@
+/* Case studies: a picture, then the story along one thread. Each project has its own thread:
+   a wire, a paper strip, a waitlist, a river, a line of light. See docs/pages.md. */
+
+.hero { position: relative; display: grid; align-items: end; min-block-size: clamp(640px, 94svh, 900px); padding-block: 120px 40px; }
+.hero > img { position: absolute; z-index: 0; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; mask-image: linear-gradient(#000 58%, #0000); }
+.hero::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(75deg, color-mix(in srgb, var(--top) 88%, #0000) 8%, #0000 58%), linear-gradient(#0000 30%, var(--top) 96%); }
+.hero > div { z-index: 2; display: grid; gap: .9rem; justify-items: start; }
+.hero h1 { max-inline-size: 11ch; }
+
+/* The story */
+.story { --gap: 76px; padding-block: 40px 90px; }
+.run { position: relative; }
+.step { position: relative; display: grid; align-content: center; min-block-size: 340px; padding-block: 48px; }
+.step[data-side="right"] { padding-inline-start: calc(50% + var(--gap)); }
+.step[data-side="left"] { padding-inline-end: calc(50% + var(--gap)); }
+.text { display: grid; gap: 1rem; justify-items: start; }
+.text h2 { max-inline-size: 17ch; font-size: clamp(1.9rem, 3.1vw, 3rem); }
+.text p { max-inline-size: 56ch; color: #dde3e1; font-size: clamp(1.125rem, 1.35vw, 1.25rem); line-height: 1.5; }
+.text strong { color: #fff8ea; }
+.text strong[data-tone] { color: var(--glow); }
+
+/* No z-index and no translate here: they would trap the travelling light under the stops. */
+.thread { --at: 50%; --wide: 5px; position: absolute; inset: 0 auto 0 calc(var(--at) - var(--wide) / 2); inline-size: var(--wide); }
+/* A light that keeps to the middle of the screen, so it travels along the thread while you read. */
+.thread b { position: sticky; z-index: 3; inset-block-start: 48svh; display: grid; place-content: center; inline-size: 26px; block-size: 26px; margin-inline-start: calc(50% - 13px); border-radius: 99px; background: #fff0dc; box-shadow: 0 0 0 7px #ffb27a55, 0 0 44px 14px #ff8a3d; }
+/* A stop for each step */
+.step::before { content: ""; position: absolute; z-index: 2; inset: calc(50% - 9px) auto auto calc(50% - 9px); inline-size: 18px; aspect-ratio: 1; border-radius: 50%; }
+
+[data-thread="trade"] .thread { background: #ffb27a; box-shadow: 0 0 26px 5px #ff8a3d80; }
+[data-thread="trade"] .step::before { background: #ffb27a; box-shadow: 0 0 0 5px #04100f, 0 0 0 7px #ffb27a; }
+[data-thread="trade"] .run:first-child .thread { inset-block-start: -90px; }
+
+[data-thread="build"] .thread { background: repeating-linear-gradient(#ffd98a 0 5px, #0000 5px 14px); }
+[data-thread="build"] .thread::before { content: ""; position: absolute; inset: 0; border-radius: 9px; background: #ffe3a0; box-shadow: 0 0 24px 5px #ffb44a80; transform-origin: top; }
+[data-thread="build"] .step::before { background: #ffe9b8; box-shadow: 0 0 0 7px #ffb44a40, 0 0 26px 8px #ffb44a80; }
+
+[data-thread="clinic"] .thread { --wide: 3px; border-inline-start: 3px dashed #7f97ab; }
+[data-thread="clinic"] .thread b { inline-size: 92px; block-size: 42px; margin-inline-start: -46px; background: #f58a4b; box-shadow: 0 0 34px 6px #f58a4b80; color: #1b0d05; font: 800 1.25rem / 1 var(--display); letter-spacing: -.03em; }
+[data-thread="clinic"] .step::before { background: #10243a; border: 3px solid #a9bccb; }
+
+/* The river is one bend of water, repeated. */
+[data-thread="travel"] .thread { --wide: 96px; background: url("river-bend.svg") 50% 0 / 96px 420px repeat-y; mask-image: linear-gradient(#0000, #000 60px calc(100% - 60px), #0000); }
+[data-thread="travel"] .step::before { display: none; }
+
+/* A torn strip of paper that comes apart into the two opinions on it */
+[data-thread="survey"] .thread { --wide: 34px; background: url("strip.svg") 0 0 / 34px 300px repeat-y; }
+[data-thread="survey"] .run[data-split] .thread { --wide: 74px; background: url("strip-good.svg") 0 0 / 34px 300px repeat-y, url("strip-bad.svg") 100% 0 / 34px 260px repeat-y; }
+[data-thread="survey"] .step::before { display: none; }
+
+/* A drawing or a walkthrough across the whole width */
+.scene { position: relative; z-index: 1; display: grid; gap: clamp(24px, 3vw, 40px); padding-block: 48px; }
+.scene > :only-child { margin-block-end: 0; }
+
+.gateway { display: grid; gap: 1rem; justify-items: start; }
+.gateway ol { display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr; inline-size: 100%; max-inline-size: 1080px; margin-block-end: .8rem; }
+.gateway li { position: relative; padding: 46px 22px 0 0; color: #c9d4d0; font-size: 1.05rem; line-height: 1.38; transition: opacity .4s; }
+.gateway li::before { content: ""; position: absolute; inset: 12px 0 auto 0; block-size: 5px; background: #ffb27a; box-shadow: 0 0 18px 2px #ff8a3d88; }
+.gateway li::after { content: ""; position: absolute; inset: 3px auto auto 0; inline-size: 23px; aspect-ratio: 1; border-radius: 50%; background: #fff0dc; box-shadow: 0 0 26px 6px #ff8a3d; }
+.gateway li:nth-child(2)::before { block-size: 0; border-block-start: 3px dashed #7d8f8f; background: none; box-shadow: none; }
+.gateway li:nth-child(2)::after { border: 3px solid #a7b5b5; background: #04100f; box-shadow: none; }
+.gateway li:last-child::before { display: none; }
+.gateway strong { display: block; color: #fff8ea; font-size: 1.15rem; }
+.gateway [data-ahead] { opacity: .25; }
+.gateway > p { min-block-size: 1.5em; color: var(--glow); font-weight: 650; }
+.scene[data-scene="trade"]::before { content: ""; position: absolute; inset: -14px 50% auto 60px; block-size: 74px; border: solid #ffb27a; border-width: 0 5px 5px 0; border-end-end-radius: 44px; filter: drop-shadow(0 0 9px #ff8a3d); }
+.scene[data-scene="trade"]::after { content: ""; position: absolute; inset: 55px auto 252px 9px; inline-size: 53px; border: solid #ffb27a; border-width: 5px 0 0 5px; border-start-start-radius: 44px; filter: drop-shadow(0 0 9px #ff8a3d); }
+.scene[data-scene="trade"] .text { padding: 74px 0 26px 64px; }
+
+.invoice { display: grid; gap: 1.2rem; justify-items: start; }
+.invoice ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2.4vw, 34px); inline-size: 100%; max-inline-size: 980px; }
+.invoice li { display: grid; align-content: start; gap: .1rem; min-block-size: 250px; padding: 24px 24px 20px; background: #f3e9d8; color: #2a1d10; box-shadow: 0 24px 60px #000a; transition: opacity .4s, translate .5s var(--ease); }
+.invoice li:nth-child(1) { rotate: -1.5deg; }
+.invoice li:nth-child(2) { rotate: .7deg; }
+.invoice li:nth-child(3) { rotate: 1.8deg; }
+.invoice strong { font: 800 clamp(2.6rem, 5.4vw, 4.6rem) / 1.05 var(--display); letter-spacing: -.055em; }
+.invoice em { align-self: end; justify-self: start; margin-block-start: 1rem; padding: .35rem .8rem; background: #2f7a5f; color: #fff; font-style: normal; font-weight: 650; rotate: -2deg; }
+.invoice [data-differs] em { background: #c2461a; }
+.invoice [data-ahead] { opacity: .18; translate: 0 18px; }
+.flag { z-index: 1; min-block-size: 1.1em; font: 800 clamp(1.7rem, 3.6vw, 3.2rem) / 1.1 var(--display); letter-spacing: -.045em; color: var(--warm); }
+
+.scene[data-scene="travel"] > :last-child { margin-inline: calc(50% - 50vw); mask-image: linear-gradient(#0000, #000 12% 88%, #0000); }
+
+.tools { display: grid; gap: .9rem; padding-block: 20px 60px; }
+.tools h2 { font-size: clamp(1.5rem, 2.2vw, 2rem); }
+.tools ul { display: flex; flex-wrap: wrap; gap: .6rem 1.8rem; font-size: 1.2rem; font-weight: 650; }
+.tools li { display: inline-flex; align-items: center; gap: .6rem; }
+.tools p { color: var(--soft); }
+
+.next { position: relative; }
+.next > a { position: relative; display: grid; align-items: end; min-block-size: clamp(420px, 62svh, 600px); padding-block-end: 44px; overflow: hidden; text-decoration: none; }
+.next img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; mask-image: linear-gradient(#0000, #000 40%, #000 60%, #0000); transition: scale .8s var(--ease); }
+.next > a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000 22%, color-mix(in srgb, var(--bottom) 86%, #0000) 66%, var(--bottom)); }
+.next > a:hover img { scale: 1.025; }
+.next > a > span { z-index: 1; display: grid; gap: .4rem; }
+.next small { font-size: 1.1rem; font-weight: 650; }
+.next strong { font: 800 clamp(2.2rem, 5vw, 4.6rem) / 1 var(--display); letter-spacing: -.05em; }
+.next > a:hover strong { text-decoration: underline 3px var(--sun); text-underline-offset: .12em; }
+.next > a span span { max-inline-size: 48ch; font-size: 1.15rem; }
+.next > p { padding-block: 6px 56px; }
+
+@media (width <= 800px) {
+  .hero { min-block-size: 0; padding-block: calc(60px + 62vw) 30px; }
+  .hero > img { inset: 56px auto auto -4%; inline-size: 108%; max-inline-size: none; block-size: auto; aspect-ratio: 1.55; mask-image: linear-gradient(#000 66%, #0000); }
+  .hero::before { display: none; }
+  .story { --gap: 0px; padding-block: 20px 50px; }
+  .step, .step:is([data-side="right"], [data-side="left"]) { min-block-size: 0; padding: 34px 0 34px 46px; }
+  .thread { --at: 11px; }
+  .step::before { inset: 42px auto auto 2px; }
+  [data-thread="trade"] .run:first-child .thread { inset-block-start: 0; }
+  [data-thread="clinic"] .thread b { inline-size: 50px; block-size: 32px; margin-inline-start: -26px; font-size: .84rem; }
+  [data-thread="clinic"] .step:is([data-side="right"], [data-side="left"]) { padding-inline-start: 50px; }
+  [data-thread="travel"] .thread { --wide: 44px; background-size: 44px 300px; }
+  [data-thread="survey"] .thread { --wide: 24px; background-size: 24px 220px; }
+  [data-thread="survey"] .run[data-split] .thread { --wide: 34px; background-size: 15px 200px, 15px 180px; }
+  .gateway ol { grid-template-columns: 1fr; }
+  .gateway li { padding: 0 0 26px 46px; }
+  .gateway li::before { inset: 10px auto -10px 9px; inline-size: 5px; block-size: auto; }
+  .gateway li:nth-child(2)::before { block-size: auto; inline-size: 0; border: 0; border-inline-start: 3px dashed #7d8f8f; }
+  .gateway button, .gateway > p { margin-inline-start: 46px; }
+  .scene[data-scene="trade"]::before { display: none; }
+  .scene[data-scene="trade"]::after { inset: -14px auto auto 9px; block-size: calc(100% - 420px); border-width: 0 0 0 5px; border-radius: 0; }
+  .scene[data-scene="trade"] .text { padding: 0 0 0 46px; }
+  .invoice ul { grid-template-columns: 1fr; gap: 0; max-inline-size: 420px; }
+  .invoice li { min-block-size: 0; margin-block-end: -8px; padding: 18px 20px 22px; }
+  .invoice em { margin-block-start: .5rem; }
+}
+
+/* The line of light is drawn as far as you have read, where the browser can do that. Elsewhere it is complete. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-thread="build"] .run { view-timeline: --run; }
+    [data-thread="build"] .thread::before { animation: draw linear both; animation-timeline: --run; animation-range: cover 0% cover 100%; }
+  }
+}
+@keyframes draw { from { transform: scaleY(0); } }

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { latestPosts } from "../../lib/blog/post-links";
 import { longDate } from "../../lib/blog/dates";
 import styles from "./home.module.css";
-import { ridgePaths } from "./mountains";
-import { Ridges } from "./ridges";
+import { ridgePaths } from "../night/mountains";
+import { Ridges } from "../night/ridges";
 
 const drawnCover = ridgePaths([
   { seed: 9, frequency: 1.9, base: 760, height: 420, fill: "#a8655a" },

@@ -3,7 +3,6 @@
 import { ArrowUpRight, Check, FileSpreadsheet, Play } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { NoiseBackground } from "./aceternity/noise-background";
 import { responses } from "./survey-demo-data";
 import { SurveyResults } from "./survey-demo-results";
 import styles from "./survey-demo.module.css";
@@ -62,7 +61,7 @@ export function SurveyDemo({ liveUrl }: { liveUrl: string }) {
                 ))}
               </ol>
               <button type="button" className="action action--primary" disabled={running} onClick={() => setStep(reducedMotion ? steps.length : 0)}>
-                <NoiseBackground primary /><Play size={15} aria-hidden="true" />{running ? "Running Sample" : "Run Sample Analysis"}
+                <Play size={15} aria-hidden="true" />{running ? "Running Sample" : "Run Sample Analysis"}
               </button>
               <span className="visually-hidden" role="status">{running ? steps[step] : ""}</span>
             </div>

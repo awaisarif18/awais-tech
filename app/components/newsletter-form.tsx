@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
-/** "Get new posts by email": double opt-in through /api/newsletter. */
-export function NewsletterForm({ source }: { source: string }) {
+/** "Get new posts by email": double opt-in through /api/newsletter. `bare` leaves out the title and text, for a place that has its own. */
+export function NewsletterForm({ source, bare = false }: { source: string; bare?: boolean }) {
   const [state, setState] = useState<{ kind: "idle" | "busy" | "ok" | "error"; text?: string }>({ kind: "idle" });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -22,9 +22,9 @@ export function NewsletterForm({ source }: { source: string }) {
   }
 
   return (
-    <aside className="newsletter-box" aria-labelledby="newsletter-title">
-      <p className="author-label" id="newsletter-title">Get new posts by email</p>
-      <p className="newsletter-lede">Practical notes on AI tools, RAG and automation, when a new post is out. No spam, unsubscribe in one click.</p>
+    <aside className={bare ? "newsletter-bare" : "newsletter-box"} aria-label="Get new posts by email">
+      {!bare && <p className="newsletter-title">Get new posts by email</p>}
+      {!bare && <p className="newsletter-lede">Practical notes on AI tools, RAG and automation, when a new post is out. No spam, unsubscribe in one click.</p>}
       {state.kind === "ok" ? (
         <p className="newsletter-done" role="status">{state.text}</p>
       ) : (
