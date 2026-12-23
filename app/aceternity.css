@@ -108,6 +108,8 @@
   .floating-nav :is(.floating-nav-home, .floating-nav-link) { min-inline-size: 44px; padding-inline: clamp(.375rem, 2.2vw, .82rem); }
   .floating-nav .floating-nav-wide { display: none; }
   .floating-nav-logo { inline-size: 30px; }
+  /* Nearly solid on phones, where text always passes under the menu. Blurring it while you scroll is slow there too. */
+  .floating-nav.nav-glass::before { background: linear-gradient(180deg, #1b2733f7, #101922f7); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

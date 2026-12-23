@@ -9,7 +9,7 @@ Scrolling the homepage takes you from sunset, through the night, to sunrise. The
 | 7:10 pm | Pakistan North Travel AI | `river.tsx` | `app/content/projects.ts` |
 | 8:00 pm | 32 lights, one for each test question | `valley.tsx` | the file itself |
 | 8:50 pm | Clinic Waitlist Automation, with the calendar | `clinic.tsx`, `clinic-week.tsx` | `app/content/projects.ts` |
-| 9:30 pm | TradeSync Pro, with the size slider | `trade.tsx`, `trade-sizes.tsx` | `app/content/projects.ts` |
+| 9:30 pm | TradeSync Pro, with the trade you can send | `trade.tsx`, `trade-stage.tsx` | `app/content/projects.ts` |
 | 10:04 pm to 12:18 am | Overnight AI Build Lab | `build-lab.tsx`, `build-times.ts` | `app/content/projects.ts` |
 | 1:40 am | Services | `services.tsx` | `app/content/seo.ts` |
 | 5:20 am | How I Work, the trail | `trail.tsx` | `app/content/profile.ts` |
@@ -27,6 +27,15 @@ Each scene says which light it stands in and what time it is: `data-sky="ember" 
 - Skies are listed in page order in `night.ts`. Keep that order, because each new sky fades in over the one before it.
 - A new scene needs `data-sky` and `data-time`, and nothing else.
 - Every scene is complete without JavaScript and with reduced motion: lights on, build finished, sun up. Scrolling only plays the way there.
+
+## The two pictures that move
+
+In TradeSync Pro and the Build Lab, light is drawn on top of the picture with an SVG that uses the picture's own pixels (1586 by 992), so it stays lined up at every size.
+
+- **TradeSync Pro:** the trade plays once when the picture comes into view, and again with each press of the button. The bars on the two screens follow the slider.
+- **Build Lab:** the light follows the scroll. In `build-lab.tsx`, `--from`, `--to` and `--at` say when each part lights up, from 0 (brief sent) to 1 (report done). On phones the camera moves too, from the phone to the report.
+
+If you replace either picture, the positions have to be measured again. `desk.webp` is `overnight-ai-build-lab-cover.webp` with the line, the server and the ticks taken out, because the page draws those.
 
 ## Swapping a drawing for a photo
 
