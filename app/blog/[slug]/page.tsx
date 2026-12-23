@@ -3,8 +3,6 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../blog.css";
 import { JsonLd } from "../../components/json-ld";
 import { personId, siteName, siteUrl } from "../../content/seo";

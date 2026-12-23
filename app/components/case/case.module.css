@@ -2,7 +2,7 @@
    a wire, a paper strip, a waitlist, a river, a line of light. See docs/pages.md. */
 
 .hero { position: relative; display: grid; align-items: end; min-block-size: clamp(640px, 94svh, 900px); padding-block: 120px 40px; }
-.hero > img { position: absolute; z-index: 0; inset: 0; inline-size: 100%; block-size: 100% !important; object-fit: cover; mask-image: linear-gradient(#000 58%, #0000); }
+.hero > img { position: absolute; z-index: 0; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; mask-image: linear-gradient(#000 58%, #0000); }
 .hero::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(75deg, color-mix(in srgb, var(--top) 88%, #0000) 8%, #0000 58%), linear-gradient(#0000 30%, var(--top) 96%); }
 .hero > div { z-index: 2; display: grid; gap: .9rem; justify-items: start; }
 .hero h1 { max-inline-size: 11ch; }
@@ -87,7 +87,7 @@
 
 .next { position: relative; }
 .next > a { position: relative; display: grid; align-items: end; min-block-size: clamp(420px, 62svh, 600px); padding-block-end: 44px; overflow: hidden; text-decoration: none; }
-.next img { position: absolute; inset: 0; inline-size: 100%; block-size: 100% !important; object-fit: cover; mask-image: linear-gradient(#0000, #000 40%, #000 60%, #0000); transition: scale .8s var(--ease); }
+.next img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; mask-image: linear-gradient(#0000, #000 40%, #000 60%, #0000); transition: scale .8s var(--ease); }
 .next > a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0000 35%, color-mix(in srgb, var(--bottom) 92%, #0000) 88%); }
 .next > a:hover img { scale: 1.025; }
 .next > a > span { z-index: 1; display: grid; gap: .4rem; }
@@ -99,7 +99,7 @@
 
 @media (width <= 800px) {
   .hero { min-block-size: 0; padding-block: calc(60px + 62vw) 30px; }
-  .hero > img { inset: 56px auto auto -4%; inline-size: 108%; max-inline-size: none !important; block-size: auto !important; aspect-ratio: 1.55; mask-image: linear-gradient(#000 66%, #0000); }
+  .hero > img { inset: 56px auto auto -4%; inline-size: 108%; max-inline-size: none; block-size: auto; aspect-ratio: 1.55; mask-image: linear-gradient(#000 66%, #0000); }
   .hero::before { display: none; }
   .story { --gap: 0px; padding-block: 20px 50px; }
   .step, .step:is([data-side="right"], [data-side="left"]) { min-block-size: 0; padding: 34px 0 34px 46px; }

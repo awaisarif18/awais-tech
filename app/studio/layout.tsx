@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../blog/blog.css";
 import "./studio.css";
 

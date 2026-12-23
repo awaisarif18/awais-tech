@@ -160,6 +160,3 @@ img { display: block; }
   .site-footer nav a { font-size: 0.875rem; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .case-content { opacity: 1 !important; }
-}

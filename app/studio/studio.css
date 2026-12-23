@@ -124,7 +124,7 @@
 .ed-save { margin-inline-start: auto; color: var(--muted); font-size: 0.875rem; }
 .ed-save--dirty, .ed-save--saving { color: var(--studio-warn); }
 .ed-save--error { color: var(--studio-danger); font-weight: 600; }
-.studio .ed-title { field-sizing: content; overflow: hidden; padding: 0; border: 0 !important; background: transparent !important; color: var(--paper); font: 600 clamp(2rem, 4vw, 3rem) / 1.1 "Barlow Semi Condensed", var(--body); resize: none; }
+.studio .ed-title { field-sizing: content; overflow: hidden; padding: 0; border: 0 !important; background: transparent !important; color: var(--paper); font: 800 clamp(1.9rem, 3.6vw, 2.8rem) / 1.06 var(--display); letter-spacing: -.045em; resize: none; }
 .ed-title::placeholder { color: #55646f; }
 
 .ed-toolbar { position: sticky; z-index: 10; inset-block-start: 58px; display: flex; flex-wrap: wrap; gap: 0.35rem; padding: 0.4rem; border: 1px solid var(--studio-line); border-radius: 10px; background: #111b23f5; backdrop-filter: blur(8px); }

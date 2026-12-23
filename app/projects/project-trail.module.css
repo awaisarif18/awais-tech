@@ -3,7 +3,7 @@
 .stage { position: relative; isolation: isolate; min-block-size: max(860px, 100svh); padding-block: 128px 80px; overflow: hidden; }
 .stage > div { position: static; }
 .stage h1 { margin-block-end: .7rem; font-size: clamp(1.7rem, 2.3vw, 2.1rem); letter-spacing: -.03em; }
-.trail { display: grid; max-inline-size: 820px; margin-block-start: clamp(28px, 4vw, 48px) !important; }
+.trail { display: grid; max-inline-size: 820px; margin-block-start: clamp(28px, 4vw, 48px); }
 .trail li { --stop: 34px; padding-inline-start: 56px; background: repeating-linear-gradient(#93a3c0 0 2px, #0000 2px 9px) 11px 0 / 2px 100% no-repeat; }
 .trail li:first-child { background-position-y: var(--stop); }
 .trail li:last-child { background-size: 2px var(--stop); }
@@ -31,7 +31,7 @@ li[data-open] .sky { opacity: 1; }
 .sky[data-kind="build"] { background: linear-gradient(#05080e, #1a1009); }
 .sky[data-kind="trade"] { background: linear-gradient(#04100f, #0a2a2d); }
 .picture { position: absolute; z-index: -1; inset: 0 0 0 auto; inline-size: 74%; opacity: 0; mask-image: linear-gradient(90deg, #0000 20%, #000 62%), linear-gradient(#000 72%, #0000); mask-composite: intersect; transition: opacity .7s; }
-.picture img { position: absolute; inset: 0; inline-size: 100%; block-size: 100% !important; object-fit: cover; }
+.picture img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .picture[data-kind="survey"] { inline-size: 64%; }
 .picture[data-kind="clinic"] { inline-size: 62%; }
 li[data-open] .picture { opacity: 1; }
@@ -50,20 +50,20 @@ li[data-open] .picture[data-kind="clinic"] { opacity: .75; }
 @media (width <= 800px) {
   .stage { min-block-size: 0; padding-block: 104px 56px; }
   .stage h1 { font-size: 2.5rem; letter-spacing: -.045em; }
-  .trail { max-inline-size: none; margin-block-start: 1.4rem !important; }
+  .trail { max-inline-size: none; margin-block-start: 1.4rem; }
   .trail li { --stop: 31px; padding-inline-start: 38px; }
   .trail button { min-block-size: 62px; font-size: clamp(1.45rem, 7vw, 2.4rem); }
   .trail button::before { inset-inline-start: -35px; }
   .more, .more > div { transition: none; }
   li[data-open] .more > div { overflow: visible; }
   .picture { position: static; inline-size: calc(100% + 38px + 2 * var(--pad)) !important; margin-inline-start: calc(-38px - var(--pad)); margin-block-end: .7rem; mask-image: linear-gradient(#0000, #000 12% 82%, #0000); mask-composite: add; }
-  .picture img { position: static; block-size: auto !important; aspect-ratio: 1.5; }
+  .picture img { position: static; block-size: auto; aspect-ratio: 1.5; }
   .services a { grid-template-columns: 1fr; }
 }
 /* Laptops with a short screen: everything a little smaller, so the open project's link stays in view. */
 @media (width > 800px) and (height <= 760px) {
   .stage { min-block-size: 640px; padding-block: 92px 32px; }
-  .trail { margin-block-start: 1.2rem !important; }
+  .trail { margin-block-start: 1.2rem; }
   .trail li { --stop: 26px; }
   .trail button { min-block-size: 52px; padding-block: 4px; font-size: 2.1rem; }
 }

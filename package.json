@@ -9,10 +9,8 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
     "@fontsource-variable/source-sans-3": "^5.3.1",
     "@fontsource-variable/zalando-sans-expanded": "^5.3.0",
-    "@fontsource/barlow-semi-condensed": "^5.3.0",
     "@radix-ui/react-hover-card": "^1.2.1",
     "@tiptap/core": "^3.35.2",
     "@tiptap/extension-image": "^3.35.2",
@@ -38,7 +36,6 @@
     "server-only": "^0.0.1",
     "sharp": "0.35.5",
     "shiki": "^4.6.1",
-    "three": "^0.187.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
@@ -47,7 +44,6 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@types/three": "^0.187.0",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",

@@ -1,21 +1,17 @@
 import type { Metadata } from "next";
-import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../../blog.css";
-import { Footer } from "../../../components/site";
 import { JsonLd } from "../../../components/json-ld";
+import night from "../../../components/night/night.module.css";
+import { Footer } from "../../../components/site";
 import { siteName, siteUrl } from "../../../content/seo";
-import { authorPath, authorSchema, getAuthorBySlug } from "../../../lib/blog/authors";
-import { focusPosition } from "../../../lib/blog/content";
+import { authorPath, authorSchema, getAuthorBySlug, loadAuthors } from "../../../lib/blog/authors";
 import { listPublishedPosts } from "../../../lib/blog/posts";
-import { mediaUrl } from "../../../lib/studio/media";
-import { longDate } from "../../../lib/blog/dates";
+import { PostCard, postEntry } from "../../post-list";
 import { ReadingToggle } from "../../reading-mode";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -52,6 +48,7 @@ export default async function AuthorPage({ params }: Props) {
   const found = await loadAuthor(slug);
   if (!found) notFound();
   const { author, posts } = found;
+  const authors = loadAuthors();
   const url = `${siteUrl}${authorPath(author)}`;
   const links = (Object.keys(linkLabels) as (keyof typeof linkLabels)[]).filter((key) => author.links[key]);
 
@@ -68,15 +65,11 @@ export default async function AuthorPage({ params }: Props) {
   return (
     <>
       <JsonLd data={schema} />
-      <main className="case-shell" id="main">
-        <div className="case-topbar">
-          <Link href="/blog"><ArrowLeft size={17} aria-hidden="true" /> Blog</Link>
-          <ReadingToggle />
-        </div>
-        <header className="case-header">
+      <main id="main" className={night.page} data-hour="blog">
+        <header className={`${night.wrap} ${night.head}`}>
           <div className="author-hero">
             {author.avatar ? (
-              <Image src={author.avatar.url} alt="" width={author.avatar.width} height={author.avatar.height} sizes="112px" priority />
+              <Image src={author.avatar.url} alt="" width={author.avatar.width} height={author.avatar.height} sizes="112px" loading="eager" />
             ) : <span className="author-initial" aria-hidden="true">{author.name.slice(0, 1)}</span>}
             <div>
               <h1>{author.name}</h1>
@@ -90,23 +83,10 @@ export default async function AuthorPage({ params }: Props) {
               {links.map((key) => <li key={key}><a href={author.links[key]} rel="me noopener noreferrer" target="_blank">{linkLabels[key]}</a></li>)}
             </ul>
           )}
+          <ReadingToggle />
         </header>
-        <h2 className="visually-hidden">Posts</h2>
-        <div className="blog-list">
-          {posts.map((post) => {
-            const date = post.publishedAt ?? post.updatedAt;
-            const cover = post.cover ? { url: mediaUrl(post.cover), alt: post.cover.alt, width: post.cover.width, height: post.cover.height } : null;
-            return (
-              <Link key={post.id} href={`/blog/${post.slug}`} className={`blog-card${cover ? "" : " blog-card--no-cover"}`}>
-                {cover && <Image src={cover.url} alt={cover.alt} width={cover.width} height={cover.height} sizes="(max-width: 760px) 92vw, 330px" style={{ objectPosition: focusPosition(post.coverFocus, cover) }} />}
-                <div>
-                  <p className="blog-meta"><time dateTime={date.toISOString()}>{longDate.format(date)}</time></p>
-                  <h3>{post.title}</h3>
-                  {(post.excerpt || post.seoDescription) && <p>{post.excerpt || post.seoDescription}</p>}
-                </div>
-              </Link>
-            );
-          })}
+        <div className={`${night.wrap} blog-list`}>
+          {posts.map((post) => <PostCard key={post.id} entry={postEntry(post, authors)} />)}
         </div>
       </main>
       <Footer />

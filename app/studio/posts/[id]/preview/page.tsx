@@ -1,8 +1,6 @@
 import type { JSONContent } from "@tiptap/core";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "../../../../blog/blog.css";
 import { PostArticle } from "../../../../blog/post-article";
 import { articleAuthor, loadAuthors } from "../../../../lib/blog/authors";

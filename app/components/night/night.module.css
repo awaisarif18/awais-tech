@@ -20,6 +20,8 @@
 .page[data-hour="travel"] { --top: #0d1a2b; --middle: #12303f; --bottom: #0a1a28; }
 .page[data-hour="build"] { --top: #05080e; --middle: #110c0a; --bottom: #070608; }
 .page[data-hour="trade"] { --top: #04100f; --middle: #06191c; --bottom: #04100f; }
+/* The blog's night. Light mode changes these colours in app/blog/blog.css. */
+.page[data-hour="blog"] { --ink: #0c1429; --panel: #17223f; --rule: #33426a; --muted: #b3bdd2; --soft: #dfe3ea; --top: var(--ink); --middle: var(--ink); --bottom: var(--ink); }
 /* The morning after, for the service pages. Everything inside that uses the site's colours turns light with it. */
 .page[data-hour="day"] {
   --top: #8fbdd9;
@@ -35,17 +37,19 @@
   --sun: #d9621f;
   --glow: #9c3f0f;
   --soft: #34454f;
+  --note: #34454f;
   color-scheme: light;
   background: linear-gradient(var(--top), #d5e6ed 620px, var(--bottom) 1000px);
 }
 
-.page :is(ul, ol, dl, dd) { margin: 0; padding: 0; list-style: none; }
-.page * { min-inline-size: 0; }
-.page img { max-inline-size: 100%; block-size: auto; }
-.page :is(h1, h2) { font: 800 clamp(2.1rem, 4.4vw, 4rem) / 1.02 var(--display); letter-spacing: -.045em; text-wrap: balance; }
-.page h1 { font-size: clamp(2.5rem, 6.4vw, 6.2rem); }
-.page h3 { font: 700 clamp(1.3rem, 1.8vw, 1.6rem) / 1.12 var(--display); letter-spacing: -.035em; text-wrap: balance; }
-.page p { text-wrap: pretty; }
+/* :where keeps these defaults weak, so any page can change them whatever order the styles load in. */
+:where(.page) :where(ul, ol, dl, dd) { margin: 0; padding: 0; list-style: none; }
+:where(.page) :where(*) { min-inline-size: 0; }
+:where(.page) :where(img) { max-inline-size: 100%; block-size: auto; }
+:where(.page) :where(h1, h2) { font: 800 clamp(2.1rem, 4.4vw, 4rem) / 1.02 var(--display); letter-spacing: -.045em; text-wrap: balance; }
+:where(.page) :where(h1) { font-size: clamp(2.5rem, 6.4vw, 6.2rem); }
+:where(.page) :where(h3) { font: 700 clamp(1.3rem, 1.8vw, 1.6rem) / 1.12 var(--display); letter-spacing: -.035em; text-wrap: balance; }
+:where(.page) :where(p) { text-wrap: pretty; }
 .page a:hover { text-decoration-color: var(--sun); }
 .page :focus-visible { outline: 3px solid var(--sun); outline-offset: 4px; }
 
@@ -60,6 +64,12 @@
 .button:hover { background: #ffb07c; translate: 0 -2px; }
 .page[data-hour="day"] .button { background: #14202b; color: #fff; }
 .page[data-hour="day"] .button:hover { background: #2a3c4c; }
+
+.page :global(.action) { min-block-size: 52px; padding-inline: 1.4rem; border: 0; border-radius: 99px; font: 650 1.05rem / 1.2 var(--body); }
+
+/* The top of a page without a scene */
+.head { display: grid; gap: 1.1rem; justify-items: start; padding-block: clamp(120px, 12vw, 170px) clamp(34px, 4vw, 56px); }
+.head h1 { max-inline-size: 16ch; font-size: clamp(2.4rem, 5.6vw, 5.2rem); }
 
 /* Posts chosen for a page */
 .posts { padding-block: clamp(50px, 7vw, 100px); }

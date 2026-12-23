@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "../../newsletter.css";
 import { confirm } from "../../../lib/newsletter";
 

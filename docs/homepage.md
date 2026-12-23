@@ -1,13 +1,13 @@
 # The homepage: one night in the mountains
 
-Scrolling the homepage takes you from sunset, through the night, to sunrise. The booking button waits in the morning light. `app/page.tsx` lists the scenes in order, and each one is a file in `app/components/home/`.
+Scrolling the homepage takes you from sunset, through the night, to sunrise. The booking button waits in the morning light. `app/page.tsx` lists the scenes in order, and each one is a file in `app/components/home/`. Pieces that other pages use too are in `app/components/night/`; [pages.md](pages.md) explains those pages.
 
 | Time | Scene | File | Where its words live |
 |---|---|---|---|
 | 5:12 pm | Sunset, name and booking button | `hero.tsx` | `app/content/seo.ts` (role), the file itself |
-| 6:05 pm | Survey Theme Analysis, with the review demo | `survey.tsx`, `survey-slips.tsx`, `review-words.ts` | `app/content/projects.ts` |
+| 6:05 pm | Survey Theme Analysis, with the review demo | `survey.tsx`, and `night/survey-slips.tsx`, `night/review-words.ts` | `app/content/projects.ts` |
 | 7:10 pm | Pakistan North Travel AI | `river.tsx` | `app/content/projects.ts` |
-| 8:00 pm | 32 lights, one for each test question | `valley.tsx` | the file itself |
+| 8:00 pm | 32 lights, one for each test question | `valley.tsx`, `night/test-lights.tsx` | the file itself |
 | 8:50 pm | Clinic Waitlist Automation, with the open slot looking for a patient | `clinic.tsx`, `waitlist-story.tsx` | `app/content/projects.ts` |
 | 9:30 pm | TradeSync Pro, with the trade you can send | `trade.tsx`, `trade-stage.tsx` | `app/content/projects.ts` |
 | 10:04 pm to 12:18 am | Overnight AI Build Lab | `build-lab.tsx`, `build-times.ts` | `app/content/projects.ts` |
@@ -18,7 +18,7 @@ Scrolling the homepage takes you from sunset, through the night, to sunrise. The
 | 6:40 am | Questions | `questions.tsx` | `app/content/faq.ts` |
 | 6:45 to 7:02 am | Sunrise and booking | `sunrise.tsx` | the file itself |
 
-The valley's "30 of 32" is the same result as "93.75% Hit@1" in the case study. If the test is run again, change both, and `missed` in `valley.tsx`.
+The valley's "30 of 32" is the same result as "93.75% Hit@1" in the case study. If the test is run again, change both, and `missed` in `night/test-lights.tsx`.
 
 ## How the sky works
 
@@ -51,12 +51,12 @@ A phone's toolbar shrinks as you scroll, which makes the screen taller. In CSS, 
 
 ## Swapping a drawing for a photo
 
-The valley, the trail's hill and the sunrise mountains are drawings from `mountains.ts`. To use a photo:
+The valley, the trail's hill and the sunrise mountains are drawings from `night/mountains.ts`. To use a photo:
 
 1. Save it as a wide WebP, about 2400 pixels across, in `public/images/home/`.
-2. In `valley.tsx` or `sunrise.tsx`, replace `<Ridges ... />` with an `<Image>` that has the photo's width, height, an `alt` text and `sizes="100vw"`.
-3. In `home.module.css`, give it the same box as the drawing it replaces (`.land svg` or `.dawn svg`) plus `object-fit: cover`.
-4. In the valley, move the lights onto houses or tents in the photo by replacing `valleyLights` with your own list of spots. `x` and `y` are percentages.
+2. In `night/test-lights.tsx` or `sunrise.tsx`, replace `<Ridges ... />` with an `<Image>` that has the photo's width, height, an `alt` text and `sizes="100vw"`.
+3. Give it the same box as the drawing it replaces (`.land svg` in `test-lights.module.css`, or `.dawn svg` in `home.module.css`) plus `object-fit: cover`.
+4. In the valley, which the Travel AI case study shows too, move the lights onto houses or tents in the photo by replacing `valleyLights` with your own list of spots. `x` and `y` are percentages.
 
 ## The photos
 

@@ -1,5 +1,4 @@
 import type { JSONContent } from "@tiptap/core";
-import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { analyseContent } from "../lib/blog/content";
@@ -8,9 +7,13 @@ import { tagPath } from "../lib/blog/list-pages";
 import type { SeriesView } from "../lib/blog/posts";
 import { PostBody } from "../lib/blog/render";
 import { NewsletterForm } from "../components/newsletter-form";
-import { PostToc, ReadingProgress, ShareLinks } from "./post-reading";
+import { PostToc, ShareLinks } from "./post-reading";
 import { ReadingToggle } from "./reading-mode";
-import { BookingLink } from "../components/booking-link";
+import { readingRidge } from "./reading-ridge";
+import { ReadingSun } from "./reading-sun";
+import night from "../components/night/night.module.css";
+import { Ridges } from "../components/night/ridges";
+import { SunriseEnd } from "../components/night/sunrise-end";
 import { Footer } from "../components/site";
 
 export type ArticleData = {
@@ -100,34 +103,32 @@ export function PostArticle({ post }: { post: ArticleData }) {
 
   return (
     <>
-      <ReadingProgress />
-      <div className="post-page">
-        <main className="case-shell" id="main">
-          <div className="case-topbar">
-            <Link href="/blog"><ArrowLeft size={17} aria-hidden="true" /> Blog</Link>
-            <ReadingToggle />
-          </div>
+      <main id="main" className={night.page} data-hour="blog">
+        <div className="post-page">
           <article>
-            <header className="case-header">
+            <header className={`${night.wrap} ${night.head} post-head`}>
               <h1>{post.title || "Untitled post"}</h1>
-              {post.excerpt && <p>{post.excerpt}</p>}
-              <p className="article-meta">
+              {post.excerpt && <p className={night.lede}>{post.excerpt}</p>}
+              <p className="post-meta">
                 <Byline authors={post.authors} /> · <time dateTime={published.toISOString()}>{longDate.format(published)}</time>
                 {updatedLater && <> · Updated <time dateTime={post.updatedAt.toISOString()}>{longDate.format(post.updatedAt)}</time></>}
                 {" "}· {stats.readingMinutes} min read
               </p>
-              {post.tags.length > 0 && (
-                <ul className="post-tags" aria-label="Tags">
-                  {post.tags.map((tag) => <li key={tag.slug}><Link href={tagPath(tag.slug)}>{tag.name}</Link></li>)}
-                </ul>
-              )}
+              <div className="post-labels">
+                {post.tags.length > 0 && (
+                  <ul aria-label="Tags">
+                    {post.tags.map((tag) => <li key={tag.slug}><Link href={tagPath(tag.slug)}>{tag.name}</Link></li>)}
+                  </ul>
+                )}
+                <ReadingToggle />
+              </div>
             </header>
             {post.cover && (
-              <figure className="post-cover">
-                <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} sizes="(max-width: 1080px) 92vw, 1020px" loading="eager" fetchPriority="high" />
+              <figure className={`${night.wrap} post-cover`}>
+                <Image src={post.cover.url} alt={post.cover.alt} width={post.cover.width} height={post.cover.height} sizes="(max-width: 1500px) 92vw, 1360px" loading="eager" fetchPriority="high" />
               </figure>
             )}
-            <div className="post-layout">
+            <div className={`${night.wrap} post-layout`}>
               {toc.length >= 2 ? <div className="post-toc-wrap"><PostToc items={toc} /></div> : <div />}
               <div className="post-body">
                 {post.series && (
@@ -173,15 +174,10 @@ export function PostArticle({ post }: { post: ArticleData }) {
               </div>
             </div>
           </article>
-          <section className="case-section case-discovery">
-            <h2>Want this working on your own data?</h2>
-            <div className="case-prose">
-              <p>Bring one task and a real example. We can work out what a first version would handle and how you’d know it works.</p>
-              <BookingLink />
-            </div>
-          </section>
-        </main>
-      </div>
+          <ReadingSun minutes={stats.readingMinutes}><Ridges paths={readingRidge} /></ReadingSun>
+        </div>
+        <SunriseEnd title="Want this working on your own data?" text="Bring one task and a real example. We can work out what a first version would handle and how you’d know it works." />
+      </main>
       <Footer />
     </>
   );

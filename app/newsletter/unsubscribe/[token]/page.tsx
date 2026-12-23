@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
 import "../../newsletter.css";
 import { findByUnsubscribeToken, unsubscribe } from "../../../lib/newsletter";
 

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import "@fontsource/barlow-semi-condensed/latin-600.css";
-import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { PagePosts } from "../components/blog-links";
 import { JsonLd } from "../components/json-ld";
-import { CoverArtwork } from "../components/project-cover";
-import { BookingLink } from "../components/booking-link";
+import night from "../components/night/night.module.css";
+import { SunriseEnd } from "../components/night/sunrise-end";
+import { RunLog } from "../components/service/run-log";
+import { ServiceHero } from "../components/service/service-page";
+import styles from "../components/service/service.module.css";
 import { Footer } from "../components/site";
 import { personId, siteUrl } from "../content/seo";
 
@@ -21,6 +22,16 @@ export const metadata: Metadata = {
   description,
   alternates: { canonical: "/zapier-automation" },
 };
+
+/** The first workflow below, one app at a time. */
+const lead = {
+  from: "A quote request comes in",
+  lines: [{ mark: "HubSpot", text: "Contact created or updated" }, { mark: "Zapier", text: "Assigned by service or territory" }, { mark: "Slack", text: "The owner gets an alert" }, { mark: "Zapier", text: "Checks for a reply" }],
+};
+const leads = [
+  { ...lead, label: "They don’t reply", result: "The follow-up goes out.", good: true },
+  { ...lead, label: "They already replied", result: "No follow-up needed.", good: false },
+];
 
 const useCases = [
   {
@@ -104,43 +115,33 @@ export default function ZapierAutomationPage() {
   return (
     <>
       <JsonLd data={serviceSchema} />
-      <main className="case-shell zapier-shell" id="main">
-        <div className="case-topbar">
-          <Link href="/"><ArrowLeft size={17} aria-hidden="true" /> Home</Link>
-          <Link href="/projects/clinic-waitlist-automation">Clinic waitlist case study <ArrowRight size={17} aria-hidden="true" /></Link>
-        </div>
-        <header className="case-header">
-          <h1>Zapier automations that handle the next step for you</h1>
-          <p>Connect the apps you already use so the next step starts when a lead comes in, a contract gets signed, or an order falls behind.</p>
+      <main id="main" className={night.page} data-hour="day">
+        <ServiceHero
+          heading="Zapier automations that handle the next step for you"
+          caseStudy={{ href: "/projects/clinic-waitlist-automation", label: "Clinic waitlist case study" }}
+          demo={<RunLog label="Follow one lead" runs={leads} />}
+        >
+          <p className={night.lede}>Connect the apps you already use so the next step starts when a lead comes in, a contract gets signed, or an order falls behind.</p>
           <p>These are example workflows. The <Link href="/projects/clinic-waitlist-automation">clinic waitlist case study</Link> shows one I built end to end, with an interactive demo.</p>
-        </header>
-        <div className="work">
+        </ServiceHero>
+        <div className={`${night.wrap} ${styles.flows}`}>
           {useCases.map(({ title, artwork, flow, measure, source }) => (
-            <article className="spread" key={title}>
-              <div className="spread-copy">
+            <article key={title}>
+              <div>
                 <h2>{title}</h2>
-                <div className="spread-notes zapier-notes">
-                  <p>{flow}</p>
-                  <p><strong className="case-result">What to track.</strong> {measure}</p>
-                  <p><a href={source.href}>{source.label}</a></p>
-                </div>
+                <p>{flow}</p>
+                <p><strong className={night.proof}>What to track.</strong> {measure}</p>
+                <a className={night.link} href={source.href}>{source.label}</a>
               </div>
-              <CoverArtwork
-                artwork={artwork}
-                className="spread-visual cover-art--illustrated cover-art--zapier"
-                sizes="(max-width: 420px) calc(74vw - 36px), (max-width: 800px) 60vw, (max-width: 1500px) 36vw, 544px"
-              />
+              <figure>
+                <Image src={artwork.src} alt={artwork.alt} width={1254} height={1254} sizes="(max-width: 900px) 92vw, 50vw" />
+                <figcaption><span>{artwork.kicker}</span><strong>{artwork.statement}</strong><span>{artwork.result}</span></figcaption>
+              </figure>
             </article>
           ))}
         </div>
         <PagePosts page="/zapier-automation" />
-        <section className="case-section case-discovery">
-          <h2>Have a workflow in mind?</h2>
-          <div className="case-prose">
-            <p>Bring one task your team repeats every week. We can map what starts it, which apps need to share data, and where someone should step in.</p>
-            <BookingLink />
-          </div>
-        </section>
+        <SunriseEnd title="Have a workflow in mind?" text="Bring one task your team repeats every week. We can map what starts it, which apps need to share data, and where someone should step in." />
       </main>
       <Footer />
     </>

@@ -3,6 +3,8 @@ import Image from "next/image";
 import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Ridges } from "../components/night/ridges";
+import { dawnRidges } from "../components/night/sunrise-end";
 import { bylineText, type loadAuthors } from "../lib/blog/authors";
 import { focusPosition } from "../lib/blog/content";
 import { longDate } from "../lib/blog/dates";
@@ -27,22 +29,24 @@ export function postEntry(post: ReturnType<typeof listPublishedPosts>[number], a
   };
 }
 
-/** With a label, the card is the large one at the top of the blog. */
+/** With a label, the card is the large one at the top of the blog. Without a cover, it gets a drawn sunrise. */
 export function PostCard({ entry, label }: { entry: ListEntry; label?: string }) {
   return (
-    <Link href={entry.href} className={`blog-card${entry.cover ? "" : " blog-card--no-cover"}${label ? " blog-card--featured" : ""}`}>
-      {entry.cover && (
-        <Image
-          src={entry.cover.url} alt={entry.cover.alt} width={entry.cover.width} height={entry.cover.height}
-          sizes={label ? "(max-width: 760px) 92vw, 620px" : "(max-width: 760px) 92vw, 330px"}
-          preload={Boolean(label)} style={{ objectPosition: entry.cover.position }}
-        />
-      )}
+    <Link href={entry.href} className={`blog-card${label ? " blog-card--featured" : ""}`}>
+      <div className="blog-cover">
+        {entry.cover ? (
+          <Image
+            src={entry.cover.url} alt={entry.cover.alt} width={entry.cover.width} height={entry.cover.height}
+            sizes={label ? "(max-width: 800px) 92vw, 56vw" : "(max-width: 800px) 92vw, 640px"}
+            preload={Boolean(label)} style={{ objectPosition: entry.cover.position }}
+          />
+        ) : <Ridges paths={dawnRidges} />}
+      </div>
       <div>
         {label && <p className="blog-label">{label}</p>}
-        <p className="blog-meta">{entry.author} · <time dateTime={entry.date.toISOString()}>{longDate.format(entry.date)}</time> · {entry.minutes} min read</p>
         <h2>{entry.title}</h2>
         {entry.excerpt && <p>{entry.excerpt}</p>}
+        <p className="blog-meta">{entry.author} · <time dateTime={entry.date.toISOString()}>{longDate.format(entry.date)}</time> · {entry.minutes} min read</p>
       </div>
     </Link>
   );
@@ -59,16 +63,20 @@ export function SearchForm({ query = "" }: { query?: string }) {
   );
 }
 
-/** The tags with the most posts, so the row stays short as tags add up. The open one always shows. */
+/** The three tags with the most posts, and the rest behind "All topics". The open one always shows. */
 export function TagNav({ tags, active }: { tags: { slug: string; name: string; count: number }[]; active?: string }) {
   if (!tags.length) return null;
-  const top = new Set([...tags].sort((a, b) => b.count - a.count).slice(0, 12).map((tag) => tag.slug));
+  const top = [...tags].sort((a, b) => b.count - a.count).slice(0, 3).map((tag) => tag.slug);
+  const shown = tags.filter((tag) => top.includes(tag.slug) || tag.slug === active);
+  const rest = tags.filter((tag) => !shown.includes(tag));
+  const link = (tag: { slug: string; name: string }) => <li key={tag.slug}><Link href={tagPath(tag.slug)} aria-current={active === tag.slug ? "page" : undefined}>{tag.name}</Link></li>;
   return (
-    <nav className="blog-filter" aria-label="Tags">
-      <Link href="/blog" aria-current={active === undefined ? "page" : undefined}>All</Link>
-      {tags.filter((tag) => top.has(tag.slug) || tag.slug === active).map((tag) => (
-        <Link key={tag.slug} href={tagPath(tag.slug)} aria-current={active === tag.slug ? "page" : undefined}>{tag.name}</Link>
-      ))}
+    <nav className="blog-topics" aria-label="Topics">
+      <ul>
+        {active !== undefined && <li><Link href="/blog">All posts</Link></li>}
+        {shown.map(link)}
+      </ul>
+      {rest.length > 0 && <details><summary>All topics</summary><ul>{rest.map(link)}</ul></details>}
     </nav>
   );
 }

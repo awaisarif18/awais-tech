@@ -1,0 +1,61 @@
+/* Service pages: the morning after the night on the homepage */
+.hero { position: relative; padding-block: 132px clamp(170px, 17vw, 240px); }
+.hero > svg { position: absolute; z-index: 0; inset: auto 0 -1px; inline-size: 100%; block-size: clamp(150px, 20vw, 300px); }
+.hero > div { z-index: 1; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px clamp(36px, 5vw, 84px); align-items: center; }
+.intro { display: grid; gap: 1.2rem; justify-items: start; }
+.hero h1 { font-size: clamp(2.35rem, 5vw, 4.7rem); }
+
+.where { padding-block: clamp(50px, 7vw, 96px); }
+.where > p, .proof p { max-inline-size: 52ch; margin-block-start: 1rem; font-size: 1.2rem; }
+.where ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 26px 22px; margin-block-start: clamp(34px, 4vw, 56px); }
+.where li { display: grid; align-content: start; gap: .7rem; padding: 28px 24px 34px; background: #fff; box-shadow: 0 18px 40px #23485a2e; }
+
+.proof { background: #dfeaee; }
+.proof > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 34px clamp(36px, 6vw, 96px); align-items: center; padding-block: clamp(60px, 7vw, 104px); }
+.proof ul { display: grid; gap: 1.5rem; }
+.proof li { font-size: clamp(1.15rem, 1.5vw, 1.35rem); line-height: 1.42; }
+.proof strong { color: #a8430f; }
+.sheets { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: clamp(8px, 1vw, 14px) clamp(7px, .9vw, 12px); }
+.sheets i { aspect-ratio: .76; background: #e0702f; box-shadow: 0 8px 16px #23485a33; }
+.sheets i[data-missed] { background: none; box-shadow: inset 0 0 0 2px #5d7582; }
+
+/* The steps climb, one lamp for each. On phones they go straight up the page. */
+.how { padding-block: clamp(60px, 7vw, 104px) clamp(50px, 6vw, 90px); }
+.how ol { --climb: 78px; position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); gap: clamp(20px, 2.4vw, 34px); margin-block-start: 8px; }
+.how li { position: relative; display: grid; gap: .6rem; align-content: start; margin-block-start: calc((var(--steps) - 1 - var(--i)) * var(--climb)); padding-block-start: 42px; font-size: 1.05rem; line-height: 1.45; }
+.how li::before { content: ""; position: absolute; inset: 0 auto auto 0; inline-size: 20px; aspect-ratio: 1; border-radius: 50%; background: #e0702f; box-shadow: 0 0 0 7px #e0702f33; }
+.how h3 { font-size: clamp(1.15rem, 1.5vw, 1.4rem); }
+.how li svg { position: absolute; z-index: -1; inset: calc(10px - var(--climb)) auto auto 10px; inline-size: calc(100% + clamp(20px, 2.4vw, 34px)); block-size: var(--climb); overflow: visible; }
+.how path { fill: none; stroke: #b5521d; stroke-width: 3; stroke-dasharray: 1 9; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+
+.questions { padding-block: clamp(50px, 6vw, 90px) clamp(70px, 8vw, 120px); }
+.questions dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 34px clamp(30px, 5vw, 80px); margin-block-start: clamp(24px, 3vw, 44px); }
+.questions dt { font: 700 clamp(1.2rem, 1.6vw, 1.45rem) / 1.18 var(--display); letter-spacing: -.035em; text-wrap: balance; }
+.questions dd { max-inline-size: 56ch; margin-block-start: .7rem; }
+
+.walkthrough { padding-block: clamp(40px, 5vw, 80px); }
+
+/* Zapier: four workflows with their pictures */
+.flows { display: grid; gap: clamp(50px, 6vw, 96px); padding-block: clamp(40px, 5vw, 80px); }
+.flows article { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 20px clamp(30px, 5vw, 80px); align-items: center; }
+.flows article:nth-child(even) { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.flows article:nth-child(even) > :first-child { order: 2; }
+.flows article > div { display: grid; gap: .8rem; justify-items: start; }
+.flows figure { position: relative; overflow: hidden; background: #0d1620; box-shadow: 0 24px 60px #23485a4d; rotate: .7deg; }
+.flows article:nth-child(even) figure { rotate: -.7deg; }
+.flows img { inline-size: 100%; block-size: auto; }
+.flows figcaption { position: absolute; inset: auto 0 0; display: grid; gap: .1rem; padding: 60px 24px 20px; background: linear-gradient(#0d162000, #0d1620f0 70%); color: #f0ece1; }
+.flows figcaption strong { font: 700 clamp(1.15rem, 1.8vw, 1.6rem) / 1.12 var(--display); letter-spacing: -.035em; }
+
+@media (width <= 900px) {
+  .hero { padding-block: 104px 140px; }
+  .hero > div, .proof > div, .flows article:nth-child(n) { grid-template-columns: minmax(0, 1fr); }
+  .flows article:nth-child(even) > :first-child { order: 0; }
+  .where ul { gap: 0; }
+  .where li { margin-block-end: -10px; padding: 24px 22px 34px; }
+  .how ol { grid-template-columns: minmax(0, 1fr); gap: 30px; margin-block-start: 34px; }
+  .how li { margin-block-start: 0; padding: 0 0 0 42px; }
+  .how li::before { inset-block-start: 3px; }
+  .how li:not(:last-child)::after { content: ""; position: absolute; inset: 34px auto -26px 8.5px; border-inline-start: 3px dotted #b5521d; }
+  .how li svg { display: none; }
+}

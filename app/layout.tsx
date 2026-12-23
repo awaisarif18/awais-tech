@@ -6,7 +6,6 @@ import { homeDescription, homeTitle, siteName, siteUrl } from "./content/seo";
 import "@fontsource-variable/zalando-sans-expanded/wght.css";
 import "@fontsource-variable/source-sans-3/wght.css";
 import "./globals.css";
-import "./pages.css";
 import "./aceternity.css";
 
 export const metadata: Metadata = {
