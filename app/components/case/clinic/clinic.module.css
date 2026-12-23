@@ -1,0 +1,117 @@
+/* The clinic case study: a waiting room in the evening, with a flip board that says where the 2:30 slot is. */
+
+/* Letter tiles. --tile is one tile's width; everything else follows from it. */
+.board { --tile: clamp(24px, 2.95vw, 45px); position: relative; padding: calc(var(--tile) * .55); border-radius: 14px; background: #0a1112; box-shadow: inset 0 0 0 2px #2c3d3d, 0 40px 90px #0009, 0 0 120px #ffe2a81f; }
+.flaps { display: inline-flex; gap: calc(var(--tile) * .07); }
+.flaps i { position: relative; display: grid; place-items: center; inline-size: calc(var(--tile) * .93); block-size: calc(var(--tile) * 1.42); overflow: hidden; border-radius: 4px; background: linear-gradient(#273133 0 49%, #0b1011 49% 51%, #1b2325 51%); color: #f6efdf; font: 700 calc(var(--tile) * .98) / 1 var(--body); font-style: normal; white-space: pre; }
+/* The hinge runs over the letter. */
+.flaps i::after { content: ""; position: absolute; inset: calc(50% - 1px) 0 auto; block-size: 2px; background: #0b1011; }
+.flaps i[data-turning] { animation: flap .096s linear infinite; }
+@keyframes flap { 50% { background: linear-gradient(#0f1516 0 30%, #38474a 30% 51%, #1b2325 51%); transform: scaleY(.97); } }
+.flaps[data-tone="open"] i { color: #ffb27a; }
+.flaps[data-tone="offered"] i { color: #ffe08f; }
+.flaps[data-tone="booked"] i { color: #8fe0bd; }
+.flaps[data-tone="quiet"] i { color: #a9b5b1; }
+.row { display: flex; justify-content: space-between; gap: calc(var(--tile) * .5); }
+
+/* The room: a wall painted in two tones, a lamp over the board, chairs along the floor */
+.room { --rail: clamp(140px, 14vw, 215px); position: relative; display: grid; align-content: start; gap: clamp(28px, 3.4vw, 48px); min-block-size: max(880px, 100svh); padding-block: 104px clamp(190px, 17vw, 260px); overflow: hidden; background: radial-gradient(70% 60% at 50% 4%, #ffe7b52e, #ffe7b500), linear-gradient(#17514c, #12413e calc(100% - var(--rail)), #e6dcc0 calc(100% - var(--rail)) calc(100% - var(--rail) + 5px), #0f2f30 calc(100% - var(--rail) + 5px) calc(100% - 8vw), #091b1d calc(100% - 8vw)); }
+.room > .board { z-index: 1; display: grid; gap: calc(var(--tile) * .3); inline-size: fit-content; margin-inline: auto; }
+/* The rods it hangs from */
+.room > .board::before { content: ""; position: absolute; inset: -120px 18% 100%; border: solid #0a1112; border-width: 0 5px; }
+.room > .board > p { display: flex; justify-content: space-between; gap: calc(var(--tile) * .5); color: #9fb0ac; font-weight: 650; }
+.room > .board > p span:nth-child(1) { inline-size: calc(var(--tile) * 3.93); }
+.room > .board > p span:nth-child(2) { inline-size: calc(var(--tile) * 13.9); }
+.room > .board > p span:nth-child(3) { inline-size: calc(var(--tile) * 8.9); }
+.room > div:not(.board, .chairs) { z-index: 1; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1rem clamp(30px, 5vw, 80px); align-items: end; }
+.room h1 { grid-row: span 3; max-inline-size: 11ch; font-size: clamp(2.6rem, 5.8vw, 5.6rem); }
+.chairs { position: absolute; inset: auto 0 clamp(14px, 2.2vw, 30px); display: flex; justify-content: center; gap: clamp(8px, 1.6vw, 26px); }
+.chairs svg { flex: none; inline-size: clamp(64px, 7.4vw, 112px); overflow: visible; }
+.seat { fill: #2b6f68; }
+.legs { fill: none; stroke: #8ba7a2; stroke-width: 5; stroke-linecap: round; }
+[data-chosen] .seat { fill: #d9703a; transition: fill .5s; }
+.light { fill: #ffe2a8; opacity: .16; transition: opacity .5s; }
+.ticket rect { fill: #fff7e6; }
+.ticket text { fill: #14202b; font: 800 17px var(--display); letter-spacing: -.04em; text-anchor: middle; }
+[data-tone="booked"] [data-chosen] .seat { fill: #37a07e; }
+[data-tone="booked"] .light { opacity: .3; }
+.again { position: absolute; z-index: 2; inset: auto var(--pad) 26px auto; min-block-size: 44px; padding: .5rem 1.2rem; border: 0; border-radius: 99px; background: #091b1dd9; color: var(--paper); font: 650 1rem / 1.2 var(--body); cursor: pointer; transition: opacity .3s; }
+.again:hover { background: #000; }
+.again:disabled { opacity: 0; }
+
+.opening { padding-block: clamp(70px, 8vw, 120px) clamp(30px, 4vw, 50px); }
+.opening h2 { max-inline-size: none; font-size: clamp(2.4rem, 5.4vw, 5rem); }
+.opening p { font-size: clamp(1.2rem, 1.7vw, 1.5rem); }
+.walkthrough { padding-block-end: clamp(60px, 7vw, 100px); }
+
+/* The board follows on the left while the five Zaps pass on the right. On phones it stays on top. */
+.zaps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); }
+.follow { position: sticky; inset-block-start: 0; display: grid; align-items: center; align-self: start; block-size: 100svh; }
+.follow .board { --tile: min(3.05vw, 44px); display: grid; gap: calc(var(--tile) * .5); inline-size: fit-content; }
+.follow .row { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: calc(var(--tile) * .3) calc(var(--tile) * .8); }
+.follow .row > :nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+.follow ol { display: flex; gap: .7rem; }
+.follow li { display: grid; place-items: center; inline-size: 34px; aspect-ratio: 1; border-radius: 50%; background: #1b2829; color: #8fa19d; font-weight: 700; transition: background .4s, color .4s, box-shadow .4s; }
+.follow li[data-lit] { background: #ffd9a0; color: #1b0d05; }
+.follow li[data-now] { box-shadow: 0 0 0 5px #ffb95c40, 0 0 30px 6px #ff9a3a80; }
+.steps > section { display: grid; align-content: center; gap: 1.1rem; min-block-size: 92svh; padding-block: 60px; }
+.steps h2 { max-inline-size: 13ch; font-size: clamp(2rem, 3.9vw, 3.7rem); }
+.count { display: flex; align-items: center; gap: .9rem; color: var(--glow); font-weight: 650; }
+.count b { font: 900 clamp(4.4rem, 8vw, 8rem) / .8 var(--display); letter-spacing: -.07em; color: #ffd9a0; }
+.trace { margin-block-start: .8rem; color: #14202b; line-height: 1.35; }
+.trace > * { inline-size: fit-content; max-inline-size: 100%; background: #f4efe2; box-shadow: 0 22px 50px #0007; }
+.sheet { display: grid; grid-template-columns: auto auto auto; }
+.sheet > * { padding: .6rem 1rem; border-inline-end: 1px solid #cfd6cf; }
+.sheet b { background: #24734e; color: #fff; }
+.sheet [data-tone] { background: #ffd3b0; font-weight: 700; }
+.mail { display: grid; gap: .5rem; min-inline-size: min(100%, 360px); padding: 1.3rem 1.5rem; rotate: -1.2deg; }
+.mail p { color: #4a5a60; font-size: 1rem; }
+.mail strong { color: #14202b; font: 700 1.35rem / 1.15 var(--display); letter-spacing: -.035em; }
+.mail div { display: flex; gap: .6rem; margin-block-start: .5rem; }
+.mail i { padding: .5rem 1.2rem; border-radius: 99px; background: #1f6656; color: #fff; font-style: normal; font-weight: 700; }
+.mail i + i { background: #dcd6c6; color: #14202b; }
+.trace > .timer { position: relative; display: grid; place-items: center; inline-size: 170px; aspect-ratio: 1; border-radius: 50%; background: #0a1112; }
+.timer svg { position: absolute; inset: 0; rotate: -90deg; }
+.timer circle { fill: none; stroke: #223132; stroke-width: 9; }
+.timer circle + circle { stroke: #ffb27a; stroke-dasharray: 1; stroke-linecap: round; }
+.timer strong { color: #fff0dc; font: 800 2.3rem / 1 var(--display); letter-spacing: -.05em; }
+.trace > .entry { display: grid; grid-template-columns: auto 1fr; gap: 1.1rem; align-items: center; padding: 1.1rem 1.4rem; background: #1f6656; color: #fff; }
+.entry > span { font: 800 1.9rem / 1 var(--display); letter-spacing: -.05em; }
+.entry strong { display: block; font: 700 1.35rem / 1.2 var(--display); letter-spacing: -.035em; }
+.entry em { display: block; margin-block-start: .3rem; color: #c5f0df; font-style: normal; font-weight: 650; }
+
+@media (width <= 800px) {
+  .room { min-block-size: 0; gap: 26px; padding-block: 104px 176px; }
+  .room > .board { --tile: calc((100vw - 2 * var(--pad)) / 15.4); }
+  /* Two lines for the 2:30: the time and status above the name. The other slots leave the board. */
+  .room > .board > p, .room > .board .row:not(:nth-child(3)) { display: none; }
+  .board .row { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: calc(var(--tile) * .35) 0; }
+  .board .row > :nth-child(2) { grid-area: 2 / 1 / 3 / 3; }
+  .room > div:not(.board, .chairs) { grid-template-columns: minmax(0, 1fr); }
+  .room h1 { grid-row: auto; }
+  .chairs { gap: 10px; justify-content: start; inset-inline: -190px auto; }
+  .chairs svg { inline-size: 62px; }
+  .again { inset: auto auto 118px var(--pad); }
+  .zaps { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .follow { z-index: 4; block-size: auto; margin-inline: calc(-1 * var(--pad)); padding: 82px var(--pad) 22px; background: linear-gradient(#0c2828 82%, #0c282800); }
+  .follow .board { --tile: calc((100vw - 2 * var(--pad)) / 15.4); inline-size: auto; gap: .5rem; }
+  .follow .board .flaps i { block-size: calc(var(--tile) * 1.25); }
+  .follow ol { gap: .5rem; }
+  .follow li { inline-size: 24px; font-size: .85rem; }
+  .steps > section { min-block-size: 0; padding-block: 56px 90px; }
+  .count b { font-size: 4.6rem; }
+  .sheet { font-size: 1rem; }
+  .sheet > * { padding: .55rem .7rem; }
+}
+@media (width > 800px) and (height <= 760px) {
+  .room { min-block-size: 700px; padding-block: 84px 150px; }
+  .room > .board { --tile: 28px; }
+  .room h1 { font-size: 3.6rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* The five minutes run out while the step passes. */
+    .timer circle + circle { animation: runOut linear both; animation-timeline: view(); animation-range: cover 35% cover 75%; }
+  }
+}
+@keyframes runOut { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 1; } }

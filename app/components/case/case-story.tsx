@@ -2,37 +2,47 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { pictures } from "../../content/pictures";
-import { projects, type CaseText } from "../../content/projects";
+import { projects } from "../../content/projects";
 import { LinkPreview } from "../aceternity/link-preview";
 import night from "../night/night.module.css";
 import styles from "./case.module.css";
 import { scenes } from "./scenes";
+import { StepText } from "./step-text";
 
 type Project = (typeof projects)[number];
 
-/** The picture, the title and where to go from here. */
-export function CaseHero({ project }: { project: Project }) {
+/** The title and where to go from here. */
+function HeroWords({ project }: { project: Project }) {
   const { kind, title, premise, status, actions, service, caption } = project;
-  const { src, alt, width, height } = pictures[kind];
   const demo = scenes[kind].demo;
   // One filled button: the demo on this page if there is one, otherwise the live app.
   const main = demo ? undefined : actions.find(({ label }) => label === "Open Live App");
   return (
+    <div className={night.wrap}>
+      <h1>{title}</h1>
+      <p className={night.lede}>{premise}</p>
+      {status && <p className={night.proof}>{status}</p>}
+      <div className={night.links}>
+        {demo && <a className={night.button} href={`#${demo.id}`}>{demo.label}</a>}
+        {actions.map((action) => (
+          <LinkPreview key={action.href} url={action.href} title={action.label} screenshot className={action === main ? night.button : night.link}>{action.label}</LinkPreview>
+        ))}
+        {service && <Link href={service.href}>{service.label}</Link>}
+      </div>
+      {!scenes[kind].stage && <p className={night.small}>{caption}</p>}
+    </div>
+  );
+}
+
+/** The first screen: the project's picture, or a stage of its own. */
+export function CaseHero({ project }: { project: Project }) {
+  const Stage = scenes[project.kind].stage;
+  if (Stage) return <Stage><HeroWords project={project} /></Stage>;
+  const { src, alt, width, height } = pictures[project.kind];
+  return (
     <header className={styles.hero}>
       <Image src={src} alt={alt} width={width} height={height} sizes="(max-width: 800px) 88vw, 100vw" loading="eager" fetchPriority="high" />
-      <div className={night.wrap}>
-        <h1>{title}</h1>
-        <p className={night.lede}>{premise}</p>
-        {status && <p className={night.proof}>{status}</p>}
-        <div className={night.links}>
-          {demo && <a className={night.button} href={`#${demo.id}`}>{demo.label}</a>}
-          {actions.map((action) => (
-            <LinkPreview key={action.href} url={action.href} title={action.label} screenshot className={action === main ? night.button : night.link}>{action.label}</LinkPreview>
-          ))}
-          {service && <Link href={service.href}>{service.label}</Link>}
-        </div>
-        <p className={night.small}>{caption}</p>
-      </div>
+      <HeroWords project={project} />
     </header>
   );
 }
@@ -43,7 +53,8 @@ export function CaseHero({ project }: { project: Project }) {
  */
 export function CaseStory({ project }: { project: Project }) {
   const { kind, steps } = project;
-  const { token, scene, demo, splitsAt } = scenes[kind];
+  const { token, scene, demo, splitsAt, story: Story } = scenes[kind];
+  if (Story) return <Story steps={steps} />;
   const blocks: ReactNode[] = [];
   let run: ReactNode[] = [];
 
@@ -79,24 +90,6 @@ function Run({ children, token, split }: { children: ReactNode; token?: string; 
       <div className={styles.thread} aria-hidden="true">{token !== undefined && <b>{token}</b>}</div>
       {children}
     </div>
-  );
-}
-
-function StepText({ step }: { step: Project["steps"][number] }) {
-  return (
-    <div className={styles.text}>
-      <h2>{step.title}</h2>
-      {step.body.map((text, index) => <Paragraph key={index} text={text} />)}
-    </div>
-  );
-}
-
-function Paragraph({ text }: { text: CaseText }) {
-  if (typeof text === "string") return <p>{text}</p>;
-  return (
-    <p>
-      {text.map((part, index) => typeof part === "string" ? part : <strong key={index} data-tone={part.tone}>{part.strong}</strong>)}
-    </p>
   );
 }
 

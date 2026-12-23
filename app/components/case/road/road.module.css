@@ -1,0 +1,105 @@
+/* The travel case study: a drive up the Karakoram Highway.
+   The sky stands behind, the mountains and the road stand in front, and the words scroll between them, so they rise
+   from behind the peaks and are always read against the sky. */
+.trip { --land: 48svh; --bar: calc(100lvh - 100svh); --rock: #4a5c78; --slope: #2d3d59; --hill: #1a2838; position: relative; isolation: isolate; }
+.back, .front { position: sticky; inset-block-start: 0; block-size: 100lvh; overflow: hidden; }
+.back { z-index: 0; }
+.front { z-index: 2; margin-block-start: -100lvh; pointer-events: none; }
+.words { position: relative; z-index: 1; margin-block-start: -100lvh; padding-block: 26svh 34svh; }
+
+/* The sky: dusk in Islamabad, night by Gilgit, first light at the pass */
+.back > i, .veil, .veil > i { position: absolute; inset: 0; }
+/* The same sky again, in front of the words, from just above the road down. The words fade into it before they reach the truck. */
+.veil .dusk { background: linear-gradient(#26365700 48%, #3f3d5a 60%, #6d4a5f 82%); }
+.veil .dark { background: linear-gradient(#0d193100 48%, #101d36 60%, #1f3350); }
+.veil .high { background: linear-gradient(#22436f00 48%, #355883 60%, #5f86ad 86%); }
+/* What moves gets a layer of its own, so nothing is drawn again while you scroll. drive.tsx moves it. */
+.far, .near, .land, .rider { will-change: transform; }
+.dusk { background: linear-gradient(#0d1a2b, #263657 48%, #6d4a5f 82%); }
+.dark { background: linear-gradient(#060c1a, #0d1931 52%, #1f3350); opacity: 0; }
+.high { background: linear-gradient(#0c1c3d, #22436f 48%, #5f86ad 86%); opacity: 0; }
+.stars { position: absolute; inset: 0 0 40%; background: url("stars.svg"); opacity: 0; }
+.far, .near { position: absolute; inset: auto auto var(--bar) 0; }
+.far { inline-size: max(190vw, 230svh); block-size: 61svh; transform: translateY(5svh); }
+.near { inline-size: max(330vw, 400svh); block-size: 42svh; }
+.far svg, .near svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+
+/* The road. Everything on it stands at --x along the drawing and --y above its foot. */
+.land { position: absolute; inset: auto auto var(--bar) 0; inline-size: max(700vw, 640svh); block-size: var(--land); }
+.land > svg { position: absolute; inset: 0; inline-size: 100%; block-size: calc(100% + 1px); }
+.land > :not(svg) { position: absolute; inset: auto auto calc(var(--y) * 100%) calc(var(--x) * 100%); }
+.asphalt, .dashes { fill: none; vector-effect: non-scaling-stroke; }
+.asphalt { stroke: #232b34; stroke-width: 11; }
+.dashes { stroke: #e9d9a4; stroke-width: 2; stroke-dasharray: 16 16; }
+/* The ground goes dark towards the bottom, into the page that follows, and fills what a phone's shrinking toolbar uncovers. */
+.front::after { content: ""; position: absolute; inset: auto 0 0; block-size: calc(var(--bar) + 13svh); background: linear-gradient(#0a1a2800, #0a1a28 calc(100% - var(--bar))); }
+
+.tree { inline-size: calc(var(--size) * 17px); block-size: calc(var(--size) * 92px); translate: -50% 4px; border-radius: 50% 50% 30% 30% / 78% 78% 12% 12%; background: linear-gradient(90deg, #1e3a35, #0f211f); }
+.stone { z-index: 1; display: grid; justify-items: center; gap: .1rem; inline-size: max-content; min-inline-size: 108px; padding: 34px 14px 12px; translate: 96px 6px; border-radius: 60px 60px 4px 4px; background: linear-gradient(#f2b632 0 24px, #f3efe4 24px); color: #1a232b; line-height: 1.15; }
+.stone b { font-weight: 700; }
+.stone span { font: 800 1.15rem / 1.1 var(--display); letter-spacing: -.045em; }
+.bridge, .fuel, .gate { translate: -50% 0; }
+.bridge svg, .fuel svg, .gate svg { display: block; overflow: visible; fill: none; stroke: #8b97a5; }
+.bridge svg { inline-size: 520px; stroke: #b56a3c; }
+.fuel { translate: -78% 0; }
+.fuel svg { inline-size: 250px; fill: #c23b2e; stroke: #dfe6e4; }
+.fuel :is(rect, text), .gate :is(rect, path) { stroke: none; }
+.fuel text { fill: #fff; font: 800 17px var(--display); letter-spacing: -.02em; text-anchor: middle; }
+.lit { fill: #ffe9b0; filter: drop-shadow(0 0 12px #ffc65c); }
+.gate svg { inline-size: 380px; fill: #5d7086; }
+.gate { translate: 34% 0; }
+.lake { z-index: 1; inline-size: 900px; block-size: 46px; translate: -34% 70px; border-radius: 50%; background: radial-gradient(closest-side, #46d3cd, #1f8f97 70%, #1f8f9700); }
+
+.rider { position: absolute; inset: auto auto var(--bar) min(34vw, 560px); translate: -62% 3px; transform: translateY(calc(-1 * var(--first) * var(--land))); }
+.truck { display: block; inline-size: clamp(132px, 15vw, 214px); overflow: visible; transform-origin: 50% 96%; }
+.wheel { transform: rotate(0deg); }
+.chains { stroke: #dfe6e4; stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: .1 4; transform-box: fill-box; transform-origin: top; }
+
+/* Altitude, place and fuel */
+.dash { position: absolute; z-index: 3; inset: auto auto calc(var(--bar) + 18px) var(--pad); display: flex; align-items: center; gap: .3rem 1.4rem; color: #fff8ea; font-weight: 650; }
+.dash strong { min-inline-size: 5.4ch; font: 800 clamp(1.7rem, 3vw, 2.9rem) / 1 var(--display); letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.gauge { display: flex; align-items: center; gap: .6rem; }
+.gauge i { position: relative; inline-size: 96px; block-size: 12px; overflow: hidden; border-radius: 9px; background: #ffffff2e; }
+.gauge i::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, #f1794a, #ffd28a 45%, #8fe0bd); clip-path: inset(0 calc(100% - 100% * var(--fuel, 1)) 0 0 round 9px); }
+
+/* The words */
+.leg { display: grid; min-block-size: 92svh; align-content: start; }
+.leg > div { display: grid; gap: 1rem; inline-size: min(100%, 640px); }
+.leg[data-side="right"] > div { justify-self: end; }
+.leg h2 { font-size: clamp(2.1rem, 4.3vw, 4rem); }
+.leg p { text-shadow: 0 0 18px #0a142499; }
+.place { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .9rem; color: #ffd28a; font-size: 1.15rem; font-weight: 700; }
+.place span { color: #dfe6ee; font-weight: 600; }
+.chat { display: grid; gap: .6rem; justify-items: start; max-inline-size: 460px; font-size: 1.1rem; }
+.chat p { padding: .7rem 1.1rem; border-radius: 20px 20px 20px 5px; background: #f3efe4; color: #14202b; text-shadow: none; }
+.chat p:first-child { justify-self: end; border-radius: 20px 20px 5px 20px; background: #1f6f6a; color: #fff; }
+.chat strong { display: block; font: 800 1.45rem / 1.1 var(--display); letter-spacing: -.045em; }
+.chat span { display: block; margin-block-start: .2rem; font-weight: 600; }
+.questions { position: relative; block-size: 150px; }
+.questions i { position: absolute; inline-size: 8px; aspect-ratio: 1; border-radius: 50%; background: #fff3d6; box-shadow: 0 0 10px 3px #ffcf7a, 0 0 30px 9px #ffb34755; }
+.questions i[data-missed] { background: none; box-shadow: inset 0 0 0 1.5px #a9b8c9; }
+
+@media (width <= 800px) {
+  .trip { --land: 44svh; }
+  .words { padding-block: 20svh 30svh; }
+  .leg { min-block-size: 0; padding-block-end: 38svh; }
+  .leg:last-child { padding-block-end: 20svh; }
+  .far { block-size: 53svh; }
+  .near { block-size: 38svh; }
+  .stone { min-inline-size: 84px; padding: 26px 10px 8px; translate: 80px 5px; background: linear-gradient(#f2b632 0 18px, #f3efe4 18px); font-size: .86rem; }
+  .stone span { font-size: .98rem; }
+  .tree { scale: .72; transform-origin: bottom; }
+  .bridge svg { inline-size: 330px; }
+  .fuel svg { inline-size: 170px; }
+  .gate svg { inline-size: 250px; }
+  .gate { translate: 96% 0; }
+  .lake { inline-size: 480px; block-size: 30px; translate: -30% 52px; }
+  .dash { inset-block-end: calc(var(--bar) + 12px); gap: .3rem 1rem; font-size: .95rem; }
+  .gauge i { inline-size: 74px; block-size: 10px; }
+  /* The milestones say where you are. */
+  .dash > span { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chains { animation: swing .5s ease-in-out infinite alternate; }
+}
+@keyframes swing { from { rotate: -4deg; } to { rotate: 5deg; } }

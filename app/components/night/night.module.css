@@ -16,7 +16,7 @@
   color: var(--paper);
 }
 .page[data-hour="survey"] { --top: #17181d; --middle: #2c1c18; --bottom: #1d1413; }
-.page[data-hour="clinic"] { --top: #0a1423; --middle: #10243a; --bottom: #0b1624; }
+.page[data-hour="clinic"] { --top: #091b1d; --middle: #0e3230; --bottom: #0a2021; }
 .page[data-hour="travel"] { --top: #0d1a2b; --middle: #12303f; --bottom: #0a1a28; }
 .page[data-hour="build"] { --top: #05080e; --middle: #110c0a; --bottom: #070608; }
 .page[data-hour="trade"] { --top: #04100f; --middle: #06191c; --bottom: #04100f; }
