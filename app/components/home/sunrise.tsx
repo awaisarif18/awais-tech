@@ -1,7 +1,7 @@
 import { appointmentUrl } from "../../content/profile";
 import styles from "./home.module.css";
-import { ridgePaths } from "./mountains";
-import { Ridges } from "./ridges";
+import { ridgePaths } from "../night/mountains";
+import { Ridges } from "../night/ridges";
 
 const mountains = ridgePaths([
   { seed: 3, frequency: 2.1, base: 660, height: 520, fill: "#c98f7c" },

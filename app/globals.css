@@ -115,9 +115,11 @@ img { display: block; }
 .action--primary:hover { border-color: #ff9b75; background: #ff9b75; }
 
 .site-footer {
+  margin-inline: 0;
+  padding: clamp(2rem, 4vw, 4.25rem) var(--gutter) 1.3rem;
+  /* The ground below the last mountains. */
+  background: #12222b;
   text-align: center;
-  padding-block: clamp(2rem, 4vw, 4.25rem) 1.3rem;
-  border-top: 1px solid var(--rule);
 }
 
 .footer-name {

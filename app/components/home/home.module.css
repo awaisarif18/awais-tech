@@ -77,22 +77,6 @@
 /* Survey: paper slips in the last light */
 .survey { padding-block: clamp(90px, 13vw, 190px); background: radial-gradient(60% 55% at 72% 62%, #a8512440, #a8512400); }
 .survey .wrap { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(36px, 6vw, 110px); align-items: start; }
-.desk { display: grid; gap: 1rem; }
-.desk label { font-weight: 650; }
-.desk textarea { inline-size: 100%; padding: 1.9rem 1.8rem 2.1rem; border: 0; resize: none; overflow: hidden; background: #efe5d2; color: #22190f; font: 700 clamp(1.45rem, 3.2vw, 2.9rem) / 1.15 var(--display); letter-spacing: -.03em; field-sizing: content; clip-path: polygon(0 3%, 9% 0, 22% 3%, 41% 0, 63% 2%, 82% 0, 100% 4%, 99% 34%, 100% 71%, 98.6% 98%, 80% 96%, 61% 100%, 37% 97%, 18% 100%, 1% 97%, .6% 55%); }
-/* The torn edge would cut an outline off, so the paper lights up and the label is underlined instead. */
-.page .desk textarea:focus-visible { outline: 0; background: #fffaf0; }
-.desk label:has(+ textarea:focus-visible) { text-decoration: underline 3px var(--sun); text-underline-offset: .3em; }
-.tries { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .9rem; font-size: 1rem; color: var(--soft); }
-.tries button { min-block-size: 44px; padding: .35rem 0; border: 0; background: none; color: var(--paper); font: inherit; text-align: start; text-decoration: underline 1px; text-underline-offset: .25em; cursor: pointer; }
-.tries button:hover { text-decoration-color: var(--sun); }
-.desk .slips { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 1.4rem; min-block-size: 11rem; padding-block-start: .6rem; }
-.slips li { max-inline-size: 100%; padding: 1.6rem 1.9rem 1.7rem; rotate: var(--tilt); background: #dccfb6; color: #13201b; overflow-wrap: anywhere; clip-path: polygon(1% 0, 35% 2%, 70% 0, 100% 3%, 99% 60%, 100% 98%, 66% 100%, 30% 98%, 0 100%, 1.4% 50%); }
-.slips [data-mood="positive"] { background: #9bd3bf; }
-.slips [data-mood="negative"] { background: #f5935f; }
-.slips strong { display: block; font: 700 clamp(1.35rem, 2.5vw, 2.2rem) / 1.1 var(--display); letter-spacing: -.03em; }
-.slips span { display: block; margin-block-start: .55rem; font-weight: 650; }
-
 /* A photo as wide as the screen. It is taller than its frame, so it can drift while you scroll. */
 .shot { position: absolute; inset: 0; overflow: hidden; mask-image: linear-gradient(#0000, #000 22% 74%, #0000); }
 .page .shot img { position: absolute; inset: -9% 0 auto; inline-size: 100%; block-size: 118%; object-fit: cover; will-change: translate; }
@@ -111,12 +95,7 @@
 .valley h2 { max-inline-size: 15ch; }
 .valley .copy p { max-inline-size: 46ch; }
 .valley strong { color: #ffd592; }
-.land { position: relative; block-size: clamp(360px, 68svh, 720px); margin-block-start: -2rem; }
-.land svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
-.lights i { position: absolute; inline-size: clamp(6px, .72vw, 11px); aspect-ratio: 1; border-radius: 50%; background: #ffe2ad; box-shadow: 0 0 10px 3px #ffb95c, 0 0 38px 12px #ff9a3a66; }
-.lights[data-lights="on"] i { transition: background .5s var(--wait), box-shadow .9s var(--wait); }
-.lights[data-lights="off"] i { background: #35424e; box-shadow: none; }
-.lights i[data-missed] { background: none; box-shadow: inset 0 0 0 1.5px #8797a3; }
+.land { margin-block-start: -2rem; }
 
 /* Clinic */
 .clinic { padding-block: clamp(70px, 9vw, 140px); background: linear-gradient(#0c1623, #0c162300 40%); }
@@ -432,12 +411,10 @@
   .hero h1 span { animation: rise 1.5s var(--ease) backwards; }
   .hero h1 .last { animation-delay: .18s; }
   .glow { animation: glow 7s ease-in-out infinite alternate; }
-  .page[data-live] .slips li { animation: drop .65s calc(var(--i) * .12s) var(--ease) backwards; }
 }
 /* No fade: a name that starts invisible counts as late to arrive, for visitors and for Google. */
 @keyframes rise { from { translate: 0 .55em; } }
 @keyframes glow { from { opacity: .65; scale: .94; } to { opacity: 1; scale: 1.06; } }
-@keyframes drop { from { opacity: 0; translate: 0 -70px; rotate: 0deg; } }
 
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after { transition: none !important; }

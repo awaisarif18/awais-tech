@@ -1,12 +1,9 @@
-.clinic-demo {
-  margin-block-end: clamp(28px, 4vw, 54px);
-  scroll-margin-block-start: 1rem;
-}
+.clinic-demo { --frame: #0f2236; --well: #0a1929; --rule: #2f4a62; scroll-margin-block-start: var(--floating-nav-clearance); }
 
 .clinic-demo-header { margin-block-end: 1.15rem; }
-.clinic-demo-header h2 { font-size: clamp(1.65rem, 3vw, 2.3rem); line-height: 1.1; }
-.clinic-demo-header p { max-inline-size: 68ch; margin-block-start: .6rem; color: var(--case-text); }
-.clinic-demo-frame { border: 1px solid var(--rule); background: var(--panel); }
+.clinic-demo :is(h2, h3, h4) { font-family: var(--display); letter-spacing: -.035em; }
+.clinic-demo-header p { max-inline-size: 68ch; margin-block-start: .6rem; color: var(--soft, #cfd4d3); }
+.clinic-demo-frame { overflow: hidden; border-radius: 18px; background: var(--frame); box-shadow: 0 30px 80px #0006; }
 
 .clinic-demo-toolbar {
   display: flex;
@@ -24,7 +21,7 @@
   padding: .48rem .5rem;
   border: 1px solid var(--rule);
   border-radius: 5px;
-  background: var(--ink);
+  background: var(--well);
   color: var(--paper);
   font: inherit;
 }
@@ -79,18 +76,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-.clinic-milestones [aria-current] { background: var(--ink); color: var(--paper); }
+.clinic-milestones [aria-current] { background: var(--well); color: var(--paper); }
 .clinic-milestones [aria-current] span { background: var(--accent); border-color: var(--accent); color: var(--ink); }
 .clinic-milestones [data-done="true"] span { border-color: var(--teal); color: var(--teal); }
 
-.clinic-next { padding: clamp(15px, 2.5vw, 25px); background: var(--ink); border-block-end: 1px solid var(--rule); }
-.clinic-next h3 { width: fit-content; font-size: clamp(1.22rem, 2.15vw, 1.58rem); line-height: 1.2; }
+.clinic-next { padding: clamp(15px, 2.5vw, 25px); background: var(--well); border-block-end: 1px solid var(--rule); }
+.clinic-next h3 { width: fit-content; font-size: clamp(1.2rem, 2.15vw, 1.6rem); line-height: 1.15; }
 .clinic-inbox-jump { display: none; }
-.clinic-next p { margin-block-start: .28rem; color: var(--case-text); font-size: .98rem; }
+.clinic-next p { margin-block-start: .28rem; color: var(--soft, #cfd4d3); font-size: .98rem; }
 
 .clinic-demo-panels { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
 .clinic-calendar, .clinic-inbox { min-inline-size: 0; padding: clamp(14px, 2.35vw, 24px); }
-.clinic-calendar h3, .clinic-inbox h3 { display: flex; align-items: center; gap: .48rem; font-size: 1.25rem; }
+.clinic-calendar h3, .clinic-inbox h3 { display: flex; align-items: center; gap: .48rem; font-size: 1.15rem; }
 .clinic-calendar h3 svg, .clinic-inbox h3 svg { flex: none; color: var(--muted); }
 .clinic-inbox { border-inline-start: 1px solid var(--rule); }
 
@@ -111,9 +108,9 @@
 .clinic-week :is(th, td):first-child { inline-size: 12%; color: var(--muted); font-weight: 550; }
 .clinic-week th strong { color: var(--paper); }
 .clinic-week tbody td { block-size: 43px; }
-.clinic-calendar-day { background: var(--ink); }
+.clinic-calendar-day { background: var(--well); }
 .clinic-calendar-event, .clinic-calendar-slot { display: block; padding: .3rem .12rem; border-radius: 4px; overflow-wrap: anywhere; line-height: 1.14; }
-.clinic-calendar-event { background: var(--panel); color: var(--muted); }
+.clinic-calendar-event { background: #1b3550; color: var(--muted); }
 .clinic-calendar-slot { border: 1px solid currentColor; color: var(--accent); font-weight: 750; }
 .clinic-calendar-slot:is([data-phase="accepted"], [data-phase="booked"]) { color: var(--teal); }
 .clinic-calendar-slot[data-phase="booked"] { background: var(--teal); border-color: var(--teal); color: var(--ink); }
@@ -127,20 +124,20 @@
   margin-block-start: .85rem;
 }
 
-.clinic-calendar-detail p { color: var(--case-text); font-size: .91rem; }
+.clinic-calendar-detail p { color: var(--soft, #cfd4d3); font-size: .91rem; }
 .clinic-calendar-detail strong { color: var(--paper); font-size: 1rem; }
-.clinic-demo .action { min-block-size: 42px; padding: .5rem .82rem; font-family: inherit; cursor: pointer; }
+.clinic-demo .action { border-radius: 99px; min-block-size: 44px; padding: .5rem .82rem; font-family: inherit; cursor: pointer; }
 .clinic-inbox-empty { margin-block-start: .85rem; color: var(--muted); font-size: .98rem; }
 
 .clinic-message {
   margin-block-start: .85rem;
   padding: .85rem clamp(12px, 1.5vw, 16px);
   border-block: 1px solid var(--rule);
-  background: var(--ink);
+  background: var(--well);
 }
 
-.clinic-message h4 { margin: .08rem 0 .38rem; font-size: 1.15rem; line-height: 1.2; }
-.clinic-message p { color: var(--case-text); font-size: .93rem; line-height: 1.45; }
+.clinic-message h4 { margin: .08rem 0 .38rem; font-size: 1.05rem; line-height: 1.2; }
+.clinic-message p { color: var(--soft, #cfd4d3); font-size: .93rem; line-height: 1.45; }
 .clinic-message .clinic-message-recipient { color: var(--muted); font-size: .83rem; }
 .clinic-message .clinic-message-outcome { margin-block-start: .55rem; color: var(--teal); font-weight: 650; }
 .clinic-offer-meta { display: flex; align-items: center; gap: .35rem; margin-block-start: .62rem; font-variant-numeric: tabular-nums; }
@@ -166,12 +163,12 @@
 }
 
 .clinic-mail-list button svg { flex: none; }
-.clinic-mail-list button:hover, .clinic-mail-list button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.clinic-mail-list button:hover, .clinic-mail-list button[aria-pressed="true"] { background: var(--well); color: var(--paper); }
 .clinic-mail-list button:focus-visible { outline-offset: -2px; }
 
 .clinic-demo-log { padding: clamp(14px, 2.35vw, 24px); border-block-start: 1px solid var(--rule); }
-.clinic-demo-log h3 { font-size: 1.18rem; }
-.clinic-demo-log p, .clinic-demo-log ol { margin-block-start: .4rem; color: var(--case-text); font-size: .94rem; }
+.clinic-demo-log h3 { font-size: 1.1rem; }
+.clinic-demo-log p, .clinic-demo-log ol { margin-block-start: .4rem; color: var(--soft, #cfd4d3); font-size: .94rem; }
 .clinic-demo-log ol { padding: 0; list-style: none; }
 .clinic-demo-log li { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 0 .55rem; padding-block: .25rem; }
 .clinic-demo-log li strong { color: var(--paper); }

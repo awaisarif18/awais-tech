@@ -2,8 +2,8 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import { approach } from "../../content/profile";
 import styles from "./home.module.css";
-import { ridgePaths, trail } from "./mountains";
-import { Ridges } from "./ridges";
+import { ridgePaths, trail } from "../night/mountains";
+import { Ridges } from "../night/ridges";
 
 // On phones each step stands on a ridge of its own, the nearest one darkest.
 const folds = [
