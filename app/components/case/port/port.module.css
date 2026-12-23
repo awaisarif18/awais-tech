@@ -1,0 +1,121 @@
+/* Overnight AI Build Lab: a container port at night. The crane stacks one container for each stage of the build.
+   As on the mountain road, the sky stands behind the words and the port in front of them; the words fade into a veil
+   of the same sky before they reach the ground. */
+.port { --quay: 15svh; --bar: calc(100lvh - 100svh); position: relative; isolation: isolate; }
+.back, .front { position: sticky; inset-block-start: 0; block-size: 100lvh; overflow: hidden; }
+.back { z-index: 0; }
+.front { z-index: 2; margin-block-start: -100lvh; pointer-events: none; }
+.words { position: relative; z-index: 1; margin-block-start: -100lvh; padding-block: 24svh 40svh; }
+
+.back > i, .veil, .veil > i { position: absolute; inset: 0; }
+.dusk { background: linear-gradient(#05080e, #0b1626 50%, #1b2c42 86%); }
+.dawn { background: linear-gradient(#1a2b52, #5c5a7d 52%, #d98f63 86%); opacity: 0; }
+.veil .dusk { background: linear-gradient(#0e1a2b00 57%, #122033 68%, #1b2c42 86%); }
+.veil .dawn { background: linear-gradient(#7a677700 57%, #977371 68%, #d98f63 86%); }
+.back > .stars { inset-block-end: 40%; background: url("../road/stars.svg"); opacity: .8; }
+/* It hangs under the crane, where no words pass. */
+.moon { position: absolute; inset: 24svh auto auto 55vw; inline-size: clamp(44px, 5.4vw, 84px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 36% 36%, #fffaf0, #e8dcc4); box-shadow: 0 0 60px 18px #fff1cf40; }
+
+/* Black water with lights on it, then the quay */
+.sea { position: absolute; inset: auto 0 calc(var(--bar) + var(--quay)); block-size: 7svh; background: linear-gradient(#0c1a2b, #060d17); }
+.sea i { position: absolute; inset: 22% auto auto 9%; inline-size: 15vw; block-size: 3px; border-radius: 9px; background: #ffcf8a; opacity: .35; box-shadow: 4vw 14px 0 -1px #ffcf8a, -3vw 26px 0 -1px #ffcf8a; }
+.sea i:nth-child(2) { inset-inline-start: 44%; background: #7fb6ff; box-shadow: 6vw 12px 0 -1px #7fb6ff; }
+.sea i:nth-child(3) { inset-inline-start: 82%; }
+.quay { position: absolute; inset: auto 0 0; block-size: calc(var(--bar) + var(--quay)); background: repeating-linear-gradient(90deg, #f0b429 0 34px, #1a1712 34px 68px) 0 0 / 100% 9px no-repeat, linear-gradient(#2b2c30, #0a0908 90%); }
+.house { position: absolute; inset: auto auto calc(var(--bar) + var(--quay) - 1px) 5vw; inline-size: clamp(120px, 13vw, 200px); }
+.window { fill: #ffd98a; transition: fill .8s; filter: drop-shadow(0 0 14px #ffb95c); }
+.port[data-house="asleep"] .window { fill: #22303f; filter: none; }
+
+/* The yard: everything in it is a share of its size, so the crane reaches at any size. */
+.yard { container-type: size; position: absolute; inset: auto 3vw calc(var(--bar) + var(--quay)) auto; inline-size: min(45vw, 88svh); block-size: 74svh; }
+.crane > * { position: absolute; background: repeating-linear-gradient(135deg, #0000 0 9px, #5c1d0b 9px 12px), #e2572b; }
+.crane i { inset: 7cqh auto 0 47cqw; inline-size: 2.4cqw; }
+.crane i:nth-child(2) { inset-inline-start: 95.5cqw; }
+.crane b { inset: 5cqh 0 auto -7cqw; block-size: 4.4cqh; border-radius: 3px; }
+.clock { position: absolute; z-index: 2; inset: -6.4cqh auto auto 58cqw; padding: 1.1cqh 2cqw; border: 3px solid #e2572b; border-radius: 6px; background: #0b0605; color: #ffc46b; font: 900 9cqh / 1 var(--display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; }
+.trolley { position: absolute; z-index: 2; inset: 8.4cqh auto auto 0; inline-size: 40cqw; block-size: 3.2cqh; background: linear-gradient(90deg, #0000 24%, #ffc46b 24% 76%, #0000 76%); will-change: transform; transform: translateX(52cqw); }
+/* Two cables and the frame that holds the container. As tall as the yard, then scaled to the length that is let out. */
+.rope { position: absolute; z-index: 0; inset: 11.6cqh auto auto 0; inline-size: 40cqw; block-size: 100cqh; background: linear-gradient(90deg, #0000 30%, #b9c3cc 30% 30.8%, #0000 30.8% 69.2%, #b9c3cc 69.2% 70%, #0000 70%); transform-origin: top; will-change: transform; transform: translateX(52cqw) scaleY(.18); }
+
+.box { --paint: #e2572b; position: absolute; z-index: 1; inset: auto auto calc(var(--k) * 11.2cqh) 52cqw; display: flex; align-items: center; justify-content: space-between; gap: 6px; inline-size: 40cqw; block-size: 11.2cqh; padding-inline: 2.6cqw; border: 2px solid #0007; border-radius: 3px; background: repeating-linear-gradient(90deg, #0000 0 9px, #0000002e 9px 13px, #ffffff1f 13px 15px), var(--paint); color: #fff; white-space: nowrap; will-change: transform; }
+.box b { font: 800 clamp(.86rem, 3.5cqw, 1.7rem) / 1 var(--display); letter-spacing: -.05em; text-shadow: 0 1px 5px #0009; }
+.box span { font-size: clamp(.82rem, 2.6cqw, 1.2rem); font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 5px #0009; }
+/* The lamp lights when it has landed: a checkpoint. */
+.box::after { content: ""; position: absolute; inset: 5px 5px auto auto; inline-size: 7px; aspect-ratio: 1; border-radius: 50%; background: #0006; }
+.box[data-landed]::after { background: #7dffb0; box-shadow: 0 0 10px 3px #37e08099; }
+.box:nth-of-type(3) { --paint: #a8431c; }
+.box:nth-of-type(4) { --paint: #2a5fb0; }
+.box:nth-of-type(5) { --paint: #1c7d6c; }
+.box:nth-of-type(6) { --paint: #a3364f; }
+.box:nth-of-type(7) { --paint: #55468f; }
+.box:nth-of-type(2) { --paint: #94560a; }
+.truck { position: absolute; z-index: 0; inset: auto auto 0 3cqw; inline-size: 52cqw; block-size: 10cqh; will-change: transform; transform: translateX(-120cqw); }
+.truck i { position: absolute; inset: auto 8cqw 2.2cqh 0; block-size: 2.3cqh; background: #4b5662; }
+.truck i::before, .truck i::after { content: ""; position: absolute; inset: 40% auto auto 6%; block-size: 3.6cqh; aspect-ratio: 1; border: 4px solid #11161b; border-radius: 50%; background: #6a7682; }
+.truck i::after { inset-inline-start: 72%; }
+.truck b { position: absolute; inset: 0 0 1.4cqh auto; inline-size: 8.4cqw; border-radius: 4px 9px 2px 2px; background: linear-gradient(#0000 14%, #ffe9b0 14% 44%, #0000 44%) 60% 0 / 62% 100% no-repeat, #c9d3d8; }
+
+.leg { display: grid; align-content: start; min-block-size: 104svh; }
+.leg > div { display: grid; gap: 1.4rem; inline-size: min(100%, 41vw); }
+.leg h2 { font-size: clamp(2.1rem, 4vw, 3.8rem); }
+
+.ledger { display: grid; gap: 14px; justify-items: start; max-inline-size: 480px; }
+.ledger ol { inline-size: 100%; padding: 8px 20px; border-radius: 4px; background: #f3e9d8; color: #20160c; }
+.ledger li { display: flex; align-items: center; gap: 14px; min-block-size: 42px; font-size: 1.1rem; font-weight: 650; }
+.ledger li + li { border-block-start: 1px solid #cdbf9f; }
+.ledger li i { flex: none; display: grid; place-items: center; inline-size: 26px; aspect-ratio: 1; border: 2px solid #8d7a55; border-radius: 4px; font-style: normal; font-weight: 800; line-height: 1; }
+.ledger [data-done] i { border-color: #23694f; background: #23694f; color: #fff; }
+.ledger [data-now] i { background: #ffb84d; }
+.ledger p, .rollback > p { min-block-size: 1.5em; color: var(--glow); font-weight: 650; }
+
+.invoice { display: grid; gap: 1rem; justify-items: start; }
+.invoice ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; inline-size: 100%; }
+.invoice li { display: grid; align-content: start; min-block-size: 168px; padding: 14px 14px 12px; background: #f3e9d8; color: #2a1d10; line-height: 1.3; transition: opacity .4s, translate .5s var(--ease); }
+.invoice li:nth-child(1) { rotate: -1.5deg; }
+.invoice li:nth-child(2) { rotate: .7deg; }
+.invoice li:nth-child(3) { rotate: 1.8deg; }
+.invoice strong { font: 800 clamp(2rem, 3.9vw, 3.6rem) / 1.1 var(--display); letter-spacing: -.065em; }
+.invoice em { align-self: end; justify-self: start; margin-block-start: .5rem; padding: .2rem .6rem; background: #2a6e55; color: #fff; font-style: normal; font-weight: 650; }
+.invoice [data-differs] em { background: #b8400f; }
+.invoice [data-ahead] { opacity: .18; translate: 0 18px; }
+.leg .flag { max-inline-size: none; min-block-size: 1.1em; font: 800 clamp(1.35rem, 2.5vw, 2.3rem) / 1.1 var(--display); letter-spacing: -.045em; color: var(--warm); }
+
+.rollback { display: grid; gap: 14px; justify-items: start; }
+/* Against the first light, so brighter than elsewhere */
+.leg .rollback > p { color: #fffaf0; }
+.leg:last-child p { color: #f6f3ee; }
+.rollback > div { position: relative; inline-size: min(100%, 440px); block-size: 190px; }
+.rollback > div > p { position: absolute; inset: auto 0 0; padding: 7px 16px 9px; border-radius: 4px; background: #48525d; color: #fff; }
+.rollback > div > div { position: absolute; inset: auto auto 46px 0; display: flex; align-items: center; justify-content: space-between; inline-size: 100%; block-size: 62px; padding-inline: 18px; border: 2px solid #0007; border-radius: 3px; background: repeating-linear-gradient(90deg, #0000 0 9px, #0000002e 9px 13px, #ffffff1f 13px 15px), #1c7d6c; color: #fff; text-shadow: 0 1px 5px #0009; transition: transform .8s var(--ease), background-color .3s, opacity .4s; }
+.rollback > div > div b { font: 800 1.35rem / 1 var(--display); letter-spacing: -.045em; }
+.rollback > div > div span { font-weight: 700; }
+.rollback > div > div:last-child { background-color: #a8431c; opacity: 0; transform: translateY(-120px); }
+/* The new one takes its place, and the old one is kept above it; then they change back. */
+.rollback :is([data-step="0"], [data-step="1"]) > div:nth-child(2) { transform: translateY(-76px) scale(.92); }
+.rollback :is([data-step="0"], [data-step="1"]) > div:last-child { opacity: 1; transform: none; }
+.rollback [data-step="1"] > div:last-child { background-color: #c21f1f; }
+
+@media (width <= 800px) {
+  .port { --quay: 9svh; }
+  .words { padding-block: 13svh 34svh; }
+  .veil { mask-image: none; }
+  .veil .dusk { background: linear-gradient(#0b162600 45%, #101d2f 53%, #1b2c42 90%); }
+  .veil .dawn { background: linear-gradient(#5c5a7d00 45%, #7b6877 53%, #d98f63 90%); }
+  .sea { block-size: 4svh; }
+  .house { display: none; }
+  .moon { inset: 62svh auto auto 17vw; inline-size: 34px; }
+  .yard { inset-inline-end: 4vw; inline-size: 88vw; block-size: 33svh; }
+  .clock { inset: -9cqh auto auto 60cqw; border-width: 2px; font-size: 14cqh; }
+  .box { border-width: 1px; background: repeating-linear-gradient(90deg, #0000 0 6px, #0000002e 6px 9px, #ffffff1f 9px 10px), var(--paint); }
+  .box b { font-size: .84rem; }
+  .box span { display: none; }
+  .box::after { inset: 3px 3px auto auto; inline-size: 5px; }
+  .leg { min-block-size: 0; padding-block-end: 44svh; }
+  .leg:last-child { padding-block-end: 16svh; }
+  .leg > div { inline-size: 100%; }
+  .invoice ul { gap: 7px; }
+  .invoice li { min-block-size: 150px; padding: 10px 9px; font-size: .95rem; }
+}
+@media (width > 800px) and (height <= 760px) {
+  .leg h2 { font-size: 2.6rem; }
+}

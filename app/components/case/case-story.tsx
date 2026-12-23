@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { pictures } from "../../content/pictures";
 import { projects } from "../../content/projects";
 import { LinkPreview } from "../aceternity/link-preview";
@@ -47,31 +46,16 @@ export function CaseHero({ project }: { project: Project }) {
   );
 }
 
-/**
- * The steps of the story, left and right of one thread. A scene (see scenes.tsx) takes the full width:
- * the thread runs into it and, if the story goes on, out of it again.
- */
-export function CaseStory({ project }: { project: Project }) {
-  const { kind, steps } = project;
-  const { light, scene, story: Story } = scenes[kind];
+/** The story: a place of its own (see scenes.tsx), or the steps left and right of one line of light. */
+export function CaseStory({ project: { kind, steps } }: { project: Project }) {
+  const Story = scenes[kind].story;
   if (Story) return <Story steps={steps} />;
-  const blocks: ReactNode[] = [];
-  let run: ReactNode[] = [];
-
-  const closeRun = () => {
-    if (run.length) blocks.push(<div key={`run-${blocks.length}`} className={styles.run}><div className={styles.thread} aria-hidden="true">{light && <b />}</div>{run}</div>);
-    run = [];
-  };
-  steps.forEach((step, index) => {
-    if (scene?.step === index) {
-      closeRun();
-      blocks.push(<section key={step.title} className={styles.scene} data-scene={kind}><StepText step={step} />{scene.node}</section>);
-    } else {
-      run.push(<section key={step.title} className={styles.step} data-side={index % 2 ? "left" : "right"}><StepText step={step} /></section>);
-    }
-  });
-  closeRun();
-  return <div className={`${night.wrap} ${styles.story}`} data-thread={kind}>{blocks}</div>;
+  return (
+    <div className={`${night.wrap} ${styles.story}`}>
+      <div className={styles.thread} aria-hidden="true"><b /></div>
+      {steps.map((step, index) => <section key={step.title} className={styles.step} data-side={index % 2 ? "left" : "right"}><StepText step={step} /></section>)}
+    </div>
+  );
 }
 
 /** What it was made with, in one line each. */

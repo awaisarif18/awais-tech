@@ -1,0 +1,160 @@
+/* TradeSync Pro: an underground map at night. The trade is a train, and its wagons are the lot size. */
+
+.terminal, .map { --main: #ff8a3d; --two: #ff7fae; --three: #6fb0ff; --a: #3fd9c2; --b: #ffd23f; --dark: #061c20; }
+.line { fill: none; stroke-width: 18; stroke-linejoin: round; transition: stroke .5s; }
+:is(.terminal, .map) [data-line="main"] { --line: var(--main); }
+:is(.terminal, .map) [data-line="two"] { --line: var(--two); }
+:is(.terminal, .map) [data-line="three"] { --line: var(--three); }
+:is(.terminal, .map) [data-line="a"] { --line: var(--a); }
+:is(.terminal, .map) [data-line="b"] { --line: var(--b); }
+.line { stroke: var(--line); }
+
+/* The first screen */
+.terminal { position: relative; display: grid; align-content: start; gap: clamp(16px, 2vw, 28px); min-block-size: min(100svh, 1000px); padding-block: 88px 44px; overflow: hidden; }
+.board { position: relative; inline-size: 100%; aspect-ratio: var(--wide) / var(--tall); max-block-size: 48svh; }
+.board svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
+.board[data-layout="wide"] { margin-inline: auto; inline-size: min(100%, 48svh * 1440 / 430); }
+.board[data-layout="tall"] { display: none; }
+.other { fill: none; stroke: #17474f; stroke-width: 18; stroke-linecap: round; }
+.train { fill: none; stroke: #fff; stroke-width: 9; stroke-dashoffset: calc(-1px * var(--home)); }
+.board p { position: absolute; display: grid; justify-items: center; line-height: 1.12; white-space: nowrap; }
+.board p > i { position: absolute; inline-size: 34px; aspect-ratio: 1; translate: -50% -50%; border: 7px solid var(--dark); border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px #fff; }
+.board [data-stop="gateway"] > i { inline-size: 58px; }
+.board b, .board span { position: relative; inset-inline-start: 0; }
+.board b { font: 800 clamp(1.3rem, 2.3vw, 2.1rem) / 1 var(--display); letter-spacing: -.045em; }
+.board span { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.board [data-stop="provider"] { translate: -50% 0; padding-block-start: 38px; }
+.board [data-stop="gateway"] { translate: -100% 0; padding: 40px 14px 0 0; }
+.board :is([data-stop="a"], [data-stop="b"]) { translate: -50% 0; padding-block-start: 38px; }
+.board :is([data-stop="provider"], [data-stop="a"], [data-stop="b"]) > i { inset: 0 auto auto 50%; }
+.board [data-stop="gateway"] > i { inset: 0 auto auto 100%; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; }
+.controls label { display: flex; align-items: baseline; gap: .5rem; font-weight: 700; }
+.controls output { display: inline-block; min-inline-size: 4.6em; color: var(--main); font-variant-numeric: tabular-nums; }
+.controls input { inline-size: clamp(150px, 22vw, 320px); block-size: 44px; margin: 0; accent-color: var(--main); cursor: pointer; }
+.controls p { color: var(--soft); font-size: 1rem; }
+.terminal > div:not(.board, .controls) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: .7rem clamp(30px, 5vw, 80px); align-items: end; margin-block-start: clamp(4px, 1vw, 16px); }
+.terminal h1 { grid-row: span 3; font-size: clamp(2.7rem, 6.6vw, 6.4rem); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* From the provider to the gateway in 1.3 s, then on to both accounts */
+  .train[data-sent] { animation: ride 1.5s cubic-bezier(.35, 0, .6, 1) both; }
+  .train[data-sent][data-line="main"] { animation: leave 1.5s cubic-bezier(.5, 0, .9, .8), pull 1s 2.6s cubic-bezier(.16, 1, .3, 1) backwards; }
+  .train[data-sent]:is([data-line="a"], [data-line="b"]) { animation-delay: 1.05s; }
+}
+@keyframes leave { to { stroke-dashoffset: calc(-1px * var(--far)); } }
+@keyframes pull { from { stroke-dashoffset: calc(1px * var(--long)); } }
+@keyframes ride { from { stroke-dashoffset: calc(1px * var(--long)); } to { stroke-dashoffset: calc(-1px * var(--home)); } }
+
+/* The map. Words in one half; the lines, a station and what stands beside it in the other. */
+.map { padding-block-end: 70px; }
+.tracks { position: absolute; z-index: 0; inset: 0; pointer-events: none; }
+.tracks svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; opacity: 0; transition: opacity .4s; }
+.map[data-laid] .tracks svg { opacity: 1; }
+.tracks i { position: absolute; inset: 0 auto auto 0; inline-size: 26px; block-size: 9px; margin: -4.5px 0 0 -13px; border-radius: 2px; background: #fff; opacity: 0; will-change: transform; }
+.leg { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(36px, 6vw, 100px); align-items: center; min-block-size: 100svh; padding-block: 130px; }
+.leg[data-side="right"] > .words { order: 2; }
+.words { position: relative; z-index: 1; }
+.words h2 { font-size: clamp(2.1rem, 4.1vw, 3.9rem); }
+.sight { position: relative; z-index: 1; display: grid; gap: 22px; align-content: center; padding-inline-start: 128px; }
+.station { position: absolute; inset: 4px auto auto 14px; inline-size: 48px; block-size: 48px; border: 9px solid var(--dark); border-radius: 99px; background: #fff; box-shadow: 0 0 0 5px #fff; }
+/* A station for more than one line is wide enough for all of them. Its middle stays on the first line. */
+.station::before { content: ""; position: absolute; inset: -14px; z-index: -1; border-radius: 99px; background: #fff; }
+.station::after { content: ""; position: absolute; inset: -9px; z-index: -1; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 9px var(--dark); }
+.station[data-lines="3"]::before { inset-inline-end: -74px; }
+.station[data-lines="3"]::after { inset-inline-end: -69px; }
+.station[data-lines="2"]::before { inset-inline: -24px; }
+.station[data-lines="2"]::after { inset-inline: -19px; }
+.station[data-lines="3"], .station[data-lines="2"] { border-color: #0000; background: none; box-shadow: none; }
+.name { color: #fff; font: 900 clamp(2.6rem, 5.6vw, 5.4rem) / 1 var(--display); letter-spacing: -.065em; }
+.leg:nth-of-type(3) .sight { padding-inline-start: 176px; }
+
+.signs { display: flex; flex-wrap: wrap; gap: 18px; }
+.signs p { display: grid; gap: 6px; padding: 14px 18px 16px; border: 4px solid #fff; border-radius: 8px; background: #123fb0; color: #fff; }
+.signs p:last-child { background: #b3261e; }
+.signs b { font: 800 clamp(1.5rem, 2.3vw, 2.2rem) / 1 var(--display); letter-spacing: -.045em; }
+.change { display: grid; justify-items: start; gap: 8px; font-size: 1.2rem; }
+.change span { padding: 8px 14px; border-radius: 4px; background: #fff; color: var(--dark); font-weight: 700; }
+.rooms { display: grid; gap: 12px; }
+.rooms li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; padding: 10px 16px 12px; border-radius: 4px; background: var(--line); color: var(--dark); font-size: 1.1rem; font-weight: 600; }
+.rooms b { font: 800 1.45rem / 1.2 var(--display); letter-spacing: -.045em; }
+
+.signals { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.signals > [data-line] { display: grid; align-content: start; gap: 4px; padding: 16px 18px 18px; border-radius: 6px; background: var(--line); color: var(--dark); transition: background .4s; }
+.signals > [data-line] b { font-size: 1.1rem; }
+.signals strong { font: 900 clamp(2.4rem, 4.2vw, 4rem) / 1 var(--display); letter-spacing: -.07em; }
+.signals span { min-block-size: 2.8em; font-weight: 600; line-height: 1.35; }
+.signals[data-held] > [data-line="a"] { background: #8c9a9c; }
+.signals > p { grid-column: 1 / -1; margin-block-start: 6px; font-weight: 700; }
+.lamps { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+.lamps button { display: inline-flex; align-items: center; gap: 10px; min-block-size: 46px; padding: .4rem 1rem .4rem .7rem; border: 0; border-radius: 99px; background: #02090b; color: #fff; font: 650 1rem / 1.2 var(--body); cursor: pointer; }
+.lamps i { inline-size: 20px; aspect-ratio: 1; border-radius: 50%; background: #2fd07a; box-shadow: 0 0 14px #2fd07a99; transition: background .3s, box-shadow .3s; }
+.lamps [aria-pressed="true"] i { background: #ff4b3a; box-shadow: 0 0 16px #ff4b3a; }
+.lamps button:hover { background: #17343a; }
+
+.ticket { inline-size: min(100%, 460px); padding: 20px 26px 22px; background: radial-gradient(circle at 0 50%, #0000 13px, #ffd9b0 13.5px) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 13px, #ffd9b0 13.5px) 100% 0 / 51% 100% no-repeat; color: #2a1408; rotate: -2deg; }
+.ticket p { display: grid; font-weight: 600; }
+.ticket b { font: 900 clamp(2rem, 3.6vw, 3.3rem) / 1.05 var(--display); letter-spacing: -.06em; }
+.ticket ol { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin-block-start: 14px; padding-block-start: 14px; border-block-start: 3px dotted #2a1408; font-weight: 700; }
+.ticket em { display: block; font-style: normal; font-weight: 500; }
+
+/* The board above the platform */
+.service { display: grid; justify-items: start; gap: 16px; }
+.service ol { inline-size: 100%; padding: 8px 20px; border-radius: 10px; background: #02090b; box-shadow: 0 0 0 4px #2a4a50; }
+.service li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding-block: 11px; color: #ffb74a; line-height: 1.35; transition: opacity .4s; }
+.service li i { inline-size: 14px; aspect-ratio: 1; margin-block-start: 6px; border-radius: 50%; background: #2fd07a; }
+.service li:nth-child(2) i { background: #ff4b3a; }
+.service li b { display: block; font-size: 1.2rem; }
+.service [data-ahead] { opacity: .3; }
+.service > p { min-block-size: 1.5em; color: var(--glow); font-weight: 650; }
+
+/* The power goes when the gateway does, and Account A's line stays dark while one of its limits is reached. */
+.map:has([data-down]) .tracks .line { stroke: #24464c; }
+.map:has([data-down]) .tracks i { background: #45656a; }
+.map:has([data-held]) .tracks path[data-line="a"] { stroke: #3a5559; }
+.map:has([data-held]) .tracks i[data-line="a"] { visibility: hidden; }
+
+@media (width <= 800px) {
+  .terminal { min-block-size: 0; gap: 18px; padding-block: 92px 40px; }
+  .board[data-layout="wide"] { display: none; }
+  .board[data-layout="tall"] { display: block; max-block-size: none; }
+  .board p > i { inline-size: 30px; }
+  .board b { font-size: 1.25rem; }
+  .board span { font-size: 1.05rem; }
+  .board [data-stop="gateway"] { padding: 0 0 0 46px; translate: 0 -50%; }
+  .board [data-stop="gateway"] > i { inset: 50% auto auto 0; inline-size: 48px; }
+  .board [data-stop="provider"] { padding-block-start: 30px; }
+  .board :is([data-stop="a"], [data-stop="b"]) { padding-block-start: 30px; }
+  .controls { display: grid; grid-template-columns: auto minmax(0, 1fr); margin-block-start: 58px; }
+  .controls input { inline-size: 100%; }
+  .controls :is(button, p) { grid-column: 1 / -1; justify-self: start; }
+  /* The name first, large, then the map; the rest of the words follow it. */
+  .terminal > div:not(.board, .controls) { display: contents; }
+  .terminal > div:not(.board, .controls) > * { order: 1; margin-inline: var(--pad); }
+  .terminal > div:not(.board, .controls) > h1 { order: -1; font-size: min(13.6vw, 5.4rem); }
+  .line { stroke-width: 11; }
+  .board .line, .other { stroke-width: 16; }
+  .tracks i { inline-size: 22px; block-size: 5px; margin: -2.5px 0 0 -11px; }
+  /* One rail of lines down the left edge */
+  .map { padding-block-end: 40px; }
+  .leg { grid-template-columns: minmax(0, 1fr); gap: 30px; min-block-size: 0; padding: 48px 0 48px 58px; }
+  .leg[data-side="right"] > .words { order: 0; }
+  .sight, .leg:nth-of-type(3) .sight { position: static; padding: 0; }
+  .station { inset: 53px auto auto -6px; inline-size: 26px; block-size: 26px; border-width: 5px; box-shadow: 0 0 0 3px #fff; }
+  .station::before { inset: -8px; }
+  .station::after { inset: -5px; box-shadow: inset 0 0 0 5px var(--dark); }
+  .ticket { padding: 18px 22px; }
+  .ticket ol { gap: 8px; font-size: .95rem; }
+  .station[data-lines="3"]::before { inset-inline-end: -38px; }
+  .station[data-lines="3"]::after { inset-inline-end: -35px; }
+  .station[data-lines="2"]::before { inset-inline: -10px; }
+  .station[data-lines="2"]::after { inset-inline: -7px; }
+  .name { display: none; }
+  .signals { gap: 10px; }
+  .signals > [data-line] { padding: 12px 12px 14px; }
+  .leg:nth-of-type(3) { padding-inline-start: 66px; }
+}
+@media (width > 800px) and (height <= 760px) {
+  .terminal { padding-block: 74px 24px; gap: 10px; }
+  .terminal h1 { font-size: 3.7rem; }
+}

@@ -26,9 +26,11 @@ The default text styles in `night.module.css` use `:where()`, so any page can ch
 
 The words are in `app/content/projects.ts`. `steps` is the story: each step has a title and one or more paragraphs, and stands left or right of the thread.
 
-Two case studies follow a thread: a wire (TradeSync Pro) and a line of light (Build Lab). `app/components/case/scenes.tsx` says what happens along it. `scene` is a drawing across the full width that belongs to one step, by number, counted from 0. If you add or remove a step, check that number. `light` is a point of light that travels down while you read.
+Every project has a place of its own for its story. `app/components/case/scenes.tsx` says which: `stage` replaces the first picture, `story` tells the steps, and `demo` is the walkthrough inside the story, which gives the first screen a button that leads to it. A project without a `story` gets its steps left and right of a line of light.
 
-The other three have a place of their own. In `scenes.tsx`, `stage` replaces the first picture and `story` replaces the thread. `demo` is the walkthrough inside the story, and gives the first screen a button that leads to it.
+**TradeSync Pro (`case/metro/`):** an underground map. The trade is a train, and four wagons are one lot. `underground.tsx` has one station for each step. `metro-map.tsx` measures where the stations stand on the screen and lays the lines through them, so the lines fit every width. `track.ts` does the arithmetic. While `ServiceBoard` says the gateway is down, the whole map goes dark; while a limit is tripped in `Signals`, Account A's line does. Both are the last rules before the phone styles in `metro.module.css`.
+
+**Build Lab (`case/port/`):** a container port at night. `night-shift.tsx` moves the crane: one container between two steps, so six containers for seven steps. Their times come from the homepage's build log, `home/build-times.ts`. As on the road, the sky stands behind the words and a veil of the same sky in front of them.
 
 **Survey (`case/paper/`):** a paper-sorting machine. `answers.ts` holds the answers visitors can feed it, each with exactly two parts. The scissors, the tubes and the cabinets all show the one that was chosen. `cabinets.tsx` has one cabinet for each step after the walkthrough, in the same order as the steps. The jars and the reviewer's desk use the walkthrough's sample answers from `survey-demo-data.ts`. `machine.tsx` gives each part `--p`, from 0 to 1, as it comes into view.
 
@@ -40,8 +42,8 @@ The other three have a place of their own. In `scenes.tsx`, `stage` replaces the
 
 1. Add it to `app/content/projects.ts`. A new `kind` also goes into `ProjectKind`.
 2. Add its picture to `app/content/pictures.ts`.
-3. Add its line to `scenes.tsx`. An empty `{}` is fine.
-4. For a new `kind`, give it colours in `night.module.css` and `project-trail.module.css`, and a thread in `case.module.css`.
+3. Add its line to `scenes.tsx`. An empty `{}` is fine: the steps then stand along a line of light.
+4. For a new `kind`, give it colours in `night.module.css` and `project-trail.module.css`.
 
 ## Service pages
 
