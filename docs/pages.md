@@ -86,4 +86,5 @@ Each page passes its words and a small `demo` to `ServicePage`. The demos are in
 - A post without a cover gets a drawn sunrise in the list.
 - The three tags with the most posts show as topics. The rest are behind "All topics".
 - **Light mode** is the last block in `app/blog/blog.css`. It changes colours only. It works on pages with the light mode button.
+- **The contents list** (`PostToc` in `post-reading.tsx`) opens only the smaller sections of the part being read, and moves along by itself when it is taller than the screen. It must not scroll by hand, or it catches the scroll when the cursor is over it.
 - `.post-body` styles the text of a post, here and in the studio editor, so writers see the real result.

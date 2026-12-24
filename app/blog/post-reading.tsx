@@ -37,33 +37,77 @@ function useCopy() {
 
 type TocItem = { id: string; text: string; level: number };
 
-/** Desktop: stays beside the text and highlights the section being read. Phones: collapsed. */
+/**
+ * Desktop: stays beside the text, points at the section being read and opens only that part's smaller sections, so the
+ * list stays short. Scrolling over it scrolls the page; if it is still too tall, it moves along by itself.
+ * Phones: collapsed, with every section.
+ */
 export function PostToc({ items }: { items: TocItem[] }) {
-  const [active, setActive] = useState(items[0]?.id ?? "");
+  const [current, setCurrent] = useState(0);
+  const trail = useRef<HTMLElement>(null);
+
   useEffect(() => {
-    const headings = items.map((item) => document.getElementById(item.id)).filter((element): element is HTMLElement => Boolean(element));
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-      if (visible[0]) setActive(visible[0].target.id);
-    }, { rootMargin: "-80px 0px -65% 0px" });
-    headings.forEach((heading) => observer.observe(heading));
-    return () => observer.disconnect();
+    let tops: number[] = [], frame = 0;
+    function look() {
+      frame = 0;
+      // The last heading above this line is the section being read, whichever way and however fast it got there.
+      const line = window.scrollY + window.innerHeight * .35;
+      setCurrent(Math.max(0, tops.findLastIndex((top) => top <= line)));
+    }
+    function ask() {
+      frame ||= requestAnimationFrame(look);
+    }
+    function measure() {
+      tops = items.map(({ id }) => (document.getElementById(id)?.getBoundingClientRect().top ?? Infinity) + window.scrollY);
+      ask();
+    }
+    measure();
+    // Images, fonts and opened answers move the headings below them.
+    const resized = new ResizeObserver(measure);
+    resized.observe(document.body);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", ask, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      resized.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", ask);
+    };
   }, [items]);
 
-  const current = items.findIndex((item) => item.id === active);
+  // Keeps the current section in the middle of a list that is taller than the screen, also while its parts open and close.
+  useEffect(() => {
+    const nav = trail.current!, list = nav.querySelector("ol")!;
+    const follow = () => {
+      const link = list.children[current] as HTMLElement | undefined;
+      if (link) nav.scrollTop += link.getBoundingClientRect().top - nav.getBoundingClientRect().top - nav.clientHeight / 2 + link.offsetHeight / 2;
+      nav.toggleAttribute("data-above", nav.scrollTop > 4);
+      nav.toggleAttribute("data-below", nav.scrollTop < nav.scrollHeight - nav.clientHeight - 4);
+    };
+    const resized = new ResizeObserver(follow);
+    resized.observe(list);
+    resized.observe(nav);
+    follow();
+    return () => resized.disconnect();
+  }, [current]);
+
+  // The main section each item belongs to.
+  const partOf = (index: number) => items.findLastIndex((item, at) => at <= index && item.level <= 2);
+  const closed = items.map((item, index) => item.level > 2 && partOf(index) !== partOf(current));
+  const lastOpen = closed.lastIndexOf(false);
   // A lamp for each section: lit once you have reached it.
   const list = (
     <ol>
       {items.map((item, index) => (
-        <li key={item.id} className={`toc-${item.level}`} data-read={index < current || undefined}>
-          <a href={`#${item.id}`} aria-current={active === item.id ? "location" : undefined}>{item.text}</a>
+        <li key={item.id} className={`toc-${item.level}`} data-read={index < current || undefined} data-closed={closed[index] || undefined} data-last={index === lastOpen || undefined}>
+          <a href={`#${item.id}`} aria-current={index === current ? "location" : undefined}>{item.text}</a>
         </li>
       ))}
     </ol>
   );
   return (
     <>
-      <nav className="post-toc post-toc--desktop" aria-label="On this page">
+      <nav className="post-toc post-toc--desktop" aria-label="On this page" ref={trail}>
         <p>On this page</p>
         {list}
       </nav>

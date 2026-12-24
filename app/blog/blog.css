@@ -98,8 +98,22 @@
 .post-toc li[data-read]::before { background: var(--lit, #ffd9a0); }
 .post-toc li:has(a[aria-current])::before { background: var(--lit, #ffd9a0); box-shadow: 0 0 0 5px #ffb95c40, 0 0 24px 8px #ff9a3a80; }
 .post-toc a[aria-current="location"] { color: var(--paper); font-weight: 700; }
-/* Long contents scroll on their own, so the last entries stay within reach. */
 .post-toc--desktop { position: sticky; inset-block-start: var(--floating-nav-clearance); max-block-size: calc(100svh - var(--floating-nav-clearance) - 24px); padding: 4px 6px; overflow-y: auto; scrollbar-width: none; }
+/* With JavaScript it moves along by itself and can't be scrolled by hand, so scrolling over it moves the page. It fades where there is more. */
+.post-toc--desktop { --above: 0px; --below: 0px; mask-image: linear-gradient(#0000, #000 var(--above) calc(100% - var(--below)), #0000); }
+.post-toc--desktop[data-above] { --above: 40px; }
+.post-toc--desktop[data-below] { --below: 40px; }
+/* Smaller sections open for the part being read. Without JavaScript they all show. */
+@media (scripting: enabled) {
+  .post-toc--desktop { overflow: hidden; }
+  .post-toc--desktop a { max-block-size: 110px; }
+  .post-toc--desktop li[data-closed] a { visibility: hidden; min-block-size: 0; max-block-size: 0; padding-block: 0; overflow: hidden; opacity: 0; }
+  .post-toc--desktop li:is([data-closed], [data-last])::after, .post-toc--desktop li[data-closed]::before { opacity: 0; }
+}
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .post-toc--desktop a { transition: max-block-size .3s, min-block-size .3s, padding .3s, opacity .3s, visibility .3s; }
+  .post-toc--desktop li::before { transition: background .3s, box-shadow .3s, opacity .3s; }
+}
 .post-toc--mobile { display: none; }
 .post-toc--mobile summary { padding-block: .4rem; color: var(--paper); font-size: 1.1rem; font-weight: 700; cursor: pointer; }
 
