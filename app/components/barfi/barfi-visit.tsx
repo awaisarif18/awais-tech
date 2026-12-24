@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { useAnalyticsChoice } from "../analytics-preferences";
 import { placeOf, type Place } from "../nav/horizons";
+import { giveTurn } from "../turns";
 import { asks, wordFields } from "./asks";
 
 /** Loaded only when he is on his way, so no page waits for him. */
@@ -63,34 +63,36 @@ const pageAsks = () => [...document.querySelectorAll(asks)].some((part) => {
   return bottom > 0 && top < window.innerHeight * 1.15;
 });
 
-/** On a phone the question about analytics takes the lower part of the screen. Elsewhere there is room for both. */
-const noRoom = () => window.matchMedia("(max-width: 767px)").matches;
-
 /**
- * Barfi's manners: he comes once per visit, when enough of the page is read, and never in the way.
+ * Barfi's manners: he comes once per visit, at the first scroll on the homepage and when enough is read on other pages.
  * With ?barfi in the address he comes at once, whatever he remembers, to see how he looks on a page.
  */
 export function BarfiVisit({ places }: { places: Record<string, Place> }) {
   const pathname = usePathname();
   const place = placeOf(pathname, places);
-  const choice = useAnalyticsChoice();
   // The page he is on. On any other page he is gone.
   const [visit, setVisit] = useState<{ page: string; called: boolean } | null>(null);
   const answeredCall = useRef<string>(undefined);
   const here = visit?.page === pathname;
 
   useEffect(() => {
-    if (here || !welcome(pathname, place)) return;
-    const called = new URLSearchParams(window.location.search).has("barfi");
-    if (called ? answeredCall.current === pathname : choice === undefined || stayingAway()) return;
-    const opened = performance.now();
+    if (here) return giveTurn("barfi");
+    const called = new URLSearchParams(window.location.search).has("barfi"), atHome = pathname === "/";
+    const comes = welcome(pathname, place) && (called ? answeredCall.current !== pathname : !stayingAway());
+    // The question about analytics waits when he comes at once or with the first scroll. On other pages it goes first.
+    giveTurn(comes && (called || atHome) ? "barfi" : "question");
+    if (!comes) return;
+    const opened = performance.now(), start = window.scrollY;
     let timer = 0;
 
     function consider() {
       timer = 0;
-      if (!called) {
+      if (!called && atHome) {
+        if (Math.abs(window.scrollY - start) < 8) return;
+        if (busy()) return look();
+      } else if (!called) {
         if (!readEnough() || pageAsks()) return;
-        if (performance.now() - opened < 4000 || busy() || (choice === null && noRoom())) return look();
+        if (performance.now() - opened < 4000 || busy()) return look();
       }
       stop();
       answeredCall.current = pathname;
@@ -98,7 +100,7 @@ export function BarfiVisit({ places }: { places: Record<string, Place> }) {
     }
     // A few times a second while the page moves, and until he can come.
     function look() {
-      timer ||= window.setTimeout(consider, 300);
+      timer ||= window.setTimeout(consider, atHome ? 50 : 300);
     }
     function stop() {
       window.clearTimeout(timer);
@@ -107,7 +109,7 @@ export function BarfiVisit({ places }: { places: Record<string, Place> }) {
     window.addEventListener("scroll", look, { passive: true });
     look();
     return stop;
-  }, [choice, pathname, place, here]);
+  }, [pathname, place, here]);
 
   if (!here) return null;
   const { called } = visit;

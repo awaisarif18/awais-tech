@@ -167,7 +167,11 @@ export function Barfi({ place, called, onArrive, onAnswer, onGone }: Props) {
     // He goes when the page's own booking button or form comes into view, when you start to type, or when you have read on
     // without him for a while.
     const shown = new IntersectionObserver((entries) => { if (!called && entries.some((entry) => entry.isIntersecting)) makeWay(); });
-    document.querySelectorAll(asks).forEach((part) => { if (!root.contains(part)) shown.observe(part); });
+    document.querySelectorAll(asks).forEach((part) => {
+      const { top, bottom } = part.getBoundingClientRect();
+      // Not the one that was there before him, at the top of the homepage.
+      if (!root.contains(part) && (bottom < 0 || top > window.innerHeight)) shown.observe(part);
+    });
     const listening = new AbortController(), options = { signal: listening.signal, passive: true };
     window.addEventListener("scroll", () => { if (!called && stage === "here" && performance.now() - since > stay && Math.abs(window.scrollY - start) > window.innerHeight) withdraw(); }, options);
     document.addEventListener("focusin", (event) => { if ((event.target as Element).matches(wordFields)) withdraw(); }, options);

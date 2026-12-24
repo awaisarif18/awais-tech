@@ -1,12 +1,17 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Script from "next/script";
-import { useId, useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import styles from "./analytics-preferences.module.css";
+import type { Choice } from "./snow/snow-question";
+import { useTurn } from "./turns";
+
+const SnowQuestion = dynamic(() => import("./snow/snow-question").then((module) => module.SnowQuestion), { ssr: false });
 
 const storageKey = "awaisarif-analytics-consent";
 const consentChanged = "analytics-consent-changed";
-type Choice = "allowed" | "declined";
+const analyticsOff = "ga-disable-G-1RP8HQJZEN";
 let sessionChoice: Choice | null = null;
 
 const tagManagerBootstrap = `
@@ -64,38 +69,44 @@ function saveChoice(choice: Choice) {
 }
 
 function stopAnalytics() {
-  Reflect.set(window, "ga-disable-G-1RP8HQJZEN", true);
+  Reflect.set(window, analyticsOff, true);
   window.location.reload();
 }
 
 /** What the visitor chose: null until they do, undefined while the page starts. */
 export const useAnalyticsChoice = () => useSyncExternalStore(subscribe, readChoice, readServerChoice);
 
+/** The question itself is in snow/snow-question.tsx. It loads when it is asked, and waits while it is Barfi's turn. */
 export function AnalyticsPreferences() {
-  const id = useId();
   const choice = useAnalyticsChoice();
+  const turn = useTurn();
   const [isOpen, setIsOpen] = useState(false);
-  const showChoices = choice === null || isOpen;
+  // An answer counts at once. The snow stays a moment longer for its ending.
+  const [ending, setEnding] = useState<{ reload: boolean } | null>(null);
+  const waiting = turn !== "question" && !isOpen && !ending;
+  // Once asked, it only steps aside for Barfi.
+  const [asked, setAsked] = useState(false);
+  if (choice === null && !waiting && !asked) setAsked(true);
 
-  function choose(next: Choice) {
+  const answer = (next: Choice) => {
+    const reload = choice === "allowed" && next === "declined";
+    if (reload) Reflect.set(window, analyticsOff, true);
     saveChoice(next);
+    setEnding({ reload });
+  };
+  const finish = useCallback(() => {
+    if (ending?.reload) return window.location.reload();
+    setEnding(null);
     setIsOpen(false);
-    if (choice === "allowed" && next === "declined") stopAnalytics();
-  }
+  }, [ending]);
 
   return (
     <>
       {choice === "allowed" && <Script id="portfolio-analytics">{tagManagerBootstrap}</Script>}
-      <button type="button" className={styles.settings} aria-expanded={showChoices} aria-controls={id} onClick={() => setIsOpen(!isOpen)}>
+      <button type="button" className={styles.settings} aria-expanded={isOpen || (choice === null && !waiting)} onClick={() => setIsOpen(!isOpen)}>
         Analytics Preferences
       </button>
-      <aside id={id} className={styles.notice} aria-label="Analytics preferences" hidden={!showChoices}>
-        <p>With your permission, Google Analytics uses cookies to measure site visits and clicks, and this site counts how often each blog post is read.</p>
-        <div className={styles.actions}>
-          <button type="button" className="action" onClick={() => choose("declined")}>Decline Analytics</button>
-          <button type="button" className="action" onClick={() => choose("allowed")}>Allow Analytics</button>
-        </div>
-      </aside>
+      {((choice === null && asked) || isOpen || ending) && <SnowQuestion waiting={waiting} byHand={isOpen} onAnswer={answer} onGone={finish} />}
     </>
   );
 }

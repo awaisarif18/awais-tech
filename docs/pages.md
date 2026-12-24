@@ -36,7 +36,7 @@ The default text styles in `night.module.css` use `:where()`, so any page can ch
 
 Barfi is a markhor, Pakistan's national animal. He leans in from the left with an invitation to book a call, and eats it when someone says "Not now". The files are in `app/components/barfi/`:
 
-- **`barfi-visit.tsx`** has his manners. He comes once per visit, after two fifths of the page, or near the last words of a post. On phones he waits until the analytics question is answered, because it takes the same place. He stays away while someone types or while the page's own booking button or newsletter form is near (`asks.ts`). After "Not now" or a booking he stays away for a month.
+- **`barfi-visit.tsx`** has his manners. He comes once per visit: with the first scroll on the homepage, after two fifths of other pages, or near the last words of a post. He stays away while someone types or while the page's own booking button or newsletter form is near (`asks.ts`). After "Not now" or a booking he stays away for a month.
 - **`outfits.tsx`** has what he wears and says on each kind of page, by the same `kind` as the menu. A new kind needs a line there; TypeScript asks for it.
 - **`barfi.tsx`** is his performance, and **`drawing.tsx`** draws him. Both load only when he is on his way. With reduced motion he simply appears and goes.
 - He leaves by himself when the reader starts typing, four seconds after the page's own booking button comes into view, or when the reader has scrolled on for a screen and at least seven seconds.
@@ -44,6 +44,14 @@ Barfi is a markhor, Pakistan's national animal. He leans in from the left with a
 To see him at once, add `?barfi` to the address of a page, for example `/projects/tradesync-pro?barfi`. Then he ignores what he remembers and stays until he gets an answer.
 
 **Test him with real scrolling.** A script that jumps to the middle and waits finds nothing wrong, while readers who keep moving may never see him.
+
+## The question about analytics
+
+It is asked as footprints in the snow, in `app/components/snow/`. "Yes, count them" gives each print a number, and "No, cover them" lets fresh snow fall on them. The answer counts at the click, before the ending plays; nothing of Google Analytics loads before a yes.
+
+- **`analytics-preferences.tsx`** keeps the answer and has the button in the footer that asks again.
+- **`turns.ts`** lets Barfi and the question take turns, because they stand in the same place. On the homepage he goes first. On other pages the question does, and sinks out of the way when he comes.
+- Someone who reads on without answering keeps a low edge of snow. A tap brings it back up.
 
 ## Case studies
 

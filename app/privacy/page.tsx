@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         </header>
         <div className={`${night.wrap} post-body privacy-body`}>
           <h2>Analytics</h2>
-          <p>Google Analytics runs only if you click “Allow Analytics”. It uses cookies to count visits and clicks so I can see which pages are useful. If you decline, or never choose, no analytics code loads. You can change your choice any time with “Analytics Preferences” at the bottom of every page.</p>
+          <p>Google Analytics runs only if you click “Yes, count them” when the snow at the bottom of the page asks. It uses cookies to count visits and clicks so I can see which pages are useful. If you decline, or never choose, no analytics code loads. You can change your choice any time with “Analytics Preferences” at the bottom of every page.</p>
 
           <p>If you allow analytics, this site also adds one to a daily count when you read a blog post. It stores the post, the day and the number. It doesn’t store anything about you, and your browser only remembers which posts it has counted until you close the tab.</p>
 
