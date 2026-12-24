@@ -25,6 +25,7 @@ type Project = {
   booking: { title: string; description: string };
 };
 
+export const mintTradesUrl = "https://minttrades.awaisarif.tech/";
 export const surveyLiveAppUrl = "https://thematic-analysis-awais.streamlit.app/";
 
 export const projects: Project[] = [
@@ -358,20 +359,20 @@ export const projects: Project[] = [
     },
   },
   {
-    slug: "tradesync-pro",
+    slug: "mint-trades",
     kind: "trade",
-    title: "TradeSync Pro",
+    title: "Mint Trades",
     summary: "Copy trades across MetaTrader 5 accounts with independent risk settings.",
     proof: "New signals delivered after reconnect",
-    context: "Backend-restart smoke test · Demo planned",
+    context: "Backend-restart smoke test · Live app",
     premise: "Copy a trade across MetaTrader 5 accounts while respecting each account’s own risk settings.",
     search: {
-      title: "TradeSync Pro MT5 Copy Trading System",
+      title: "Mint Trades MT5 Copy Trading System",
       description: "A MetaTrader 5 copy trading case study: real-time signal delivery, position sizing for each account, and recovery after a reconnect. See how it works.",
     },
     caption: "The Socket.IO gateway routes the MT5 provider’s signal. Each copier applies its own risk limits and position sizing.",
-    status: "Live deployment planned.",
     actions: [
+      { label: "Open Live App", href: mintTradesUrl },
       { label: "View GitHub Repository", href: "https://github.com/awaisarif18/TradeSync_Pro/" },
     ],
     service: { href: "/mt5-trade-copier", label: "Trade Copier Development" },

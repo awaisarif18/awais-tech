@@ -17,6 +17,11 @@ const nextConfig: NextConfig = {
   },
   // Keeps resized images on disk, which isrFlushToDisk would otherwise turn off too.
   cacheHandler: path.resolve("cache-handler.mjs"),
+  // Mint Trades was called TradeSync Pro. Old links and shared previews keep working.
+  redirects: async () => [
+    { source: "/projects/tradesync-pro", destination: "/projects/mint-trades", permanent: true },
+    { source: "/images/tradesync-pro-cover.webp", destination: "/images/mint-trades-cover.webp", permanent: true },
+  ],
   images: {
     customCacheHandler: true,
     // Setting localPatterns blocks every other local path, so list them all.

@@ -1,4 +1,4 @@
-/* TradeSync Pro: an underground map at night. The trade is a train, and its wagons are the lot size. */
+/* Mint Trades: an underground map at night. The trade is a train, and its wagons are the lot size. */
 
 .terminal, .map { --main: #ff8a3d; --two: #ff7fae; --three: #6fb0ff; --a: #3fd9c2; --b: #ffd23f; --dark: #061c20; }
 .line { fill: none; stroke-width: 18; stroke-linejoin: round; transition: stroke .5s; }

@@ -1,4 +1,5 @@
 import { ServicePage, serviceMetadata, type ServiceContent } from "../components/service/service-page";
+import { mintTradesUrl } from "../content/projects";
 import { LotSheets } from "../components/service/lot-sheets";
 
 const content: ServiceContent = {
@@ -9,11 +10,11 @@ const content: ServiceContent = {
   serviceType: "Trading software development",
   heading: "Every MT5 trade, copied at the right size for each account",
   lede: "I build systems that copy a MetaTrader 5 trade to many accounts, each with its own size and risk limits. The same design works for any system where an event has to reach the right place, even after a connection drops.",
-  caseStudy: { href: "/projects/tradesync-pro", label: "TradeSync Pro case study" },
+  caseStudy: { href: "/projects/mint-trades", label: "Mint Trades case study" },
   cover: "trade",
   where: {
     title: "Where it helps",
-    intro: "These are the kinds of setups this work fits. TradeSync Pro, further down, is the system I’ve built and tested.",
+    intro: "These are the kinds of setups this work fits. Mint Trades, further down, is the system I’ve built and tested.",
     body: [
       { heading: "Signal providers", text: "One provider account opens and closes trades, and subscriber accounts follow with their own settings." },
       { heading: "Managers running several accounts", text: "The same strategy runs on accounts with different balances and brokers, so each needs its own sizing and limits." },
@@ -31,11 +32,11 @@ const content: ServiceContent = {
     ],
   },
   proof: {
-    title: "Proof from TradeSync Pro",
-    intro: "TradeSync Pro uses Python and PySide6 desktop clients, a NestJS and Socket.IO gateway, SQL Server and a Next.js dashboard.",
+    title: "Proof from Mint Trades",
+    intro: "Mint Trades uses Python and PySide6 desktop clients, a NestJS and Socket.IO gateway, SQL Server and a Next.js dashboard.",
     items: [
       <>In a documented restart smoke test, the system delivered a signal, survived a gateway restart, and <strong>delivered a new signal after clients reconnected</strong>.</>,
-      <>Replaying signals missed during downtime is not yet verified, and live deployment is planned. I state this so you know exactly what has been tested.</>,
+      <><a href={mintTradesUrl}>Mint Trades is live</a>. Replaying signals missed during downtime is not yet verified. I state this so you know exactly what has been tested.</>,
     ],
     link: "Read how I built and tested it",
   },

@@ -42,7 +42,7 @@ function train(count: number): CSSProperties {
   return { strokeDasharray: `${Array.from({ length: count }, (_, index) => `${car} ${index === count - 1 ? 9999 : gap}`).join(" ")}` };
 }
 
-/** The first screen of TradeSync Pro: a map with one trade on it. The wagons are the lot size, and each account couples its own number. */
+/** The first screen of Mint Trades: a map with one trade on it. The wagons are the lot size, and each account couples its own number. */
 export function Terminal({ children }: { children: ReactNode }) {
   const [size, setSize] = useState(1);
   const [trips, setTrips] = useState(0);

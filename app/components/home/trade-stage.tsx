@@ -50,7 +50,7 @@ export function TradeStage({ children }: { children: ReactNode }) {
     <div className={styles.stage}>
       <div className={styles.copier} ref={picture}>
         <div className={styles.artwork}>
-          <Image src="/images/tradesync-pro-cover.webp" alt="One trading screen wired through TradeSync Pro to two account screens" width={1586} height={992} sizes="(max-width: 800px) 115vw, 130vw" />
+          <Image src="/images/mint-trades-cover.webp" alt="One trading screen wired through Mint Trades to two account screens" width={1586} height={992} sizes="(max-width: 800px) 115vw, 130vw" />
           <svg key={trade} viewBox="0 0 1586 992" aria-hidden="true" data-sent={trade > 0 || undefined}>
             {accounts.map(({ name, multiple, bar, ring }) => (
               <g key={name}>

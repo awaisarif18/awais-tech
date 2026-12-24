@@ -7,7 +7,7 @@ import { minPostsForIndexedTag, tagPath } from "./lib/blog/list-pages";
 import { listPublishedPosts, listTagsInUse } from "./lib/blog/posts";
 
 /** When the hand-written pages last changed. Update it when you edit them. */
-const pagesUpdated = new Date("2026-12-15T12:00:00Z");
+const pagesUpdated = new Date("2026-12-24T12:00:00Z");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();

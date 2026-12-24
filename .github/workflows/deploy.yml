@@ -48,7 +48,7 @@ jobs:
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS -o /dev/null http://127.0.0.1:3210/
-          for path in survey-theme-analysis pakistan-north-travel-ai overnight-ai-build-lab tradesync-pro; do
+          for path in survey-theme-analysis pakistan-north-travel-ai overnight-ai-build-lab mint-trades; do
             curl -fsS -o /dev/null "http://127.0.0.1:3210/projects/$path"
           done
           image='http://127.0.0.1:3210/_next/image?url=%2Fimages%2Fdeparture-horizon-mobile.webp&w=640&q=75'
@@ -146,7 +146,7 @@ jobs:
             live=$(curl --silent --fail --max-time 5 https://awaisarif.tech/release.txt || true)
             if [[ "$live" == "$GITHUB_SHA" ]]; then
               curl -fsS --max-time 10 -o /dev/null https://awaisarif.tech/
-              for path in survey-theme-analysis pakistan-north-travel-ai overnight-ai-build-lab tradesync-pro; do
+              for path in survey-theme-analysis pakistan-north-travel-ai overnight-ai-build-lab mint-trades; do
                 curl -fsS --max-time 10 -o /dev/null "https://awaisarif.tech/projects/$path"
               done
               curl -fsS --max-time 10 -o /dev/null -H 'Accept: image/webp' 'https://awaisarif.tech/_next/image?url=%2Fimages%2Fdeparture-horizon-mobile.webp&w=640&q=75'

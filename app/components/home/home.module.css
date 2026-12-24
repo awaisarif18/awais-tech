@@ -164,7 +164,7 @@
 .artwork { position: absolute; aspect-ratio: 1586 / 992; }
 .page .artwork > :is(img, svg) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 
-/* TradeSync: the light runs from the first screen, through the copier, to both accounts */
+/* Mint Trades: the light runs from the first screen, through the copier, to both accounts */
 .stage { position: relative; display: grid; align-items: end; min-block-size: 112svh; }
 .copier { position: absolute; inset: 0; container-type: size; overflow: hidden; mask-image: linear-gradient(#0000, #000 22% 74%, #0000); }
 .copier .artwork { inset: 37% auto auto 50%; inline-size: max(100cqw, 152cqh); translate: -50% -50%; }

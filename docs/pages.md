@@ -41,7 +41,7 @@ Barfi is a markhor, Pakistan's national animal. He leans in from the left with a
 - **`barfi.tsx`** is his performance, and **`drawing.tsx`** draws him. Both load only when he is on his way. With reduced motion he simply appears and goes.
 - He leaves by himself when the reader starts typing, four seconds after the page's own booking button comes into view, or when the reader has scrolled on for a screen and at least seven seconds.
 
-To see him at once, add `?barfi` to the address of a page, for example `/projects/tradesync-pro?barfi`. Then he ignores what he remembers and stays until he gets an answer.
+To see him at once, add `?barfi` to the address of a page, for example `/projects/mint-trades?barfi`. Then he ignores what he remembers and stays until he gets an answer.
 
 **Test him with real scrolling.** A script that jumps to the middle and waits finds nothing wrong, while readers who keep moving may never see him.
 
@@ -59,7 +59,7 @@ The words are in `app/content/projects.ts`. `steps` is the story: each step has 
 
 Every project has a place of its own for its story. `app/components/case/scenes.tsx` says which: `stage` replaces the first picture, `story` tells the steps, and `demo` is the walkthrough inside the story, which gives the first screen a button that leads to it. A project without a `story` gets its steps left and right of a line of light.
 
-**TradeSync Pro (`case/metro/`):** an underground map. The trade is a train, and four wagons are one lot. `underground.tsx` has one station for each step. `metro-map.tsx` measures where the stations stand on the screen and lays the lines through them, so the lines fit every width. `track.ts` does the arithmetic. While `ServiceBoard` says the gateway is down, the whole map goes dark; while a limit is tripped in `Signals`, Account A's line does. Both are the last rules before the phone styles in `metro.module.css`.
+**Mint Trades (`case/metro/`):** an underground map. The trade is a train, and four wagons are one lot. `underground.tsx` has one station for each step. `metro-map.tsx` measures where the stations stand on the screen and lays the lines through them, so the lines fit every width. `track.ts` does the arithmetic. While `ServiceBoard` says the gateway is down, the whole map goes dark; while a limit is tripped in `Signals`, Account A's line does. Both are the last rules before the phone styles in `metro.module.css`.
 
 **Build Lab (`case/port/`):** a container port at night. `night-shift.tsx` moves the crane: one container between two steps, so six containers for seven steps. Their times come from the homepage's build log, `home/build-times.ts`. As on the road, the sky stands behind the words and a veil of the same sky in front of them.
 

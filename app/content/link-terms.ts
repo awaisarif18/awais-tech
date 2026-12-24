@@ -13,5 +13,5 @@ export const linkTerms: Record<string, string[]> = {
   "/projects/clinic-waitlist-automation": ["clinic waitlist", "waitlist automation", "waitlist"],
   "/projects/pakistan-north-travel-ai": ["Pakistan North Travel AI", "travel chatbot", "PDF citation", "page citation", "travel guide"],
   "/projects/overnight-ai-build-lab": ["Overnight AI Build Lab", "overnight build", "invoice review", "purchase order"],
-  "/projects/tradesync-pro": ["TradeSync Pro", "TradeSync"],
+  "/projects/mint-trades": ["Mint Trades"],
 };
