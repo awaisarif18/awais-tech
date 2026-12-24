@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Navigation } from "./components/navigation";
+import { Navigation, Visitor } from "./components/navigation";
 import { SiteChrome } from "./components/site-chrome";
 import { readingScript } from "./blog/reading-script";
 import { homeDescription, homeTitle, siteName, siteUrl } from "./content/seo";
@@ -25,6 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a className="skip-link" href="#main">Skip to Content</a>
         <SiteChrome><Navigation /></SiteChrome>
         {children}
+        <SiteChrome><Visitor /></SiteChrome>
       </body>
     </html>
   );

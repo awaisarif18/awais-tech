@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { horizons, type Place } from "./horizons";
+import { horizons, placeOf, type Place } from "./horizons";
 import styles from "./nav.module.css";
 
 type NavLink = { label: string; href: string; hideInPhoneMenu?: boolean };
@@ -17,10 +17,6 @@ type Props = {
 /** The drawing's size. It is stretched to the width of the bar; the traveller is not. */
 const box = { width: 600, height: 24, ground: 20, rise: 11 };
 const limit = (value: number) => Math.min(1, Math.max(0, value));
-
-function placeOf(pathname: string, places: Props["places"]): Place {
-  return places[pathname] ?? (pathname.startsWith("/blog") ? "lantern" : "moon");
-}
 
 /** The height of the horizon at a point from 0 to 1, in pixels from the top of the drawing. */
 function heightAt(land: number[], x: number) {

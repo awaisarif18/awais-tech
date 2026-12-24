@@ -32,6 +32,17 @@ The default text styles in `night.module.css` use `:where()`, so any page can ch
 - In a post it follows the reading instead of the page (`data-minutes` in `post-article.tsx`), and says how long is left.
 - When the sunrise at the end is up (`data-sunrise`), the bar turns warm and Contact lights up.
 
+## Barfi
+
+Barfi is a markhor, Pakistan's national animal. He leans in from the left with an invitation to book a call, and eats it when someone says "Not now". The files are in `app/components/barfi/`:
+
+- **`barfi-visit.tsx`** has his manners. He comes once per visit, when the reader pauses after half of the page, or at the last words of a post. He waits until the analytics question is answered, and stays away while someone types or while the page's own booking button or newsletter form is near (`asks.ts`). After "Not now" or a booking he stays away for a month.
+- **`outfits.tsx`** has what he wears and says on each kind of page, by the same `kind` as the menu. A new kind needs a line there; TypeScript asks for it.
+- **`barfi.tsx`** is his performance, and **`drawing.tsx`** draws him. Both load only when he is on his way. With reduced motion he simply appears and goes.
+- He leaves by himself when the reader scrolls one more screen, starts typing, or reaches a booking button.
+
+To see him again while testing, clear the two `awaisarif-barfi` entries from the browser's local and session storage.
+
 ## Case studies
 
 The words are in `app/content/projects.ts`. `steps` is the story: each step has a title and one or more paragraphs, and stands left or right of the thread.

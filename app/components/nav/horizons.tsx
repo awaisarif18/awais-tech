@@ -3,6 +3,9 @@ import type { ReactNode } from "react";
 /** What a page has on the menu's horizon. */
 export type Place = "moon" | "sun" | "lamp" | "lantern" | "survey" | "clinic" | "travel" | "build" | "trade";
 
+/** The place of a page. Pages without a line of their own get the lantern (the blog) or the moon. */
+export const placeOf = (pathname: string, places: Record<string, Place>): Place => places[pathname] ?? (pathname.startsWith("/blog") ? "lantern" : "moon");
+
 type Horizon = {
   /** Heights at even distances from left to right, 0 is the ground and 1 the highest point. */
   land: number[];

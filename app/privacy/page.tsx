@@ -3,7 +3,7 @@ import "../blog/blog.css";
 import night from "../components/night/night.module.css";
 import { Footer } from "../components/site";
 
-const updated = new Date("2026-12-23T12:00:00Z");
+const updated = new Date("2026-12-24T12:00:00Z");
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       <main id="main" className={night.page} data-hour="blog">
         <header className={`${night.wrap} ${night.head}`}>
           <h1>Privacy</h1>
-          <p className={night.lede}>Short version: no ads, no tracking unless you allow it, and your email only if you subscribe. Updated <time dateTime={updated.toISOString()}>23 December 2026</time>.</p>
+          <p className={night.lede}>Short version: no ads, no tracking unless you allow it, and your email only if you subscribe. Updated <time dateTime={updated.toISOString()}>24 December 2026</time>.</p>
         </header>
         <div className={`${night.wrap} post-body privacy-body`}>
           <h2>Analytics</h2>
@@ -27,6 +27,9 @@ export default function PrivacyPage() {
 
           <h2>Light or dark pages</h2>
           <p>If you switch the blog to light mode, your browser remembers that choice. It isn’t sent to the server.</p>
+
+          <h2>Barfi, the markhor</h2>
+          <p>If you tell Barfi “Not now”, or book a call through him, your browser remembers for a month to keep him away. It also remembers that he has visited until you close the tab. Neither is sent to the server.</p>
 
           <h2>The newsletter</h2>
           <p>If you subscribe to get new posts by email, I store your email address, whether you’ve confirmed it, the page you signed up on, and when. Nothing else: no name, no IP address, no tracking pixels added by this site.</p>

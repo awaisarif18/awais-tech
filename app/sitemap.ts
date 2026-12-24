@@ -20,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/projects"),
     page("/blog", latestPost),
     page("/forward-deployed-engineer"),
-    page("/privacy", new Date("2026-12-23T12:00:00Z")),
+    page("/privacy", new Date("2026-12-24T12:00:00Z")),
     ...services.flatMap(({ link }) => (link && !link.href.startsWith("/projects/") ? [page(link.href)] : [])),
     ...projects.map(({ slug }) => page(`/projects/${slug}`)),
     ...posts.map((post) => page(`/blog/${post.slug}`, post.updatedAt)),

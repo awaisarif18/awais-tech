@@ -1,0 +1,45 @@
+/* Barfi leans in from the left edge. The invitation hangs from his mouth, between his neck and his head. */
+.visit {
+  --w: clamp(96px, 25svh, 214px);
+  position: fixed;
+  z-index: 7;
+  inset: auto auto 0 0;
+  display: grid;
+  align-items: end;
+  inline-size: min(372px, 100vw);
+  /* The horns stand above the invitation, and nothing outside this box is drawn. */
+  padding: calc(var(--w) * 1.35) 14px calc(14px + env(safe-area-inset-bottom));
+  padding-inline-start: calc(14px + env(safe-area-inset-left));
+  overflow: hidden;
+  pointer-events: none;
+}
+.body { position: relative; }
+.goat { position: absolute; z-index: 2; inset: auto auto calc(100% - var(--w) * .45) -14px; inline-size: var(--w); transform-origin: 0 100%; transform: translateX(-190%) rotate(40deg); }
+.neck { z-index: 0; }
+.goat svg { display: block; inline-size: 100%; overflow: visible; }
+.goat path, .goat circle, .goat ellipse { pointer-events: visiblePainted; }
+.goat text { font-family: var(--body); }
+.head { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+.lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0); }
+.look { transition: transform .25s; }
+.ear { transform-box: fill-box; transform-origin: 100% 50%; }
+.jaw { transform-box: fill-box; }
+
+.card { position: relative; z-index: 1; padding: 30px 18px 10px; border-radius: 4px; background: #f0ece1; color: #0c1218; pointer-events: auto; transform: translateX(calc(-100% - 40px)); }
+.card p { font-size: 1.125rem; line-height: 1.35; }
+.card a, .card button { display: grid; place-content: center; inline-size: 100%; min-block-size: 48px; font: 400 1rem/1.2 var(--body); text-align: center; }
+.card a { margin-block-start: 12px; border-radius: 99px; background: #f1794a; color: #0c1218; font-size: 1.0625rem; font-weight: 600; text-decoration: none; }
+.card a:hover { background: #ff8f61; }
+.card button { min-block-size: 44px; border: 0; background: none; color: #3a4750; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.card :focus-visible { outline: 2px solid #0c1218; outline-offset: 2px; }
+
+@media (max-width: 767px) {
+  .visit { --w: clamp(84px, 19svh, 156px); }
+}
+@media (max-height: 420px) {
+  .card { padding-block: 22px 4px; }
+}
+@media print {
+  .visit { display: none; }
+}
