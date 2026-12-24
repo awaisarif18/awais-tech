@@ -19,7 +19,7 @@ export function ChangeHere() {
   return (
     <div className={styles.change} aria-hidden="true">
       <b>Change here for</b>
-      <span>SQL Server database</span><span>Next.js dashboard</span>
+      <span>PostgreSQL database</span><span>Next.js dashboard</span>
     </div>
   );
 }

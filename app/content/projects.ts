@@ -389,7 +389,7 @@ export const projects: Project[] = [
           [
             "I built a real-time system with Python and PySide6 desktop clients, a ",
             { strong: "NestJS and Socket.IO gateway" },
-            ", a SQL Server database, and a Next.js dashboard. The provider client watches positions in its MT5 terminal and emits open and close events. The gateway routes the signal to subscribers. Each copier applies its local rules and submits the order through its own terminal.",
+            ", a PostgreSQL database, and a Next.js dashboard. The provider client watches positions in its MT5 terminal and emits open and close events. The gateway routes the signal to subscribers. Each copier applies its local rules and submits the order through its own terminal.",
           ],
         ],
       },

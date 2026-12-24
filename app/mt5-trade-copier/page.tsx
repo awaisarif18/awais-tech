@@ -33,7 +33,7 @@ const content: ServiceContent = {
   },
   proof: {
     title: "Proof from Mint Trades",
-    intro: "Mint Trades uses Python and PySide6 desktop clients, a NestJS and Socket.IO gateway, SQL Server and a Next.js dashboard.",
+    intro: "Mint Trades uses Python and PySide6 desktop clients, a NestJS and Socket.IO gateway, PostgreSQL and a Next.js dashboard.",
     items: [
       <>In a documented restart smoke test, the system delivered a signal, survived a gateway restart, and <strong>delivered a new signal after clients reconnected</strong>.</>,
       <><a href={mintTradesUrl}>Mint Trades is live</a>. Replaying signals missed during downtime is not yet verified. I state this so you know exactly what has been tested.</>,
