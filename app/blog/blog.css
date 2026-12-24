@@ -313,6 +313,11 @@ html[data-reading="light"]:has(.reading-toggle) {
     --mid: #a5c3d2;
     --lamp: #a9bbc5;
     --lit: #d9621f;
+    --before: #d9e3ea;
+    --horizon: #f1dccb;
+    --peak-1: #c5d0d9;
+    --peak-2: #aebcc7;
+    --peak-3: #8f9fac;
     color: var(--paper);
   }
   .post-body { --text: #26343e; }

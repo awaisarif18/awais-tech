@@ -16,7 +16,7 @@ The homepage is one night in the mountains (see [homepage.md](homepage.md)). Eve
 `app/components/night/` holds what the pages share:
 
 - **`night.module.css`:** colours, text sizes, buttons and the sunrise. A page picks its colours with `data-hour` on `<main>`: `survey`, `clinic`, `travel`, `build`, `trade`, `day` or `blog`.
-- **`sunrise-end.tsx`:** the sunrise at the end, with a title, a text and the booking button. Anything you put inside it replaces the button.
+- **`sunrise-end.tsx`:** the sunrise at the end, with a title, a text and the booking button. Anything you put inside it replaces the button. The sun rises with the scroll (`rise.tsx`), from the page's own last colour. `--before`, `--horizon` and `--peak-1` to `--peak-3` are the colours before daylight: night on dark pages, mist on bright ones.
 - **`mountains.ts` and `ridges.tsx`:** the drawn mountains. They are made on the server, so don't import `mountains.ts` in a file that starts with `"use client"`.
 - **`use-playback.ts`:** plays a small demo step by step. Demos start finished, because that is what shows without JavaScript.
 

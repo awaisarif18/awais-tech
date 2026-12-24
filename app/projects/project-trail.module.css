@@ -38,7 +38,7 @@ li[data-open] .picture { opacity: 1; }
 li[data-open] .picture[data-kind="clinic"] { opacity: .75; }
 
 /* What each project can become for you */
-.services { padding-block: clamp(72px, 8vw, 120px); background: linear-gradient(#0c1531, #1c2747 60%, #75565d); }
+.services { padding-block: clamp(72px, 8vw, 120px); background: linear-gradient(#0c1531, var(--bottom)); }
 .services h2 { max-inline-size: 14.5em; }
 .services ul { display: grid; margin-block-start: clamp(1.6rem, 3vw, 2.8rem); }
 .services a { display: grid; grid-template-columns: 1.1fr 1fr; gap: .2rem 1.5rem; align-items: baseline; padding-block: .95rem; text-decoration: none; }

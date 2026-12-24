@@ -12,7 +12,13 @@
   --bottom: #0c1623;
   display: block;
   overflow-x: clip;
-  background: linear-gradient(var(--top), var(--middle) 40%, var(--bottom));
+  /* Before the sun is up: the sky over the horizon, and the peaks from far to near. It starts in the page's last colour. */
+  --before: #3b4263;
+  --horizon: #75565d;
+  --peak-1: #35375a;
+  --peak-2: #272b49;
+  --peak-3: #1b2338;
+  background: linear-gradient(var(--top), var(--middle) 40%, var(--bottom) calc(100% - 190svh));
   color: var(--paper);
 }
 .page[data-hour="survey"] { --top: #43180f; --middle: #57231b; --bottom: #2c110d; }
@@ -38,6 +44,12 @@
   --glow: #9c3f0f;
   --soft: #34454f;
   --note: #34454f;
+  /* Morning mist instead of night */
+  --before: #d9e3ea;
+  --horizon: #f1dccb;
+  --peak-1: #c5d0d9;
+  --peak-2: #aebcc7;
+  --peak-3: #8f9fac;
   color-scheme: light;
   background: linear-gradient(var(--top), #d5e6ed 620px, var(--bottom) 1000px);
 }
@@ -87,24 +99,51 @@
 .posts a { display: grid; gap: .5rem; text-decoration: none; }
 .posts a:hover h3 { text-decoration: underline 2px var(--sun); text-underline-offset: .18em; }
 
-/* The sunrise every page ends in. It stands still, so it has no use for the homepage's scroll and toolbar rules. */
-.end { position: relative; display: grid; align-content: start; min-block-size: 760px; padding-block: clamp(64px, 8vw, 110px) 330px; overflow: hidden; background: linear-gradient(#7fb0d3, #f2c998 58%, #fde7bd); color: #14202b; }
-.end .sun { position: absolute; inset: auto auto 230px 72%; inline-size: clamp(150px, 14vw, 210px); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #fff6da; box-shadow: 0 0 70px 30px #ffe3a6, 0 0 240px 110px #ffc06a80; }
-.end > svg { position: absolute; inset: auto 0 -1px; inline-size: 100%; block-size: 300px; }
-.end .wrap { display: grid; gap: 1.1rem; justify-items: start; }
+/* The sunrise every page ends in. The picture stays on screen while --p goes from 0 (first light) to 1 (day); see rise.tsx.
+   As on the homepage it is as tall as a phone's screen without its toolbar (lvh), and the mountains stand where the
+   smaller screen (svh) ends, on ground that fills the rest. */
+.end { --toolbar: calc(100lvh - 100svh); --ground: #12222b; position: relative; background: var(--ground); color: #14202b; }
+.view { position: sticky; inset-block-start: 0; display: grid; align-content: start; min-block-size: 100lvh; overflow: hidden; background: linear-gradient(var(--bottom), var(--before) 58%, var(--horizon) 82%); }
+.daylight { position: absolute; inset: 0; background: linear-gradient(#7fb0d3, #f2c998 55%, #fde7bd); opacity: min(1, var(--p, 1) * 1.8); }
+.view::after { content: ""; position: absolute; inset: auto 0 0; block-size: var(--toolbar); background: var(--ground); }
+.end .sun { --rise: 47svh; position: absolute; inset: auto auto calc(var(--toolbar) + 2svh) 72%; inline-size: clamp(130px, 14vw, 210px); aspect-ratio: 1; translate: -50% calc(50% - var(--p, 1) * var(--rise)); border-radius: 50%; background: #fff6da; box-shadow: 0 0 70px 30px #ffe3a6, 0 0 240px 110px #ffc06a80; }
+.view > svg { position: absolute; inset: auto 0 calc(var(--toolbar) - 1px); inline-size: 100%; block-size: 44svh; }
+.view path { fill: color-mix(in srgb, var(--dark), var(--lit) calc(min(1, var(--p, 1) * 1.5) * 100%)); }
+.view path:nth-child(1) { --dark: var(--peak-1); --lit: #c98f7c; }
+.view path:nth-child(2) { --dark: var(--peak-2); --lit: #8a6a72; }
+.view path:nth-child(3) { --dark: var(--peak-3); --lit: #4b5363; }
+.view path:nth-child(4) { --dark: var(--ground); --lit: var(--ground); }
+/* The words are dark, so they wait for the light. While someone types in the form, it stays. */
+.end .wrap { display: grid; gap: 1.1rem; justify-items: start; padding-block: clamp(90px, 15svh, 160px) calc(var(--toolbar) + 24svh); opacity: clamp(0, (var(--p, 1) - .55) * 6, 1); translate: 0 calc((1 - var(--p, 1)) * 60px); }
+.end .wrap:focus-within { opacity: 1; }
 .end h2 { max-inline-size: 13.6em; font-size: clamp(2.2rem, 5vw, 4.6rem); }
 .end p { max-inline-size: 44ch; font-size: clamp(1.1rem, 1.5vw, 1.3rem); font-weight: 500; }
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  /* How far you scroll while the sun comes up */
+  .end::after { content: ""; display: block; block-size: 95svh; }
+}
 .page .end .button { min-block-size: 58px; margin-block-start: .3rem; background: #14202b; color: #fff3dc; }
 .page .end .button:hover { background: #2a3c4c; }
 .page .end :focus-visible { outline-color: #14202b; }
 
 @media (width <= 800px) {
-  .end { min-block-size: 640px; padding-block-end: 270px; }
-  .end .sun { inset: auto auto 118px 50%; inline-size: 160px; }
-  .end > svg { block-size: 175px; }
+  .end::after { block-size: 70svh; }
+  .end .sun { --rise: 18svh; inset: auto auto calc(var(--toolbar) - 4svh) 50%; inline-size: clamp(130px, 27svh, 230px); }
+  .view > svg { block-size: 27svh; }
+  .end .wrap { gap: .9rem; padding-block: clamp(84px, 13svh, 130px) calc(var(--toolbar) + 25svh); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .page *, .page *::before, .page *::after { transition: none !important; }
   .button:hover { translate: none; }
+}
+/* The smallest phones: the words may touch the far ridge, so all of them fit under the menu. */
+@media (width <= 800px) and (height <= 600px) {
+  .end h2 { font-size: 1.95rem; }
+  .end .wrap { gap: .7rem; padding-block: 84px calc(var(--toolbar) + 13svh); }
+}
+/* Short laptop screens: lower mountains, so the words stay on the bright sky. */
+@media (width > 800px) and (height <= 760px) {
+  .view > svg { block-size: 34svh; }
+  .end .wrap { gap: .8rem; padding-block: 84px calc(var(--toolbar) + 12svh); }
 }
