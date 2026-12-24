@@ -99,16 +99,9 @@
 .post-toc li:has(a[aria-current])::before { background: var(--lit, #ffd9a0); box-shadow: 0 0 0 5px #ffb95c40, 0 0 24px 8px #ff9a3a80; }
 .post-toc a[aria-current="location"] { color: var(--paper); font-weight: 700; }
 /* Long contents scroll on their own, so the last entries stay within reach. */
-.post-toc--desktop { position: sticky; inset-block-start: var(--floating-nav-clearance); max-block-size: calc(100svh - var(--floating-nav-clearance) - 100px); padding: 4px 6px; overflow-y: auto; scrollbar-width: none; }
+.post-toc--desktop { position: sticky; inset-block-start: var(--floating-nav-clearance); max-block-size: calc(100svh - var(--floating-nav-clearance) - 24px); padding: 4px 6px; overflow-y: auto; scrollbar-width: none; }
 .post-toc--mobile { display: none; }
 .post-toc--mobile summary { padding-block: .4rem; color: var(--paper); font-size: 1.1rem; font-weight: 700; cursor: pointer; }
-
-/* The sun crosses the ridge as you read. The strip keeps its height from the start, so nothing moves when it appears. */
-.reading-sun { position: sticky; z-index: 3; inset-block-end: 0; block-size: 82px; overflow: hidden; background: linear-gradient(#0000, var(--ink) 62%); opacity: 0; pointer-events: none; transition: opacity .4s; }
-.reading-sun[data-ready] { opacity: 1; }
-.reading-sun svg { position: absolute; inset: auto 0 0; inline-size: 100%; block-size: 48px; }
-.reading-sun i { position: absolute; inset: 20px auto auto calc(4% + var(--read) * 74%); inline-size: 26px; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #fff0c9; box-shadow: 0 0 34px 12px #ffa04d; }
-.reading-sun span { position: absolute; inset: auto clamp(20px, 5vw, 88px) 9px auto; color: var(--paper); font-size: 1rem; font-weight: 650; }
 
 .preview-banner { position: sticky; z-index: 30; inset-block-start: 0; padding: .55rem 1rem; background: var(--accent); color: var(--ink); font-weight: 650; text-align: center; }
 
@@ -177,10 +170,6 @@ main[data-hour="blog"] { --far: #22315a; --mid: #18244a; --near: var(--ink); }
   .camp-tents li:nth-child(2) { inline-size: 40%; }
   .camp-tents li:nth-child(3) { display: none; }
   .blog-tools > div { margin-inline-start: 0; }
-  .reading-sun { block-size: 58px; }
-  .reading-sun svg { block-size: 34px; }
-  .reading-sun i { inset-block-start: 12px; inline-size: 20px; box-shadow: 0 0 22px 7px #ffa04d; }
-  .reading-sun span { inset-block-end: 4px; font-size: .92rem; }
   .blog-list { grid-template-columns: minmax(0, 1fr); }
   .blog-card--featured { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 }
@@ -338,7 +327,6 @@ html[data-reading="light"]:has(.reading-toggle) {
   .camp-tents li:nth-child(2) { --cloth: #f3b463; }
   .camp-tents li:nth-child(3) { --cloth: #6ea592; --door: #2d5a4c; }
   :is(.post-meta, .blog-topics [aria-current="page"], .blog-card .blog-meta, .blog-card .blog-label) { color: #9c3f0f; }
-  .reading-sun i { background: #ffb347; box-shadow: 0 0 22px 8px #ffb34780; }
   main .action { background: #d3e0e6; }
   main .action--primary { background: #14202b; color: #fff; }
   .newsletter-bare .action { color: #fff3dc; }

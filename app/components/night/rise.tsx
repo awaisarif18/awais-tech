@@ -56,5 +56,5 @@ export function Rise({ children, className, labelledBy }: { children: ReactNode;
     if (p && Number(p) < .9 && event.target.matches(":focus-visible")) window.scrollTo({ top: day.current });
   }
 
-  return <section className={className} ref={scene} aria-labelledby={labelledBy} onFocus={wakeUp}>{children}</section>;
+  return <section className={className} ref={scene} data-sunrise="" aria-labelledby={labelledBy} onFocus={wakeUp}>{children}</section>;
 }

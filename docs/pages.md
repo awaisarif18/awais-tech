@@ -9,7 +9,7 @@ The homepage is one night in the mountains (see [homepage.md](homepage.md)). Eve
 | Service pages | the morning after | `app/components/service/`, words in each `page.tsx` |
 | `/zapier-automation` | the morning after | its own `page.tsx`, with the pieces of the service pages |
 | `/blog` | a night camp | `app/blog/page.tsx`, `camp.tsx`, `post-list.tsx` |
-| Posts and `/forward-deployed-engineer` | reading by night | `app/blog/post-article.tsx`, `reading-sun.tsx` |
+| Posts and `/forward-deployed-engineer` | reading by night | `app/blog/post-article.tsx` |
 
 ## Shared pieces
 
@@ -21,6 +21,16 @@ The homepage is one night in the mountains (see [homepage.md](homepage.md)). Eve
 - **`use-playback.ts`:** plays a small demo step by step. Demos start finished, because that is what shows without JavaScript.
 
 The default text styles in `night.module.css` use `:where()`, so any page can change them without `!important`.
+
+## The menu
+
+`app/components/nav/horizon-nav.tsx` is the menu on every page. Something from the page travels along its lower edge as you scroll.
+
+- **`horizons.tsx`** has a horizon for each kind of page: its line, its colours and its traveller, about 20 pixels high.
+- **`navigation.tsx`** says which page has which. A new project needs a line in `horizons.tsx` under its `kind`; TypeScript asks for it.
+- It folds away while you scroll down, and opens when you scroll up, point at it, tap it or tab into it.
+- In a post it follows the reading instead of the page (`data-minutes` in `post-article.tsx`), and says how long is left.
+- When the sunrise at the end is up (`data-sunrise`), the bar turns warm and Contact lights up.
 
 ## Case studies
 

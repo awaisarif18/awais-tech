@@ -24,7 +24,7 @@ export function StudioShell({ user, section, children }: { user: StudioUser; sec
     <>
       <header className="studio-bar">
         <Link className="studio-brand" href="/studio">
-          <BrandLogo className="floating-nav-logo" /> Studio
+          <BrandLogo className="nav-logo" /> Studio
         </Link>
         <nav className="studio-nav" aria-label="Studio">
           {sections.map((item) => (

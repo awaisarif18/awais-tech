@@ -28,7 +28,7 @@
   --accent: #f1794a;
   --teal: #92c6b8;
   --gutter: clamp(24px, 4.86vw, 96px);
-  --floating-nav-clearance: calc(88px + env(safe-area-inset-top));
+  --floating-nav-clearance: calc(96px + env(safe-area-inset-top));
   --display: "Zalando Sans Expanded Variable", "Display Stand-in", sans-serif;
   --body: "Source Sans 3 Variable", "Body Stand-in", sans-serif;
 }
@@ -69,37 +69,9 @@ img { display: block; }
 
 .skip-link:focus { transform: translateY(0); }
 
-.nav-glass::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border: 1px solid #9aaabc40;
-  border-radius: 12px;
-  background: #131d26;
-  box-shadow: inset 0 1px 0 #ffffff15, inset 0 -6px 14px #02070e40, 0 6px 24px #02050955;
-  pointer-events: none;
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .nav-glass::before {
-    background: linear-gradient(180deg, #253441aa, #0c141dd1);
-    -webkit-backdrop-filter: blur(18px) saturate(128%);
-    backdrop-filter: blur(18px) saturate(128%);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .nav-glass::before {
-    background: linear-gradient(180deg, #22303b, #121c25);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-.nav-glass { isolation: isolate; }
 .footer-name { display: inline-flex; align-items: center; gap: .65rem; font-weight: 700; text-decoration: none; }
 .brand-logo { block-size: auto; filter: invert(1); }
+.nav-logo { inline-size: 36px; }
 .footer-logo { inline-size: 72px; flex: none; }
 
 .section-shell {
@@ -175,8 +147,25 @@ img { display: block; }
 .site-footer nav a:hover { text-decoration: underline; }
 
 @media (max-width: 680px) {
-  :root { --floating-nav-clearance: calc(76px + env(safe-area-inset-top)); }
+  :root { --floating-nav-clearance: calc(94px + env(safe-area-inset-top)); }
   .footer-meta { flex-direction: column-reverse; }
   .site-footer nav a { font-size: 0.875rem; }
 }
 
+/* The card that shows where an outside link goes */
+.link-preview-position { z-index: 30; }
+.link-preview {
+  inline-size: min(230px, calc(100vw - 40px));
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: #16232e;
+  color: var(--paper);
+  box-shadow: 0 14px 34px #0009;
+}
+
+.link-preview img { inline-size: 100%; block-size: auto; aspect-ratio: 230 / 144; object-fit: cover; background: var(--ink); }
+.link-preview-caption { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .58rem .7rem; font-size: .94rem; line-height: 1.2; }
+.link-preview-caption svg { color: var(--teal); flex: none; }
+.link-preview-caption strong, .link-preview-caption small { display: block; overflow-wrap: anywhere; }
+.link-preview-caption small { color: var(--muted); margin-block-start: .2rem; }

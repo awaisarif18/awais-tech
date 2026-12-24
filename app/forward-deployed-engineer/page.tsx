@@ -4,11 +4,8 @@ import { Fragment, type ReactNode } from "react";
 import "../blog/blog.css";
 import { PostToc } from "../blog/post-reading";
 import { ReadingToggle } from "../blog/reading-mode";
-import { readingRidge } from "../blog/reading-ridge";
-import { ReadingSun } from "../blog/reading-sun";
 import { JsonLd } from "../components/json-ld";
 import night from "../components/night/night.module.css";
-import { Ridges } from "../components/night/ridges";
 import { SunriseEnd } from "../components/night/sunrise-end";
 import { Footer } from "../components/site";
 import { staticArticles } from "../content/post-pages";
@@ -134,7 +131,7 @@ export default function ForwardDeployedEngineerPage() {
     <>
       <JsonLd data={articleSchema} />
       <main id="main" className={night.page} data-hour="blog">
-        <div className="post-page">
+        <div className="post-page" data-minutes={minutes}>
           <article>
             <header className={`${night.wrap} ${night.head} post-head`}>
               <h1>What is a forward deployed engineer?</h1>
@@ -159,7 +156,6 @@ export default function ForwardDeployedEngineerPage() {
               </div>
             </div>
           </article>
-          <ReadingSun minutes={minutes}><Ridges paths={readingRidge} /></ReadingSun>
         </div>
         <SunriseEnd title="Have a workflow that needs someone close to it?" text="Bring one task and a real example. We can work out whether it needs custom software at all, and what a first version would handle." />
       </main>

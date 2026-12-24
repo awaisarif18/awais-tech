@@ -9,10 +9,7 @@ import { PostBody } from "../lib/blog/render";
 import { NewsletterForm } from "../components/newsletter-form";
 import { PostToc, ShareLinks } from "./post-reading";
 import { ReadingToggle } from "./reading-mode";
-import { readingRidge } from "./reading-ridge";
-import { ReadingSun } from "./reading-sun";
 import night from "../components/night/night.module.css";
-import { Ridges } from "../components/night/ridges";
 import { SunriseEnd } from "../components/night/sunrise-end";
 import { Footer } from "../components/site";
 
@@ -104,7 +101,7 @@ export function PostArticle({ post }: { post: ArticleData }) {
   return (
     <>
       <main id="main" className={night.page} data-hour="blog">
-        <div className="post-page">
+        <div className="post-page" data-minutes={stats.readingMinutes}>
           <article>
             <header className={`${night.wrap} ${night.head} post-head`}>
               <h1>{post.title || "Untitled post"}</h1>
@@ -174,7 +171,6 @@ export function PostArticle({ post }: { post: ArticleData }) {
               </div>
             </div>
           </article>
-          <ReadingSun minutes={stats.readingMinutes}><Ridges paths={readingRidge} /></ReadingSun>
         </div>
         <SunriseEnd title="Want this working on your own data?" text="Bring one task and a real example. We can work out what a first version would handle and how you’d know it works." />
       </main>

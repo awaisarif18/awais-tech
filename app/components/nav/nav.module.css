@@ -1,0 +1,66 @@
+/* The menu: links on top, a small horizon underneath (horizon-nav.tsx). Folded, only the horizon is left.
+   The lit line and the traveller are layers of their own, moved by horizon-nav.tsx. */
+.nav { position: fixed; z-index: 8; inset-block-start: calc(12px + env(safe-area-inset-top)); inset-inline: 0; inline-size: max-content; max-inline-size: calc(100% - 1.25rem); margin-inline: auto; border-radius: 24px; background: #14202b; box-shadow: 0 0 0 1px #9aaabc33, 0 8px 28px #02050966; color: #f0ece1; transition: transform .35s cubic-bezier(.16, 1, .3, 1), background .6s; }
+.nav[data-away] { transform: translateY(calc(-100% - 40px)); pointer-events: none; }
+@media (scripting: none) {
+  .nav[data-away] { transform: none; pointer-events: auto; }
+}
+.nav[data-dawn] { background: #5b3a3d; }
+
+.links { display: flex; align-items: center; gap: .18rem; block-size: 50px; padding: 5px 5px 0; transition: block-size .32s cubic-bezier(.16, 1, .3, 1), opacity .2s; }
+.nav[data-folded] { cursor: pointer; }
+.nav[data-folded] .links { block-size: 9px; opacity: 0; pointer-events: none; }
+.nav[data-folded] .links { overflow: hidden; }
+.home, .link { display: inline-flex; flex: none; align-items: center; justify-content: center; min-inline-size: 44px; block-size: 44px; padding-inline: .82rem; border-radius: 19px; color: inherit; font: 650 1rem / 1 var(--body); text-decoration: none; transition: background .25s, color .25s; }
+.home { padding-inline: .6rem; }
+.home img { inline-size: 36px; }
+.nav :is(.home, .link):hover { background: #ffffff17; }
+.nav :is(.home, .link):focus-visible { outline: 3px solid #f58a4b; outline-offset: -2px; }
+.link[aria-current] { color: #ffb98c; }
+.link:last-child { background: #f0ece1; color: #14202b; }
+.nav .link:last-child:hover { background: #ffdfcd; }
+/* The sun is up: this is the moment to get in touch. */
+.nav[data-dawn] .link:last-child { background: #ffb35c; box-shadow: 0 0 22px 3px #ffb35c80; }
+
+/* The horizon runs from one round corner to the other. */
+.horizon { position: relative; block-size: 24px; }
+.scenery { position: absolute; inset: 0; overflow: hidden; border-radius: 0 0 24px 24px; }
+.land, .lit { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.lit { overflow: hidden; transform: translateX(calc(26px - 100%)); }
+.lit, .lit .land, .rider > div { will-change: transform; }
+.lit .land { transform: translateX(calc(100% - 26px)); }
+.rider { position: absolute; inset: 0 26px; pointer-events: none; }
+.rider > div { position: absolute; inset: 0 auto auto 0; inline-size: 0; block-size: 0; }
+.rider svg { position: absolute; inset: -28px auto auto -22px; overflow: visible; }
+/* On the homepage the moon becomes the sun. */
+.rider circle { transition: fill .8s, opacity .8s; }
+.nav[data-dawn][data-place="moon"] .rider circle:first-child { fill: #ffcf7a; }
+.nav[data-dawn][data-place="moon"] .rider circle:not(:first-child) { opacity: 0; }
+.minutes { position: absolute; inset: auto 20px 7px auto; padding: 1px 9px 2px; border-radius: 99px; background: #14202b; color: #f0ece1; font: 650 .9rem / 1.3 var(--body); opacity: 0; transition: opacity .25s; }
+.nav[data-folded] .minutes { opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scenery { animation: appear .6s; }
+  .arrives { animation: arrive .7s .12s cubic-bezier(.2, .8, .3, 1) backwards; }
+  .leaves { animation: leave .6s cubic-bezier(.5, 0, .9, .6) forwards; }
+}
+@keyframes appear { from { opacity: 0; } }
+@keyframes arrive { from { transform: translateX(-90px); opacity: 0; } 40% { opacity: 1; } }
+@keyframes leave { from { transform: translate(var(--from-x, 0), var(--from-y, 14px)); } 80% { opacity: 1; } to { transform: translate(min(100vw, 640px), var(--from-y, 14px)); opacity: 0; } }
+
+@media (width <= 680px) {
+  .links { justify-content: space-between; gap: 0; }
+  .home, .link { padding-inline: clamp(.375rem, 2.2vw, .82rem); }
+  .home img { inline-size: 30px; }
+  .link[data-wide] { display: none; }
+  .nav { inline-size: min(100% - 1.25rem, 420px); }
+}
+@media (width <= 350px) {
+  .links { padding-inline: 3px; }
+  .home, .link { min-inline-size: 0; padding-inline: .42rem; font-size: .95rem; }
+  .home { min-inline-size: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav, .links, .minutes { transition: none; }
+  .leaves { display: none; }
+}

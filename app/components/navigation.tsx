@@ -1,7 +1,19 @@
 import { sectionLinks } from "../content/profile";
-import { FloatingNav } from "./aceternity/floating-navbar";
+import { projects } from "../content/projects";
+import { services } from "../content/seo";
 import { BrandLogo } from "./brand-logo";
+import { HorizonNav } from "./nav/horizon-nav";
+import type { Place } from "./nav/horizons";
+
+/** What travels along the menu on each page. The rest get the lantern (the blog) or the moon. */
+const places: Record<string, Place> = {
+  "/projects": "lamp",
+  "/forward-deployed-engineer": "lantern",
+  ...Object.fromEntries(services.flatMap(({ link }) => (link ? [[link.href, "sun"]] : []))),
+  "/zapier-automation": "sun",
+  ...Object.fromEntries(projects.map(({ slug, kind }) => [`/projects/${slug}`, kind])),
+};
 
 export function Navigation() {
-  return <FloatingNav home={<BrandLogo className="floating-nav-logo" />} links={sectionLinks} />;
+  return <HorizonNav home={<BrandLogo className="nav-logo" />} links={sectionLinks} places={places} />;
 }

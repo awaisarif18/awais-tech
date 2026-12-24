@@ -13,7 +13,7 @@ const mountains = ridgePaths([
 /** The sun rises while this scene stays on screen. Links to #contact land at its end, in full daylight. */
 export function Sunrise() {
   return (
-    <section className={styles.dawn} aria-labelledby="contact-title" data-scene="dawn" data-sky="first" data-time="06:45" data-end="07:02">
+    <section className={styles.dawn} aria-labelledby="contact-title" data-scene="dawn" data-sunrise="" data-sky="first" data-time="06:45" data-end="07:02">
       <span className={styles.landing} id="contact" />
       <div className={styles.hold} data-hold>
         <i className={styles.sun} />
