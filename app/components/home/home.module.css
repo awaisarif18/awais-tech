@@ -257,13 +257,12 @@
 .trail h3 { font-size: clamp(1.25rem, 1.9vw, 1.6rem); }
 .trail li p { margin-block-start: .4rem; color: var(--soft); }
 
-.experience { padding-block: clamp(50px, 6vw, 90px) clamp(110px, 13vw, 200px); background: linear-gradient(#0b1220 55%, #0b122000); }
-.experience ol { display: grid; gap: 2.2rem; margin-block-start: clamp(2rem, 4vw, 3.6rem); }
-.experience li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: .5rem clamp(24px, 4vw, 70px); }
-.experience h3 { font: 700 clamp(1.3rem, 2.3vw, 2.1rem) / 1.1 var(--display); letter-spacing: -.035em; }
-.job { margin-block-start: .5rem; color: var(--leaf); font-size: 1.05rem; font-weight: 600; line-height: 1.4; }
-.experience li > p, .bio { max-inline-size: 60ch; }
-.bio { display: grid; gap: .8rem; margin-block-start: 2.6rem; font-size: 1.25rem; }
+/* The camera is in camera/camera.module.css. The ground of the trail's hill, which opens into the sky at the end. */
+.experience { --above: clamp(30px, 4vw, 60px); padding-block: var(--above) clamp(60px, 8vw, 120px); background: linear-gradient(#0b1220 calc(100% - 50svh), #0b122000); }
+/* Links to it land where the camera fills the screen. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 480px) and (scripting: enabled) {
+  .experience { scroll-margin-block-start: calc(-1 * var(--floating-nav-clearance) - var(--above) - 2px); }
+}
 
 /* Blog covers */
 .blog { padding-block: clamp(60px, 7vw, 110px); }
@@ -319,7 +318,7 @@
   .clock { display: none; }
   .hero { --fs: 25.4vw; }
   .hero h1 .last { inset-block-end: calc(clamp(24px, 5svh, 56px) + 17.4rem); }
-  .survey .wrap, .clinic .wrap, .stage .wrap, .faq .wrap, .services li, .experience li, .posts { grid-template-columns: minmax(0, 1fr); }
+  .survey .wrap, .clinic .wrap, .stage .wrap, .faq .wrap, .services li, .posts { grid-template-columns: minmax(0, 1fr); }
   .story { --visit: 68px; order: 0; }
   .screen { block-size: clamp(172px, 27svh, 200px); padding-inline: 5px; }
   .posts { grid-template-rows: none; }
@@ -372,7 +371,6 @@
   .trail li:nth-child(3)::before { inset-inline-start: 93%; }
   .trail h3 { font: 700 1.45rem / 1.12 var(--display); letter-spacing: -.035em; }
   .trail li p { color: #d9dcda; }
-  .experience { padding-block-start: 60px; }
   /* The sun comes up in the middle, between the button and the mountains. */
   .dawn { block-size: 175svh; }
   .dawn .hold { min-block-size: 0; }

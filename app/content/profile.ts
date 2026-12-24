@@ -18,24 +18,33 @@ export const socialLinks = [
   { label: "Instagram", href: "https://www.instagram.com/awais.deploys" },
 ];
 
-export const experience = [
+/** What the camera in the experience section sees. The drawings are in components/home/camera/town.tsx. */
+export type Scene = "sorting" | "office" | "clinic" | "photographer";
+
+export const experience: { date: string; company: string; role: string; contribution: string; scene: Scene; stamp: string }[] = [
   {
     date: "Jan 2026 to present",
     company: "CodeBricks Global",
     role: "AI/ML Engineer",
     contribution: "I turn consumer research methods into software analysts can run, including survey classification, validation, and statistical modelling.",
+    scene: "sorting",
+    stamp: "JAN 2026",
   },
   {
     date: "Aug 2023 to Jan 2024",
     company: "Gigalabs",
     role: "Software Engineering Intern",
     contribution: "I was the sole developer of an internal platform used by more than 50 employees. I also contributed to the Plexxis enterprise project.",
+    scene: "office",
+    stamp: "AUG 2023",
   },
   {
     date: "June 2022",
     company: "Independent Client Work",
     role: "Freelance Software Engineer",
     contribution: "For a medical consultancy, I built the site, set up the domain, and gave patients a way to book appointments online.",
+    scene: "clinic",
+    stamp: "JUN 2022",
   },
 ];
 

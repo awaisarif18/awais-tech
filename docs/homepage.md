@@ -13,7 +13,7 @@ Scrolling the homepage takes you from sunset, through the night, to sunrise. The
 | 10:04 pm to 12:18 am | Overnight AI Build Lab | `build-lab.tsx`, `build-times.ts` | `app/content/projects.ts` |
 | 1:40 am | Services | `services.tsx` | `app/content/seo.ts` |
 | 5:20 am | How I Work, the trail | `trail.tsx` | `app/content/profile.ts` |
-| 5:50 am | Experience | `experience.tsx` | `app/content/profile.ts` |
+| 5:50 to 6:08 am | Experience, through his camera | `experience.tsx`, `camera/` | `app/content/profile.ts` |
 | 6:20 am | Latest posts | `posts.tsx` | the blog |
 | 6:40 am | Questions | `questions.tsx` | `app/content/faq.ts` |
 | 6:45 to 7:02 am | Sunrise and booking | `sunrise.tsx` | the file itself |
@@ -40,6 +40,16 @@ If you replace either picture, the positions have to be measured again. `desk.we
 ## The waitlist story
 
 `waitlist-story.tsx` plays once when it comes into view, and again when a visitor presses "Cancel the 2:30". The `steps` list holds the sentence and the length of each step. It follows the same order as the case study's demo: a decline, no reply, then a yes.
+
+## The camera
+
+The experience section is a viewfinder that moves from place to place, one for each job and a last one for the photographer.
+
+- **`camera/camera.tsx`** follows the scroll: it points the camera, takes the photo at 70% of each place's share, and lights the places the visitor has looked at. The shutter and the photos on the film only scroll the page.
+- **`camera/town.tsx`** draws the valley, one place for each `scene`. The photos on the film are the same drawings, by their ids.
+- With reduced motion, without JavaScript and on very low screens, all photos stand side by side with their words. That is the plain part of `camera.module.css`; the camera is in the media query, which has to match `moves` in `camera.tsx`.
+
+**A new job** goes into `experience` in `app/content/profile.ts`, with the date for the corner of the photo (`stamp`) and a new `scene`. Draw that scene in `town.tsx`, 500 wide and 300 high with the ground at about 240. The valley behind them is 2000 wide, enough for four places, so a fifth needs a longer one (`town-land` and the two `2000`s in the styles and the `viewBox`).
 
 ## How I Work on phones
 
