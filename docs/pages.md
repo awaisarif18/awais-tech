@@ -36,12 +36,14 @@ The default text styles in `night.module.css` use `:where()`, so any page can ch
 
 Barfi is a markhor, Pakistan's national animal. He leans in from the left with an invitation to book a call, and eats it when someone says "Not now". The files are in `app/components/barfi/`:
 
-- **`barfi-visit.tsx`** has his manners. He comes once per visit, when the reader pauses after half of the page, or at the last words of a post. He waits until the analytics question is answered, and stays away while someone types or while the page's own booking button or newsletter form is near (`asks.ts`). After "Not now" or a booking he stays away for a month.
+- **`barfi-visit.tsx`** has his manners. He comes once per visit, after two fifths of the page, or near the last words of a post. On phones he waits until the analytics question is answered, because it takes the same place. He stays away while someone types or while the page's own booking button or newsletter form is near (`asks.ts`). After "Not now" or a booking he stays away for a month.
 - **`outfits.tsx`** has what he wears and says on each kind of page, by the same `kind` as the menu. A new kind needs a line there; TypeScript asks for it.
 - **`barfi.tsx`** is his performance, and **`drawing.tsx`** draws him. Both load only when he is on his way. With reduced motion he simply appears and goes.
-- He leaves by himself when the reader scrolls one more screen, starts typing, or reaches a booking button.
+- He leaves by himself when the reader starts typing, four seconds after the page's own booking button comes into view, or when the reader has scrolled on for a screen and at least seven seconds.
 
-To see him again while testing, clear the two `awaisarif-barfi` entries from the browser's local and session storage.
+To see him at once, add `?barfi` to the address of a page, for example `/projects/tradesync-pro?barfi`. Then he ignores what he remembers and stays until he gets an answer.
+
+**Test him with real scrolling.** A script that jumps to the middle and waits finds nothing wrong, while readers who keep moving may never see him.
 
 ## Case studies
 

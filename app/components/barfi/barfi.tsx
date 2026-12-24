@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { appointmentUrl } from "../../content/profile";
 import type { Place } from "../nav/horizons";
-import { asks } from "./asks";
+import { asks, wordFields } from "./asks";
 import styles from "./barfi.module.css";
 import { Head, Neck } from "./drawing";
 import { outfits } from "./outfits";
@@ -12,9 +12,15 @@ import { outfits } from "./outfits";
 const spots = { away: "translateX(-190%) rotate(40deg)", horns: "translateX(-119%) rotate(34deg)", eyes: "translateX(-46%) rotate(17deg)", here: "translateX(0) rotate(4deg)" };
 const spring = "cubic-bezier(.3, 1.45, .5, 1)";
 const hidden = "translateX(calc(-100% - 40px))";
+/** However fast someone reads on, he stays this long, so there is time to read the invitation. */
+const stay = 7000;
+/** The same when the page's own booking button comes into view: long enough to be seen, and then he makes way. */
+const shortStay = 4000;
 
 type Props = {
   place: Place;
+  /** Called by hand (?barfi in the address): he stays until he gets an answer. */
+  called: boolean;
   /** He stands here with the invitation. */
   onArrive: () => void;
   /** The visitor booked or said no. */
@@ -36,7 +42,7 @@ function bites(card: HTMLElement, depth: number) {
  * Barfi the markhor. First only his horns come in from the side, then he checks that you are there, and then he brings
  * an invitation to book a call. Told no, he eats it. barfi-visit.tsx decides when he comes.
  */
-export function Barfi({ place, onArrive, onAnswer, onGone }: Props) {
+export function Barfi({ place, called, onArrive, onAnswer, onGone }: Props) {
   const { hello, line, wears } = outfits[place];
   const visit = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -51,7 +57,7 @@ export function Barfi({ place, onArrive, onAnswer, onGone }: Props) {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const all = (name: string) => [...root.querySelectorAll<HTMLElement>(`.${name}`)];
     const [goats, lids, ears, eyes, jaws] = [styles.goat, styles.lid, styles.ear, styles.look, styles.jaw].map(all);
-    let act = 0, stage: "coming" | "here" | "leaving" = "coming", timers: number[] = [];
+    let act = 0, stage: "coming" | "here" | "leaving" = "coming", timers: number[] = [], since = 0, start = 0, inTheWay = false;
 
     /** Waits, and answers whether this act is still on. A new act ends the one before. */
     const wait = (now: number, ms: number) => new Promise<boolean>((done) => timers.push(window.setTimeout(() => done(now === act), ms)));
@@ -80,17 +86,20 @@ export function Barfi({ place, onArrive, onAnswer, onGone }: Props) {
       paper.style.transform = hidden;
       if (!still) {
         move(goats, spots.horns, 700, spring);
-        if (!await wait(now, 1150)) return;
+        if (!await wait(now, 750)) return;
         look(5, 0);
-        move(goats, spots.eyes, 560, spring);
-        if (!await wait(now, 650)) return;
+        move(goats, spots.eyes, 480, spring);
+        if (!await wait(now, 420)) return;
         blink(); flick();
-        if (!await wait(now, 800)) return;
-        move(goats, spots.horns, 300, "ease-in");
-        if (!await wait(now, 480)) return;
+        if (!await wait(now, 520)) return;
+        move(goats, spots.horns, 240, "ease-in");
+        if (!await wait(now, 280)) return;
         look(0, 0);
       }
       stage = "here";
+      since = performance.now();
+      if (inTheWay) makeWay();
+      start = window.scrollY;
       events.current.onArrive();
       paper.inert = false;
       move(goats, spots.here, 720, spring);
@@ -136,6 +145,12 @@ export function Barfi({ place, onArrive, onAnswer, onGone }: Props) {
       leave(++act);
     }
 
+    /** The page asks for itself now. Once on his way he still arrives, because a glimpse of him would only confuse. */
+    function makeWay() {
+      inTheWay = true;
+      if (stage === "here") timers.push(window.setTimeout(withdraw, Math.max(0, since + shortStay - performance.now())));
+    }
+
     answer.current = (kind) => {
       events.current.onAnswer();
       if (kind === "no") return void eat();
@@ -149,13 +164,13 @@ export function Barfi({ place, onArrive, onAnswer, onGone }: Props) {
       setPoked(true);
     };
 
-    // He goes when the page's own booking button or form comes into view, when you start to type, or when you read on without him.
-    const shown = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) withdraw(); });
+    // He goes when the page's own booking button or form comes into view, when you start to type, or when you have read on
+    // without him for a while.
+    const shown = new IntersectionObserver((entries) => { if (!called && entries.some((entry) => entry.isIntersecting)) makeWay(); });
     document.querySelectorAll(asks).forEach((part) => { if (!root.contains(part)) shown.observe(part); });
-    const start = window.scrollY;
     const listening = new AbortController(), options = { signal: listening.signal, passive: true };
-    window.addEventListener("scroll", () => { if (Math.abs(window.scrollY - start) > window.innerHeight) withdraw(); }, options);
-    document.addEventListener("focusin", (event) => { if ((event.target as Element).matches("input, textarea, select")) withdraw(); }, options);
+    window.addEventListener("scroll", () => { if (!called && stage === "here" && performance.now() - since > stay && Math.abs(window.scrollY - start) > window.innerHeight) withdraw(); }, options);
+    document.addEventListener("focusin", (event) => { if ((event.target as Element).matches(wordFields)) withdraw(); }, options);
     root.addEventListener("keydown", (event) => { if (event.key === "Escape" && stage === "here") answer.current?.("no"); }, options);
     window.addEventListener("pointermove", (event) => {
       if (stage !== "here" || event.pointerType !== "mouse") return;
@@ -173,7 +188,7 @@ export function Barfi({ place, onArrive, onAnswer, onGone }: Props) {
       shown.disconnect();
       listening.abort();
     };
-  }, []);
+  }, [called]);
 
   return (
     <aside className={styles.visit} aria-label="An invitation from Barfi the markhor" ref={visit}>
