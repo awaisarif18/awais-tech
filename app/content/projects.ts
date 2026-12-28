@@ -174,7 +174,7 @@ export const projects: Project[] = [
     },
     caption: "An example answer with its source pages from the travel guide.",
     actions: [
-      { label: "Open Live App", href: "https://pakistan-north-travel-ai.streamlit.app/" },
+      { label: "Open Live App", href: "https://north.awaisarif.tech/" },
       { label: "View GitHub Repository", href: "https://github.com/awaisarif18/pakistan-north-travel-buddy" },
     ],
     service: { href: "/rag-chatbots", label: "RAG Chatbot Development" },
