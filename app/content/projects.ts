@@ -178,7 +178,7 @@ export const projects: Project[] = [
       { label: "View GitHub Repository", href: "https://github.com/awaisarif18/pakistan-north-travel-buddy" },
     ],
     service: { href: "/rag-chatbots", label: "RAG Chatbot Development" },
-    tools: [["Streamlit", "streamlit"], ["LangGraph", "langgraph"], ["Gemini", "googlegemini"], ["Chroma"], ["OpenStreetMap"]],
+    tools: [["Next.js", "nextdotjs"], ["LangGraph", "langgraph"], ["Gemini", "googlegemini"], ["Chroma"], ["OpenStreetMap"]],
     skills: ["Conversational RAG", "Page-level citations", "Live data grounding", "Retrieval evaluation"],
     steps: [
       {
@@ -194,7 +194,7 @@ export const projects: Project[] = [
           [
             "I split a 92-page guide into ",
             { strong: "49 passages that keep their PDF page numbers", tone: "result" },
-            " and indexed them in Chroma. The Streamlit app answers questions, remembers the conversation, and builds day-by-day trip outlines. Each paragraph cites the guide page it came from.",
+            " and indexed them in Chroma. The app is a Next.js website with its own API. It answers questions, remembers the conversation, and builds day-by-day trip outlines. Each paragraph cites the guide page it came from.",
           ],
         ],
       },
@@ -267,8 +267,9 @@ export const projects: Project[] = [
       {
         title: "Running it in public",
         body: [
-          "The demo runs on free tiers. Each visitor gets 3 questions and 1 trip plan per hour, and the app has its own limits on model calls and tokens. Geoapify use stops at 2,500 of the 3,000 free daily credits, and a plan costs about 8.",
-          "Usage counters store no question or answer text. Between 18 October and early December 2026, visitors asked 91 questions and made 12 trip plans.",
+          "In December 2026 I moved it from Streamlit to a website of its own. It has accounts that keep questions and trips on every device, 193 place pages, 3D maps, and real photos with credits.",
+          "The demo runs on free tiers. Each visitor gets 3 questions and 1 trip plan per day, or 10 and 3 with an account, and the app has its own limits on model calls and tokens. Geoapify use stops at 2,500 of the 3,000 free daily credits, and a plan costs about 8.",
+          "Usage counters store no question or answer text. Between 18 October and 28 December 2026, visitors asked 131 questions and made 30 trip plans.",
         ],
       },
       {
