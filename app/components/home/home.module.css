@@ -98,7 +98,7 @@
 .land { margin-block-start: -2rem; }
 
 /* Clinic */
-.clinic { padding-block: clamp(70px, 9vw, 140px); background: linear-gradient(#0c1623, #0c162300 40%); }
+.clinic { padding-block: clamp(70px, 9vw, 140px); }
 .clinic .wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr); gap: clamp(36px, 6vw, 110px); align-items: center; }
 /* An open appointment looks for a patient: a planner page, and three phones in the dark.
    The planner's rows have fixed heights, because the open slot travels between it and the phones. */

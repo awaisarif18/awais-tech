@@ -1,35 +1,4 @@
-/* The Undo case study: a theatre at night, during a dress rehearsal. Every rope, piece of scenery and coin on its stages
-   stands for rows in the demo shop (see shop.ts). */
-
-.hidden { position: absolute; }
-
-/* The ropes. A stage says how far its floor is (--drop), how much room the ropes take (--h) and how wide a piece is (--piece).
-   --fallen goes from 0 (still hanging) to 1 (on the floor) for whatever is marked data-down. */
-.ropes { --fallen: 1; position: absolute; inset: var(--from, 0px) var(--side, 6%) auto; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); block-size: var(--drop); }
-.rope { position: relative; }
-.rope > i { position: absolute; inset: 0 auto auto calc(50% - 2px); inline-size: 4px; block-size: calc(var(--h) * .82); background: repeating-linear-gradient(170deg, #e9cf9f 0 5px, #a98652 5px 9px); transform-origin: top; transition: transform .45s ease-in .08s, opacity .25s .4s; }
-.rope[data-idle] > i { background: repeating-linear-gradient(170deg, #ffab6b 0 5px, #b85a2a 5px 9px); }
-.rope[data-cut] > i { transform: translateY(calc(var(--drop) * .4 * var(--fallen))) scaleY(calc(1 - .85 * var(--fallen))); opacity: calc(1 - var(--fallen)); }
-.spot { --top: calc(var(--h) * var(--y)); --back: cubic-bezier(.3, 1.3, .5, 1); --bounce: linear(0, .04 12%, .17 25%, .4 38%, .72 51%, 1 62%, .92 70%, .9 75%, .93 81%, 1 88%, .98 94%, 1); position: absolute; inset: var(--top) auto auto calc(50% - var(--piece) / 2); inline-size: var(--piece); }
-.spot > svg { position: relative; display: block; inline-size: 100%; overflow: visible; transition: transform .7s var(--back); }
-.spot > [data-down] { transform: translate(calc(var(--x) * var(--piece) * var(--fallen)), calc((var(--drop) - var(--top) - var(--piece) * var(--tall)) * var(--fallen))) rotate(calc(var(--turn) * var(--fallen))); transition: transform calc(.95s * var(--moves, 1)) var(--bounce) var(--late); }
-.piece { --tall: .54; }
-.coin { --tall: .86; }
-.spot[data-place="0"] { --y: .1; --x: -.16; --turn: -24deg; --late: .1s; }
-.spot[data-place="1"] { --y: .37; --x: .26; --turn: 31deg; --late: .04s; }
-.spot[data-place="2"] { --y: .64; --x: 0; --turn: -9deg; --late: 0s; }
-.spot[data-place="0"] .piece { --tall: 1.02; }
-.spot[data-place="1"] .piece { --tall: .72; }
-.spot[data-place="0"] .coin { --x: -.5; --turn: 60deg; }
-.spot[data-place="1"] .coin { --x: .52; --turn: -40deg; }
-.spot[data-place="2"] .coin { --x: .1; }
-/* The late order hangs below the others. */
-.spot[data-place="late"] { --y: .86; opacity: 0; translate: 0 -12px; transition: opacity .4s, translate .5s var(--back); }
-.rope[data-late] .spot[data-place="late"] { opacity: 1; translate: 0; }
-.rope[data-late]:not([data-cut]) > i { block-size: calc(var(--h) * .92); }
-.phone { position: absolute; z-index: 1; inset: 2px auto auto calc(50% - 7px); inline-size: 14px; block-size: 20px; border: solid #16222b; border-width: 3px 2px 5px; border-radius: 4px; background: #8fd6ea; transition: transform .5s; }
-.phone[data-down] { transform: translateY(calc(var(--drop) - 26px)) rotate(74deg); transition: transform .8s cubic-bezier(.5, 0, .9, .6); }
-.seats { position: absolute; inset: auto 0 0; inline-size: 100%; block-size: 86px; }
+/* The Undo case study: a theatre at night, during a dress rehearsal. The stages' own parts are in stage.module.css. */
 
 /* The first screen: the words stand on a half-open curtain */
 .front { --velvet: repeating-linear-gradient(90deg, #6d1021 0, #8f1a2e 22px, #a32237 34px, #7a1325 52px, #560b19 70px); display: grid; grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); min-block-size: max(780px, min(100svh, 980px)); background: #0f2a30; }
@@ -38,25 +7,12 @@
 .words > div { position: relative; display: grid; gap: 1.2rem; justify-items: start; inline-size: auto; margin: 0; }
 /* As wide as the curtain allows */
 .words h1 { font-size: calc((42vw - max(var(--pad), (100vw - 1360px) / 2) - 44px) / 2.95); line-height: .86; letter-spacing: -.06em; margin-inline-start: -.04em; }
-.stage { --from: 200px; --drop: calc(100cqb - 350px); --h: calc(100cqb - 402px); --piece: min(10.4cqi, 88px); position: relative; overflow: hidden; container-type: size; background: radial-gradient(60% 52% at 50% 46%, #f3b27a55, #0000), linear-gradient(#123a44, #2c6470 60%, #d58a63 calc(100% - 150px), #5b3320 0); }
+.stage { --from: 200px; --beam: 188px; --edge: 6cqi; --sign-y: calc(100cqb - 330px); --drop: calc(100cqb - 350px); --h: calc(100cqb - 402px); --piece: min(10.4cqi, 88px); position: relative; overflow: hidden; container-type: size; background: radial-gradient(60% 52% at 50% 46%, #f3b27a55, #0000), linear-gradient(#123a44, #2c6470 60%, #d58a63 calc(100% - 150px), #5b3320 0); }
 .backdrop { position: absolute; inset: auto 0 150px; inline-size: 100%; block-size: 33%; }
 .boards { position: absolute; inset: auto 0 0; block-size: 150px; background: repeating-linear-gradient(94deg, #7d4d2d 0 74px, #5d361e 74px 77px); }
-.beam { position: absolute; z-index: 2; inset: 188px 0 auto; block-size: 14px; background: #1a0d10; box-shadow: 0 10px 20px #0007; }
 .valance { position: absolute; z-index: 3; inset: 0 0 auto; block-size: 84px; background: var(--velvet); mask: radial-gradient(90px 84px at 50% 0, #000 98%, #0000) 0 0 / 140px 84px repeat-x; }
 /* The curtain opens once the page is there. Without movement it is open. */
 .curtain { position: absolute; z-index: 6; inset: 0; background: var(--velvet); box-shadow: -20px 0 50px #000a; translate: 104% 0; }
-.hand { position: absolute; z-index: 5; inset: 96px auto auto calc(6% + 88cqi / 16 - 58px); inline-size: 104px; translate: calc(88cqi / 8 * var(--at)) 0; transition: translate .5s; }
-.hand > svg { display: block; overflow: visible; }
-.legs path { fill: none; stroke: #1a0d10; stroke-width: 9; stroke-linecap: round; transform-box: fill-box; transform-origin: top; }
-.eyes circle { transform-box: fill-box; transform-origin: center; transition: scale .15s; }
-[data-shocked] .eyes circle { scale: 1.5; }
-.shears path { transform-box: view-box; transform-origin: 92px 84px; }
-.shears path:first-child { rotate: -20deg; }
-.shears path:last-child { rotate: 20deg; }
-.sign { position: absolute; z-index: 4; inset: 0 auto auto calc(6% + 88cqi * .735); display: grid; gap: .3rem; inline-size: min(34cqi, 270px); padding: 16px 14px; background: #f7ecd9; color: #2a0c10; border-radius: 5px; box-shadow: 0 26px 60px #000a; text-align: center; line-height: 1.35; translate: -50% -130%; transition: translate .3s; }
-.sign::before { content: ""; position: absolute; inset: -900px 40px 100%; border: solid #1a0d10; border-width: 0 4px; }
-.sign strong { font: 700 1.25rem / 1.15 var(--display); letter-spacing: -.03em; }
-.sign[data-on] { translate: -50% calc(100cqb - 330px); transition: translate .8s cubic-bezier(.2, 1.3, .4, 1) .7s; }
 .cut { position: absolute; z-index: 4; inset: auto auto 66px 50%; translate: -50% 0; white-space: nowrap; }
 .front .cut:hover { translate: -50% -2px; }
 .cut:disabled { opacity: 0; }
@@ -104,8 +60,7 @@
 .stages figure { display: grid; gap: 14px; }
 .stages figcaption { font: 700 clamp(1.15rem, 1.6vw, 1.4rem) / 1.2 var(--display); letter-spacing: -.03em; }
 /* The copy's ropes fall while the reader scrolls past. */
-.stages [data-falls] .ropes { --fallen: clamp(0, (var(--p, 1) - .55) * 3, 1); --moves: 0; }
-.stages [data-falls] :is(.spot > svg, .rope > i) { transition: none; }
+.stages [data-falls] { --falls: clamp(0, (var(--p, 1) - .55) * 3, 1); --moves: 0; }
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 24px 40px; }
 .facts li { padding-block-start: 14px; border-block-start: 3px solid #8f1a2e; }
 .facts strong { display: block; }
@@ -189,8 +144,7 @@
 .fire > div:last-child > :first-child { display: grid; gap: 22px; justify-items: start; }
 .fire .theatre { inline-size: 100%; padding: 20px; background: #1d0b11f5; }
 .fire .box { block-size: 420px; transition: filter 1s; }
-.fire .rope[data-cut] .spot { transition: opacity .3s; }
-.fire:not([data-burnt]) .rope[data-idle] .spot { opacity: 0; }
+.fire:not([data-burnt]) { --rubble: 0; }
 .fire[data-burnt] .box { filter: grayscale(1) brightness(.4) contrast(.8); }
 .embers i { position: absolute; inset: auto auto 30%; inline-size: 7px; aspect-ratio: 1; border-radius: 50%; background: #ffc34d; opacity: 0; }
 
@@ -211,20 +165,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .curtain { animation: part 1.7s cubic-bezier(.6, 0, .25, 1) .25s backwards; }
   @keyframes part { from { translate: 0 0; } }
-  /* While he waits, he tries his shears. */
-  .shears path { animation: snip 2.6s ease-in-out infinite; }
-  @keyframes snip { 86%, 94% { rotate: 4deg; } 90%, 98% { rotate: var(--open, -20deg); } }
-  .shears path:last-child { --open: 20deg; }
-  .hand[data-does="walks"] { transition: translate .95s linear; }
-  .hand[data-does="walks"] > svg { animation: bob .24s ease-in-out infinite alternate; }
-  .hand[data-does="walks"] .legs path { animation: step .24s ease-in-out infinite alternate; }
-  .hand[data-does="walks"] .legs path + path { animation-direction: alternate-reverse; }
-  @keyframes bob { to { translate: 0 -4px; } }
-  @keyframes step { from { rotate: 22deg; } to { rotate: -22deg; } }
-  .hand[data-does="cuts"] .shears path { animation: none; rotate: 2deg; transition: rotate .12s; }
-  .hand[data-does="shocked"] > svg { animation: jump .5s ease-out .55s; }
-  .hand[data-does="shocked"] .shears path { animation: none; }
-  @keyframes jump { 40% { translate: 0 -14px; } }
   .wheel { animation: rattle .6s ease-out; }
   @keyframes rattle { 20% { rotate: 26deg; } 40% { rotate: -9deg; } 60% { rotate: 14deg; } 80% { rotate: -4deg; } }
   .fire[data-burnt] .flames path { animation: lick .8s ease-in-out infinite alternate; }
@@ -251,15 +191,10 @@
   .words::before { background: linear-gradient(#3d0812d9, #3d0812b8); }
   .words > div { gap: .9rem; }
   .words h1 { font-size: clamp(4rem, 21vw, 7rem); }
-  .stage { --from: 100px; --drop: 396px; --h: 340px; --side: 2%; --piece: min(11.6cqi, 74px); block-size: 700px; background: radial-gradient(60% 52% at 50% 40%, #f3b27a55, #0000), linear-gradient(#123a44, #2c6470 50%, #d58a63 calc(100% - 230px), #5b3320 0); }
+  .stage { --from: 100px; --beam: 88px; --edge: 2cqi; --sign-y: 372px; --drop: 396px; --h: 340px; --side: 2%; --piece: min(11.6cqi, 74px); block-size: 700px; background: radial-gradient(60% 52% at 50% 40%, #f3b27a55, #0000), linear-gradient(#123a44, #2c6470 50%, #d58a63 calc(100% - 230px), #5b3320 0); }
   .backdrop { inset-block-end: 230px; }
   .boards { block-size: 230px; }
-  .beam { inset-block-start: 88px; }
   .valance { display: none; }
-  .hand { inset: 7px auto auto calc(2% + 6cqi - 50px); inline-size: 90px; translate: calc(12cqi * min(var(--at), 6.4)) 0; }
-  .sign { inset-inline-start: 50%; inline-size: 88cqi; max-inline-size: 420px; padding: 12px; }
-  .sign[data-on] { translate: -50% 372px; }
-  .sign strong { font-size: 1.15rem; }
   .cut { inset-block-end: 106px; }
   .tally { gap: 12px; }
   .tally > div { padding-block: 16px; font-size: 1rem; line-height: 1.25; }
@@ -282,7 +217,6 @@
   .ask p { padding: 12px 16px; font-size: 1.05rem; }
   .desk { grid-template: "copy" "paper" "real" / minmax(0, 1fr); }
   .box:not([data-tall]) { block-size: 200px; }
-  .phone { inset-inline-start: calc(50% - 6px); inline-size: 12px; block-size: 17px; }
   .crates b { font-size: .92rem; }
   .theatre dt { font-size: .9rem; }
   .theatre dd { font-size: 1rem; }

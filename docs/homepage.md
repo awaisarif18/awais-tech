@@ -8,6 +8,7 @@ Scrolling the homepage takes you from sunset, through the night, to sunrise. The
 | 6:05 pm | Survey Theme Analysis, with the review demo | `survey.tsx`, and `night/survey-slips.tsx`, `night/review-words.ts` | `app/content/projects.ts` |
 | 7:10 pm | Pakistan North Travel AI | `river.tsx` | `app/content/projects.ts` |
 | 8:00 pm | 32 lights, one for each test question | `valley.tsx`, `night/test-lights.tsx` | the file itself |
+| 8:25 pm | Undo, a small theatre with the rehearsal on | `theatre.tsx`, `theatre-night.tsx`, and the stage from `case/theatre/` | `app/content/projects.ts` |
 | 8:50 pm | Clinic Waitlist Automation, with the open slot looking for a patient | `clinic.tsx`, `waitlist-story.tsx` | `app/content/projects.ts` |
 | 9:30 pm | Mint Trades, with the trade you can send | `trade.tsx`, `trade-stage.tsx` | `app/content/projects.ts` |
 | 10:04 pm to 12:18 am | Overnight AI Build Lab | `build-lab.tsx`, `build-times.ts` | `app/content/projects.ts` |
@@ -40,6 +41,10 @@ If you replace either picture, the positions have to be measured again. `desk.we
 ## The waitlist story
 
 `waitlist-story.tsx` plays once when it comes into view, and again when a visitor presses "Cancel the 2:30". The `steps` list holds the sentence and the length of each step. It follows the same order as the case study's demo: a decline, no reply, then a yes.
+
+## The theatre
+
+`theatre-night.tsx` closes the curtain while the theatre is out of sight, and opens it when it comes into view. The act on the stage is the same as at the top of the Undo case study: `case/theatre/performance.tsx` has its timing, and `case/theatre/stage.module.css` lists the few sizes a stage has to set.
 
 ## The camera
 

@@ -1,0 +1,46 @@
+/* Undo on the homepage: a small theatre with its lights on, standing in the dark valley.
+   What happens on the stage is in case/theatre/stage.module.css. */
+.theatre { overflow-x: clip; padding-block: clamp(60px, 7vw, 110px) clamp(70px, 9vw, 140px); background: radial-gradient(54% 46% at 50% 38%, #ffb45c33, #ffb45c00), linear-gradient(#0c1623, #0c162300 40%); }
+.house { --velvet: repeating-linear-gradient(90deg, #6d1021 0, #8f1a2e 20px, #a32237 32px, #7a1325 48px, #560b19 64px); position: relative; display: grid; justify-items: center; inline-size: min(100%, 1180px); margin-inline: auto; padding-block-end: 44px; }
+/* The light that falls out of it */
+.house::after { content: ""; position: absolute; z-index: -1; inset: auto -4% -46px; block-size: 150px; border-radius: 50%; background: radial-gradient(closest-side, #ffb45c73, #ffb45c00); }
+
+/* The board over the arch, and bulbs all around */
+.board { position: relative; z-index: 2; margin-block-end: -10px; padding: 12px clamp(20px, 2.6vw, 38px) 13px; border: 5px solid #8f1a2e; border-radius: 8px; background: #fff1cf; color: #3a0d18; font: 800 clamp(1.05rem, 2vw, 1.8rem) / 1.1 var(--display); letter-spacing: -.035em; box-shadow: 0 0 60px #ffcf7a66; }
+.board span { margin-inline-end: .25em; color: #b3261a; }
+.arch { --bulb: 34px; position: relative; inline-size: 100%; padding: 27px; border-radius: 14px; background: linear-gradient(#7a1325, #4a0b17); box-shadow: 0 30px 80px #000a, 0 0 120px #ffb45c38; }
+.arch::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background:
+  radial-gradient(circle, #fff3cf 0 4px, #ffc45c 5px 6px, #ffb45c55 7px, #0000 13px) 50% 0 / var(--bulb) 27px round no-repeat,
+  radial-gradient(circle, #fff3cf 0 4px, #ffc45c 5px 6px, #ffb45c55 7px, #0000 13px) 0 50% / 27px var(--bulb) no-repeat round,
+  radial-gradient(circle, #fff3cf 0 4px, #ffc45c 5px 6px, #ffb45c55 7px, #0000 13px) 100% 50% / 27px var(--bulb) no-repeat round; }
+.stage { --from: 116px; --beam: 104px; --edge: 7cqi; --side: 7%; --drop: calc(100cqb - 172px); --h: calc(100cqb - 200px); --piece: min(6.4cqi, 62px); --sign-x: 67.5%; --sign-y: calc(100cqb - 178px); position: relative; block-size: clamp(390px, 49svh, 540px); overflow: hidden; container-type: size; border-radius: 4px; background: radial-gradient(50% 60% at 50% 44%, #f3b27a55, #0000), linear-gradient(#123a44, #2c6470 60%, #d58a63 calc(100% - 66px), #5b3320 0); }
+.backdrop { position: absolute; inset: auto 0 66px; inline-size: 100%; block-size: 40%; }
+.floor { position: absolute; inset: auto 0 0; block-size: 66px; background: repeating-linear-gradient(94deg, #7d4d2d 0 74px, #5d361e 74px 77px); }
+.curtain { position: absolute; z-index: 6; inset: -2% auto -2% 0; inline-size: 51%; background: var(--velvet); box-shadow: 0 0 40px #000a; translate: -89% 0; transition: translate 1.5s cubic-bezier(.6, 0, .25, 1); }
+.curtain + .curtain { inset-inline: auto 0; translate: 89% 0; }
+.house[data-closed] .curtain { translate: 0; transition: none; }
+/* Whole seats only, where the browser can count them */
+.house > svg { inset: auto auto 0 50%; inline-size: 94%; inline-size: round(down, 94%, 104px); translate: -50% 0; }
+
+.words { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem clamp(36px, 6vw, 110px); align-items: end; inline-size: min(100%, 1180px); margin: clamp(40px, 5vw, 70px) auto 0; }
+.telling { min-block-size: 2.8em; margin-block-end: 1.1rem; font-size: clamp(1.15rem, 1.7vw, 1.5rem); font-weight: 650; line-height: 1.4; text-wrap: balance; }
+
+@media (scripting: none) { .words button { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .board { animation: hum 5s steps(1) infinite; }
+  @keyframes hum { 91%, 95% { opacity: .82; } 93%, 97% { opacity: 1; } }
+}
+
+@media (width <= 800px) {
+  .theatre { padding-block: 50px 80px; }
+  /* Almost as wide as the screen */
+  .house { inline-size: calc(100% + 2 * var(--pad) - 16px); margin-inline: calc(8px - var(--pad)); padding-block-end: 36px; }
+  .arch { padding: 22px; }
+  .arch::before { --bulb: 28px; background-size: var(--bulb) 22px, 22px var(--bulb), 22px var(--bulb); }
+  .stage { --from: 100px; --beam: 88px; --edge: 8cqi; --side: 8%; --drop: calc(100cqb - 190px); --h: calc(100cqb - 262px); --piece: min(10.4cqi, 60px); --sign-y: calc(100cqb - 208px); block-size: 480px; background: radial-gradient(50% 50% at 50% 40%, #f3b27a55, #0000), linear-gradient(#123a44, #2c6470 55%, #d58a63 calc(100% - 104px), #5b3320 0); }
+  .backdrop { inset-block-end: 104px; }
+  .floor { block-size: 104px; }
+  .curtain { translate: -94% 0; }
+  .curtain + .curtain { translate: 94% 0; }
+  .words { grid-template-columns: minmax(0, 1fr); margin-block-start: 36px; }
+}

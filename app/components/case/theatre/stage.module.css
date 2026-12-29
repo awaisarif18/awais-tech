@@ -1,0 +1,78 @@
+/* What every stage in the theatre shares, here and on the homepage: ropes, scenery, seats, the stagehand and the sign.
+   Every rope, piece of scenery and coin stands for rows in the demo shop (see shop.ts).
+   The stage around them is a size container and sets:
+   --from   the top of the ropes            --beam     the beam the stagehand walks on
+   --drop   from there to the floor         --sign-y   where the sign comes to hang
+   --h      how much room the ropes take    --edge     from the side of the stage to the ropes
+   --piece  how wide a piece of scenery is                                                        */
+
+.hidden { position: absolute; }
+
+/* The ropes. A stage says how far its floor is (--drop), how much room the ropes take (--h) and how wide a piece is (--piece).
+   --fallen goes from 0 (still hanging) to 1 (on the floor) for whatever is marked data-down. */
+.ropes { --fallen: var(--falls, 1); position: absolute; inset: var(--from, 0px) var(--side, 6%) auto; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); block-size: var(--drop); }
+.rope { position: relative; }
+.rope > i { position: absolute; inset: 0 auto auto calc(50% - 2px); inline-size: 4px; block-size: calc(var(--h) * .82); background: repeating-linear-gradient(170deg, #e9cf9f 0 5px, #a98652 5px 9px); transform-origin: top; transition: transform calc(.45s * var(--moves, 1)) ease-in calc(.08s * var(--moves, 1)), opacity calc(.25s * var(--moves, 1)) calc(.4s * var(--moves, 1)); }
+.rope[data-idle] > i { background: repeating-linear-gradient(170deg, #ffab6b 0 5px, #b85a2a 5px 9px); }
+.rope[data-cut] > i { transform: translateY(calc(var(--drop) * .4 * var(--fallen))) scaleY(calc(1 - .85 * var(--fallen))); opacity: calc(1 - var(--fallen)); }
+.spot { --top: calc(var(--h) * var(--y)); --back: cubic-bezier(.3, 1.3, .5, 1); --bounce: linear(0, .04 12%, .17 25%, .4 38%, .72 51%, 1 62%, .92 70%, .9 75%, .93 81%, 1 88%, .98 94%, 1); position: absolute; inset: var(--top) auto auto calc(50% - var(--piece) / 2); inline-size: var(--piece); }
+.spot > svg { position: relative; display: block; inline-size: 100%; overflow: visible; transition: transform calc(.7s * var(--moves, 1)) var(--back); }
+.spot > [data-down] { transform: translate(calc(var(--x) * var(--piece) * var(--fallen)), calc((var(--drop) - var(--top) - var(--piece) * var(--tall)) * var(--fallen))) rotate(calc(var(--turn) * var(--fallen))); transition: transform calc(.95s * var(--moves, 1)) var(--bounce) calc(var(--late) * var(--moves, 1)); }
+.piece { --tall: .54; }
+.coin { --tall: .86; }
+.spot[data-place="0"] { --y: .1; --x: -.16; --turn: -24deg; --late: .1s; }
+.spot[data-place="1"] { --y: .37; --x: .26; --turn: 31deg; --late: .04s; }
+.spot[data-place="2"] { --y: .64; --x: 0; --turn: -9deg; --late: 0s; }
+.spot[data-place="0"] .piece { --tall: 1.02; }
+.spot[data-place="1"] .piece { --tall: .72; }
+.spot[data-place="0"] .coin { --x: -.5; --turn: 60deg; }
+.spot[data-place="1"] .coin { --x: .52; --turn: -40deg; }
+.spot[data-place="2"] .coin { --x: .1; }
+/* A stage that was tidied up hides what fell (--rubble: 0). */
+.rope[data-cut] .spot:not([data-place="late"]) { opacity: var(--rubble, 1); transition: opacity .3s; }
+/* The late order hangs below the others. */
+.spot[data-place="late"] { --y: .86; opacity: 0; translate: 0 -12px; transition: opacity .4s, translate .5s var(--back); }
+.rope[data-late] .spot[data-place="late"] { opacity: 1; translate: 0; }
+.rope[data-late]:not([data-cut]) > i { block-size: calc(var(--h) * .92); }
+.phone { position: absolute; z-index: 1; inset: 2px auto auto calc(50% - 7px); inline-size: 14px; block-size: 20px; border: solid #16222b; border-width: 3px 2px 5px; border-radius: 4px; background: #8fd6ea; transition: transform .5s; }
+.phone[data-down] { transform: translateY(calc(var(--drop) - 26px)) rotate(74deg); transition: transform .8s cubic-bezier(.5, 0, .9, .6); }
+.seats { position: absolute; inset: auto 0 0; inline-size: 100%; block-size: 86px; }
+
+.beam { position: absolute; z-index: 2; inset: var(--beam) 0 auto; block-size: 14px; background: #1a0d10; box-shadow: 0 10px 20px #0007; }
+.hand { position: absolute; z-index: 5; --gap: calc((100cqi - 2 * var(--edge)) / 8); inset: calc(var(--beam) - 92px) auto auto calc(var(--edge) + var(--gap) / 2 - 58px); inline-size: 104px; translate: calc(var(--gap) * var(--at)) 0; transition: translate .5s; }
+.hand > svg { display: block; overflow: visible; }
+.legs path { fill: none; stroke: #1a0d10; stroke-width: 9; stroke-linecap: round; transform-box: fill-box; transform-origin: top; }
+.eyes circle { transform-box: fill-box; transform-origin: center; transition: scale .15s; }
+[data-shocked] .eyes circle { scale: 1.5; }
+.shears path { transform-box: view-box; transform-origin: 92px 84px; }
+.shears path:first-child { rotate: -20deg; }
+.shears path:last-child { rotate: 20deg; }
+.sign { position: absolute; z-index: 4; inset: 0 auto auto var(--sign-x, calc(6% + 88cqi * .735)); display: grid; gap: .3rem; inline-size: min(34cqi, 270px); padding: 16px 14px; background: #f7ecd9; color: #2a0c10; border-radius: 5px; box-shadow: 0 26px 60px #000a; text-align: center; line-height: 1.35; translate: -50% -130%; transition: translate .3s; }
+.sign::before { content: ""; position: absolute; inset: -900px 40px 100%; border: solid #1a0d10; border-width: 0 4px; }
+.sign strong { font: 700 1.25rem / 1.15 var(--display); letter-spacing: -.03em; }
+.sign[data-on] { translate: -50% var(--sign-y); transition: translate .8s cubic-bezier(.2, 1.3, .4, 1) .7s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* While he waits, he tries his shears. */
+  .shears path { animation: snip 2.6s ease-in-out infinite; }
+  @keyframes snip { 86%, 94% { rotate: 4deg; } 90%, 98% { rotate: var(--open, -20deg); } }
+  .shears path:last-child { --open: 20deg; }
+  .hand[data-does="walks"] { transition: translate .95s linear; }
+  .hand[data-does="walks"] > svg { animation: bob .24s ease-in-out infinite alternate; }
+  .hand[data-does="walks"] .legs path { animation: step .24s ease-in-out infinite alternate; }
+  .hand[data-does="walks"] .legs path + path { animation-direction: alternate-reverse; }
+  @keyframes bob { to { translate: 0 -4px; } }
+  @keyframes step { from { rotate: 22deg; } to { rotate: -22deg; } }
+  .hand[data-does="cuts"] .shears path { animation: none; rotate: 2deg; transition: rotate .12s; }
+  .hand[data-does="shocked"] > svg { animation: jump .5s ease-out .55s; }
+  .hand[data-does="shocked"] .shears path { animation: none; }
+  @keyframes jump { 40% { translate: 0 -14px; } }
+}
+
+@media (width <= 860px) {
+  .phone { inset-inline-start: calc(50% - 6px); inline-size: 12px; block-size: 17px; }
+  .hand { inset-block-start: calc(var(--beam) - 81px); inset-inline-start: calc(var(--edge) + var(--gap) / 2 - 50px); inline-size: 90px; translate: calc(var(--gap) * min(var(--at), 6.4)) 0; }
+  .sign { inset-inline-start: 50%; inline-size: 88cqi; max-inline-size: 420px; padding: 12px; }
+  .sign strong { font-size: 1.1rem; }
+  .sign span { font-size: min(1rem, 4.3cqi); }
+}

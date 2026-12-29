@@ -1,5 +1,5 @@
 import type { StageSet } from "./shop";
-import styles from "./theatre.module.css";
+import styles from "./stage.module.css";
 
 const shapes = ["cloud", "moon", "peak", "star", "pine"];
 

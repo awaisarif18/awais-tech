@@ -11,6 +11,7 @@ import { River } from "./components/home/river";
 import { Services } from "./components/home/services";
 import { Sunrise } from "./components/home/sunrise";
 import { Survey } from "./components/home/survey";
+import { Theatre } from "./components/home/theatre";
 import { Trade } from "./components/home/trade";
 import { Trail } from "./components/home/trail";
 import { Valley } from "./components/home/valley";
@@ -73,6 +74,7 @@ export default function Home() {
           <Survey />
           <River />
           <Valley />
+          <Theatre />
           <Clinic />
           <Trade />
           <BuildLab />
