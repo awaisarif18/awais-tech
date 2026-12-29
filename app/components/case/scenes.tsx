@@ -8,6 +8,8 @@ import { CuttingRoom } from "./paper/cutting-room";
 import { PaperStory } from "./paper/paper-story";
 import { ContainerPort } from "./port/container-port";
 import { RoadTrip } from "./road/road-trip";
+import { FrontStage } from "./theatre/front-stage";
+import { TheatreStory } from "./theatre/theatre-story";
 
 type Scene = {
   /** A first screen of its own, in place of the picture. */
@@ -24,4 +26,5 @@ export const scenes: Record<ProjectKind, Scene> = {
   travel: { story: RoadTrip },
   build: { story: ContainerPort },
   trade: { stage: Terminal, story: Underground },
+  undo: { stage: FrontStage, story: TheatreStory, demo: { id: "undo-demo", label: "Direct a Rehearsal" } },
 };

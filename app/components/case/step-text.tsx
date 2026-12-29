@@ -13,7 +13,7 @@ export function StepText({ step }: { step: Step }) {
   );
 }
 
-function Paragraph({ text }: { text: CaseText }) {
+export function Paragraph({ text }: { text: CaseText }) {
   if (typeof text === "string") return <p>{text}</p>;
   return (
     <p>

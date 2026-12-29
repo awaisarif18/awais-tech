@@ -49,6 +49,11 @@ export const outfits: Record<Place, Outfit> = {
     hello: "Hi!", line: "The night shift is done. What should Awais build next?",
     wears: <><path fill="#f2b632" d="M98 180C98 152 112 140 130 140C148 140 162 152 162 180Z" /><path fill="#ffd061" d="M123 141Q130 138 137 141V176H123Z" /><rect x="88" y="174" width="84" height="10" rx="5" fill="#d99a1c" /></>,
   },
+  // The theatre: a director's beret, and a megaphone on a cord
+  undo: {
+    hello: "Cut! Lovely.", line: "Now for your own show. Shall we find you a time with Awais?",
+    wears: <><path fill="#8f1a2e" d="M92 176C80 150 112 132 140 134C172 136 186 154 170 174Q130 162 92 176Z" /><path fill="#6d1021" d="M94 180Q130 164 170 178L168 186Q130 172 96 188Z" /><path stroke="#6d1021" strokeWidth="5" strokeLinecap="round" d="M138 135L142 124" /><path fill="#ffc873" d="M196 70L236 50V104L196 86Z" /><rect x="184" y="70" width="14" height="16" rx="3" fill="#a8743f" /><path stroke="#a8743f" strokeWidth="5" strokeLinecap="round" d="M236 48V106" /></>,
+  },
   // The underground: a conductor's cap
   trade: {
     hello: "Mind the gap!", line: "Want to talk to Awais about your own trading setup?",

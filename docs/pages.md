@@ -4,7 +4,7 @@ The homepage is one night in the mountains (see [homepage.md](homepage.md)). Eve
 
 | Page | Hour | Files |
 |---|---|---|
-| `/projects` | five lamps on a trail | `app/projects/page.tsx`, `project-trail.tsx` |
+| `/projects` | six lamps on a trail | `app/projects/page.tsx`, `project-trail.tsx` |
 | `/projects/...` | the night of that project | `app/components/case/` |
 | Service pages | the morning after | `app/components/service/`, words in each `page.tsx` |
 | `/zapier-automation` | the morning after | its own `page.tsx`, with the pieces of the service pages |
@@ -15,7 +15,7 @@ The homepage is one night in the mountains (see [homepage.md](homepage.md)). Eve
 
 `app/components/night/` holds what the pages share:
 
-- **`night.module.css`:** colours, text sizes, buttons and the sunrise. A page picks its colours with `data-hour` on `<main>`: `survey`, `clinic`, `travel`, `build`, `trade`, `day` or `blog`.
+- **`night.module.css`:** colours, text sizes, buttons and the sunrise. A page picks its colours with `data-hour` on `<main>`: `survey`, `clinic`, `undo`, `travel`, `build`, `trade`, `day` or `blog`.
 - **`sunrise-end.tsx`:** the sunrise at the end, with a title, a text and the booking button. Anything you put inside it replaces the button. The sun rises with the scroll (`rise.tsx`), from the page's own last colour. `--before`, `--horizon` and `--peak-1` to `--peak-3` are the colours before daylight: night on dark pages, mist on bright ones.
 - **`mountains.ts` and `ridges.tsx`:** the drawn mountains. They are made on the server, so don't import `mountains.ts` in a file that starts with `"use client"`.
 - **`use-playback.ts`:** plays a small demo step by step. Demos start finished, because that is what shows without JavaScript.
@@ -66,6 +66,12 @@ Every project has a place of its own for its story. `app/components/case/scenes.
 **Survey (`case/paper/`):** a paper-sorting machine. `answers.ts` holds the answers visitors can feed it, each with exactly two parts. The scissors, the tubes and the cabinets all show the one that was chosen. `cabinets.tsx` has one cabinet for each step after the walkthrough, in the same order as the steps. The jars and the reviewer's desk use the walkthrough's sample answers from `survey-demo-data.ts`. `machine.tsx` gives each part `--p`, from 0 to 1, as it comes into view.
 
 **Clinic (`case/clinic/`):** a waiting room with a flip board. `waiting-room.tsx` lists what the board says at the top, and `follow-board.tsx` what it says beside each step. A patient fits in 14 letters, a status in 9.
+
+**Undo (`case/theatre/`):** a theatre during a dress rehearsal. On every stage the eight ropes are the 1,000 users of Undo's demo shop, the scenery is their orders and the coins are the payments; `shop.ts` explains the arithmetic. `theatre-story.tsx` has one floor for each step.
+
+- **The walkthrough (`director.tsx`)** shows Undo's own answers from `rehearsals.ts`, recorded with version 0.2. If Undo's wording changes, record them again.
+- **"Write your own SQL"** starts PGlite, a real Postgres, in the visitor's browser. `postgres.worker.ts` measures a change like Undo's `measure.py`, in a worker, so SQL that never ends can be stopped after ten seconds. Its files (about 6 MB) load only when someone presses the button. `scripts/postgres-for-browser.mjs` copies them to `public/postgres/` before every `npm run dev` and `npm run build`; they are not in git.
+- **The cover** (`undo-cover.webp`) is a picture of the first stage after the ropes are cut.
 
 **Travel AI (`case/road/`):** a drive up the Karakoram Highway. `highway.ts` has one stop for each step, with its real altitude, and draws the road from them. `drive.tsx` moves the scenery so that the truck reaches a milestone when that step is in the middle of the sky. The sky stands behind the words, and the mountains, the road and a veil of the same sky stand in front, so the words never sit on top of the scenery. If you add or remove a step, add or remove a stop.
 

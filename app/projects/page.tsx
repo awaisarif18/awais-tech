@@ -11,7 +11,7 @@ import { ProjectTrail } from "./project-trail";
 import styles from "./project-trail.module.css";
 
 const title = "Projects";
-const description = "Case studies of AI tools and software I’ve built: survey analysis, a cited RAG chatbot, clinic automation, AI coding agents and an MT5 trade copier.";
+const description = "Case studies of AI tools I’ve built: survey analysis, clinic automation, safe database changes, a cited RAG chatbot, coding agents and an MT5 trade copier.";
 
 export const metadata: Metadata = {
   title,

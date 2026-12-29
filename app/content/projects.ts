@@ -1,4 +1,4 @@
-export type ProjectKind = "survey" | "travel" | "build" | "trade" | "clinic";
+export type ProjectKind = "survey" | "travel" | "build" | "trade" | "clinic" | "undo";
 
 export type CaseText = string | (string | { strong: string; tone?: "result" })[];
 
@@ -158,6 +158,102 @@ export const projects: Project[] = [
     booking: {
       title: "Still filling cancellations by hand?",
       description: "Bring your booking and waitlist process. We can map what can be automated and when a slot needs reception’s attention.",
+    },
+  },
+  {
+    slug: "undo",
+    kind: "undo",
+    title: "Undo",
+    summary: "A safety net for AI agents that change real databases.",
+    proof: "All 5,300 rows back after I deleted everything",
+    context: "Recovery test on a demo shop · Open source",
+    premise: "Let an AI agent change a real database, but only after a rehearsal and your signature.",
+    search: {
+      title: "Undo: Safe Database Changes for AI Agents",
+      description: "An open-source MCP server that rehearses an AI agent’s database change on a copy, shows the real damage and waits for approval. Try it on a real Postgres.",
+    },
+    caption: "Two ropes are cut on a theatre stage, and everything tied to them falls.",
+    actions: [
+      { label: "View GitHub Repository", href: "https://github.com/awaisarif18/undo" },
+    ],
+    service: { href: "/ai-coding-agents", label: "AI Coding Agent Setup" },
+    tools: [["Python", "python"], ["MCP"], ["PostgreSQL"], ["Docker"], ["AWS"]],
+    skills: ["Agent safety", "Isolated rehearsals", "Locked backups", "Restore testing"],
+    // app/components/case/theatre/theatre-story.tsx has one floor of the theatre for each step, in this order.
+    steps: [
+      {
+        title: "Nine seconds",
+        body: [
+          "In April 2026, an AI coding agent hit a credential problem in a startup’s test environment. To get past it, the agent deleted a storage volume. That volume held the production database. It took nine seconds.",
+          "The backups were on the same volume, so they went too. The newest separate copy was three months old. The company got its data back two days later, but nobody should have to count on that.",
+        ],
+      },
+      {
+        title: "A second stage, with the doors locked",
+        body: [
+          "You never try a dangerous scene for the first time in front of a full house. So Undo, an MCP server, builds a second stage with the same set, and lets the agent cut whatever it wants there.",
+          [{ strong: "It can only copy." }, " The login that makes the copy can’t change your data."],
+          [{ strong: "No way out." }, " The copy loses its network before anything is restored in it."],
+          [{ strong: "Gone afterwards." }, " Undo destroys it after the rehearsal. If Undo crashes, a timer does it within 15 minutes."],
+          [{ strong: "A tested backup, for free." }, " The copy was just restored from it, so you know the file works."],
+        ],
+      },
+      {
+        title: "What fell",
+        body: [
+          ["I asked an AI to clean up inactive users in a demo shop. The SQL was one short, correct line. Nothing in it mentioned orders or payments. ", { strong: "It would have deleted 250 users and 1,500 other rows", tone: "result" }, "."],
+          "You only find that out by running it. The report hides names and emails, because the AI reads it too.",
+        ],
+      },
+      {
+        title: "COMMIT isn’t in this script",
+        body: [
+          "COMMIT saves everything on the spot. One hidden in the SQL could save the damage before any check runs.",
+          ["Searching the SQL for forbidden words leaves gaps. Undo hands the change to Postgres in a form where ", { strong: "Postgres itself refuses to save" }, ", so there is no list for me to get wrong."],
+        ],
+      },
+      {
+        title: "Opening night has to match",
+        body: [
+          "Most safety tools ask whether a command looks dangerous. Undo asks whether it did exactly what you approved.",
+          ["The real change runs inside a transaction and gets measured the same way as the rehearsal. ", { strong: "If the numbers differ, everything is cancelled" }, "."],
+        ],
+      },
+      {
+        title: "The room under the stage",
+        body: [
+          "A rehearsal can’t help if the agent goes around it. So before a change, Undo can send the backup to a vault in AWS, which locks it for seven days.",
+          "The key on my computer can add a backup and check its lock. It can’t read, hide or delete one. Once a day, AWS restores the newest backup by itself, and I get an email if that fails.",
+        ],
+      },
+      {
+        title: "Then I burned the theatre down",
+        body: [
+          ["I deleted the shop’s database, its stored data and every backup on my computer. Only the locked copy was left. ", { strong: "All 5,300 rows came back identical", tone: "result" }, ", and restoring them took five seconds."],
+        ],
+      },
+      {
+        title: "The test that proved nothing",
+        body: [
+          "My first network test said “blocked”, which looked like success. It had also said “blocked” before I cut the network, so the test itself was broken.",
+          "Now it first proves that the copy can reach the internet, then cuts it off, then proves that it can’t. I also switched off two safety rules on purpose. The tests that guard them failed, as they should.",
+        ],
+      },
+      {
+        title: "What it still can’t do",
+        body: [
+          [{ strong: "Postgres only," }, " for databases up to 1 GB."],
+          [{ strong: "It compares counts and structure," }, " not every row. The same number of different rows would pass."],
+          [{ strong: "Numbers aren’t hidden." }, " Names are, but a salary would reach the AI."],
+          [{ strong: "Some things can’t be undone," }, " such as an email that was already sent."],
+          [{ strong: "An agent with full access to your computer" }, " could still tamper with Undo itself."],
+          [{ strong: "Demo and test data so far." }, " It hasn’t protected a real production database yet."],
+        ],
+      },
+    ],
+    booking: {
+      title: "Letting an AI near data you can’t lose?",
+      description: "Bring one task you’d like an agent to handle. We can work out what it may do alone, what needs your signature, and how you’d get everything back.",
     },
   },
   {

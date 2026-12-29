@@ -26,6 +26,8 @@
 .page[data-hour="travel"] { --top: #0d1a2b; --middle: #12303f; --bottom: #0a1a28; }
 .page[data-hour="build"] { --top: #05080e; --middle: #0b1626; --bottom: #0a0908; }
 .page[data-hour="trade"] { --top: #061c20; --middle: #082a30; --bottom: #061c20; }
+.page[data-hour="undo"] { --sun: #ffc873; --glow: #ffc873; --top: #1d0b11; --middle: #1d0b11; --bottom: #160910; }
+.page[data-hour="undo"] .button:hover { background: #ffe0a8; }
 /* The blog's night. Light mode changes these colours in app/blog/blog.css. */
 .page[data-hour="blog"] { --ink: #0c1429; --panel: #17223f; --rule: #33426a; --muted: #b3bdd2; --soft: #dfe3ea; --top: var(--ink); --middle: var(--ink); --bottom: var(--ink); }
 /* The morning after, for the service pages. Everything inside that uses the site's colours turns light with it. */

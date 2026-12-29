@@ -1,4 +1,4 @@
-/* Five lamps on a trail. On wide screens the open project's picture stands behind the list, on phones it opens under the title.
+/* Six lamps on a trail. On wide screens the open project's picture stands behind the list, on phones it opens under the title.
    Nothing between the picture and the stage may be positioned, or the picture would shrink to fit it. */
 .stage { position: relative; isolation: isolate; min-block-size: max(860px, 100svh); padding-block: 128px 80px; overflow: hidden; }
 .stage > div { position: static; }
@@ -30,6 +30,7 @@ li[data-open] .sky { opacity: 1; }
 .sky[data-kind="travel"] { background: linear-gradient(#0d1a2b, #12283b 55%, #1b3b4b); }
 .sky[data-kind="build"] { background: linear-gradient(#05080e, #1a1009); }
 .sky[data-kind="trade"] { background: linear-gradient(#04100f, #0a2a2d); }
+.sky[data-kind="undo"] { background: linear-gradient(#1d0b11, #3a0d18); }
 .picture { position: absolute; z-index: -1; inset: 0 0 0 auto; inline-size: 74%; opacity: 0; mask-image: linear-gradient(90deg, #0000 20%, #000 62%), linear-gradient(#000 72%, #0000); mask-composite: intersect; transition: opacity .7s; }
 .picture img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .picture[data-kind="survey"] { inline-size: 64%; }

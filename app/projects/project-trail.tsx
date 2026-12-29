@@ -11,7 +11,7 @@ export type TrailProject = {
   picture: { src: string; alt: string; width: number; height: number };
 };
 
-/** Five lamps on one trail. The open project lights its lamp, and its picture and sky fill the scene. */
+/** Six lamps on one trail. The open project lights its lamp, and its picture and sky fill the scene. */
 export function ProjectTrail({ projects, children }: { projects: TrailProject[]; children: ReactNode }) {
   const [open, setOpen] = useState(0);
   // Only the first picture loads with the page. The others follow once it's quiet, so switching is instant.

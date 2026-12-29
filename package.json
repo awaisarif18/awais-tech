@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/postgres-for-browser.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/postgres-for-browser.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
@@ -39,6 +41,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",

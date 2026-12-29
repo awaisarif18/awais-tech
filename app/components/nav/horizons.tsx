@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** What a page has on the menu's horizon. */
-export type Place = "moon" | "sun" | "lamp" | "lantern" | "survey" | "clinic" | "travel" | "build" | "trade";
+export type Place = "moon" | "sun" | "lamp" | "lantern" | "survey" | "clinic" | "travel" | "build" | "trade" | "undo";
 
 /** The place of a page. Pages without a line of their own get the lantern (the blog) or the moon. */
 export const placeOf = (pathname: string, places: Record<string, Place>): Place => places[pathname] ?? (pathname.startsWith("/blog") ? "lantern" : "moon");
@@ -54,5 +54,10 @@ export const horizons: Record<Place, Horizon> = {
   trade: {
     land: [.15, .15, .15, .15, .85, .85, .85, .85, .85, .15, .15, .15, .15, .15, .15, .85, .85, .85, .85, .15, .15, .15], color: "#ff8a3d", hill: "#0000", leans: true,
     traveller: <>{[-21, -7, 7].map((x) => <rect key={x} x={x} y="-3.4" width="12" height="6.8" rx="1.4" fill="#fff" />)}</>,
+  },
+  // The stagehand on his beam, over the folds of a curtain
+  undo: {
+    land: [.6, .6], color: "#ffc873", hill: "#7a1325",
+    traveller: <><path d="M-3.5 -4V0M3.5 -4V0" stroke="#f7ecd9" strokeWidth="2.4" strokeLinecap="round" /><rect x="-6" y="-13" width="12" height="10" rx="2" fill="#d9703a" /><rect x="-7" y="-22" width="14" height="9.5" rx="3" fill="#d5dfdc" /><path d="M-8.5 -21C-7 -26 5 -27 8 -22L12 -21V-19.5H-8Z" fill="#5a3034" /><circle cx="-2.4" cy="-17" r="1.4" fill="#2a0c10" /><circle cx="2.8" cy="-17" r="1.4" fill="#2a0c10" /><path d="M8 -10L16 -14M8 -10L16 -7" stroke="#f7ecd9" strokeWidth="1.8" strokeLinecap="round" /></>,
   },
 };

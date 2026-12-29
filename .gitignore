@@ -42,3 +42,6 @@ next-env.d.ts
 
 # local blog database and uploads
 /.data/
+
+# Postgres for the browser, copied by scripts/postgres-for-browser.mjs
+/public/postgres/
