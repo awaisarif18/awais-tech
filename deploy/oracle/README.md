@@ -66,4 +66,13 @@ It creates the "Blog subscribers" segment and the webhook in Resend if they're m
 
 Install the scripts to `/usr/local/sbin/` (root, mode 0755) and the units to `/etc/systemd/system/` (mode 0644). Run a backup once so the watch has a date to read. Send a test with `sudo systemctl start awais-tech-alert@test.service`.
 
+## If the website stops answering
+
+On 29 December 2026 the website hung. It had used more memory than its `MemoryHigh` of 512 MB, and above that Linux slows a process down until it stands still. systemd only restarts a process that ends, so nothing happened. Since then:
+
+- `awais-tech.service` has no `MemoryHigh`, and `MemoryMax=1536M`. Normal use is 400 to 570 MB.
+- `awais-tech-watch.timer` checks every two minutes. After three failed tries it restarts the website and sends one email. It leaves the website alone while a release is being installed, or when someone stopped it on purpose.
+
+By hand: `sudo systemctl restart awais-tech`. What the check did: `sudo journalctl -u awais-tech-watch -n 40`.
+
 To restore for real, stop `awais-tech.service`, put the downloaded `blog.db` in `/var/lib/awais-tech/` owned by `awais-web`, delete any `blog.db-wal` and `blog.db-shm` there, copy `media/` back with `rclone copy`, and start the service.

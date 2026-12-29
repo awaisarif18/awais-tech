@@ -1,0 +1,12 @@
+[Unit]
+Description=Restart the website if it stops answering
+OnFailure=awais-tech-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/awais-tech-watch
+StateDirectory=awais-tech-watch
+TimeoutStartSec=5min
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

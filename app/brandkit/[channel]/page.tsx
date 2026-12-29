@@ -8,6 +8,9 @@ import styles from "../brandkit.module.css";
 
 type ChannelPageProps = { params: Promise<{ channel: string }> };
 
+/** Other addresses get the "page not found" page right away. Otherwise each one that a bot makes up is built and kept in memory. */
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return channels.map(({ slug }) => ({ channel: slug }));
 }

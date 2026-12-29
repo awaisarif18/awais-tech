@@ -9,8 +9,12 @@ Group=awais-web
 WorkingDirectory=/srv/awais-tech/current
 ExecStart=/opt/awais-tech-node/bin/node /srv/awais-tech/current/server.js
 Environment=HOSTNAME=127.0.0.1 PORT=3210 NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+# Linux keeps less of the memory that resizing pictures leaves behind (190 instead of 299 MB in a test).
+Environment=MALLOC_ARENA_MAX=2
 Restart=on-failure
 RestartSec=2s
+# A process that hangs may not stop when asked.
+TimeoutStopSec=15s
 CacheDirectory=awais-tech
 CacheDirectoryMode=0750
 NoNewPrivileges=yes
@@ -24,8 +28,9 @@ ProtectControlGroups=yes
 CapabilityBoundingSet=
 RestrictSUIDSGID=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-MemoryHigh=512M
-MemoryMax=768M
+# In normal use it needs 400 to 570 MB, most of it for resizing pictures. No MemoryHigh: above that limit Linux slows the
+# process down until it hangs. Above MemoryMax it is stopped instead, and starts again two seconds later.
+MemoryMax=1536M
 
 [Install]
 WantedBy=multi-user.target

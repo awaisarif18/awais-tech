@@ -1,0 +1,9 @@
+[Unit]
+Description=Check every two minutes that the website answers
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target

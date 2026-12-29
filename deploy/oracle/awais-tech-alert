@@ -9,6 +9,9 @@ case $unit in
   awais-tech-backup.service) what="The nightly blog backup failed." ;;
   awais-tech-backup-watch.service) what="There hasn't been a successful blog backup for more than 36 hours." ;;
   awais-tech-restore-check.service) what="The monthly test restore of the blog backup failed." ;;
+  site-restarted) what="The website stopped answering and was restarted. It works again." log=awais-tech-watch.service ;;
+  site-down) what="The website is down, and restarting it didn't help." log=awais-tech-watch.service ;;
+  site-unreachable) what="Visitors can't reach the website, although it runs on the server." log=awais-tech-watch.service ;;
   test) what="This is a test. Alerts from the server reach you." ;;
   *) what="$unit failed." ;;
 esac
@@ -17,7 +20,7 @@ text="$what
 
 When: $(date -u '+%d %b %Y, %H:%M') UTC"
 [[ $unit == test ]] || text+="
-See why: ssh oracle-devbox \"sudo journalctl -u $unit -n 40\""
+See why: ssh oracle-devbox \"sudo journalctl -u ${log:-$unit} -n 40\""
 
 jq -n --arg from "Awais Arif Studio <studio@${domain%>}>" --arg to "$NEWSLETTER_REPLY_TO" --arg subject "[awaisarif.tech] $what" --arg text "$text" \
   '{from: $from, to: [$to], subject: $subject, text: $text}' |

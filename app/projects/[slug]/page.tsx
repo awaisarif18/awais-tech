@@ -15,6 +15,9 @@ type CasePageProps = { params: Promise<{ slug: string }> };
 /** Prebuilt, then refreshed on visits every 5 minutes at most, so scheduled posts appear. */
 export const revalidate = 300;
 
+/** Other addresses get the "page not found" page right away. Otherwise each one that a bot makes up is built and kept in memory. */
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return projects.map(({ slug }) => ({ slug }));
 }

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# Every two minutes: does the website answer? If it doesn't, three times in a row, it is restarted and the owner gets
+# one email. systemd only restarts a website that crashed, not one that hangs.
+set -uo pipefail
+state=${STATE_DIRECTORY:?}
+site=${SITE:-http://127.0.0.1:3210/}
+public=${PUBLIC:-https://awaisarif.tech/release.txt}
+lock=${LOCK:-/srv/awais-tech/.deploy.lock}
+pause=${PAUSE:-5}
+service=awais-tech.service
+
+answers() { curl -fsS -o /dev/null -m 10 "$1" 2>/dev/null; }
+answers_soon() {
+  local tries=$1
+  while (( tries-- > 0 )); do
+    answers "$site" && return 0
+    sleep "$pause"
+  done
+  return 1
+}
+# One email per problem: the file stays until everything answers again.
+tell() {
+  [[ -f $state/told-$1 ]] && return
+  touch "$state/told-$1"
+  systemctl start --no-block "awais-tech-alert@$1.service"
+}
+
+if answers_soon 3; then
+  rm -f "$state/told-site-down"
+  # The website is fine. Can visitors reach it? Here a restart wouldn't help, so this only tells.
+  if answers "$public"; then
+    rm -f "$state/unreachable" "$state/told-site-unreachable"
+  elif [[ -f $state/unreachable ]]; then
+    echo "The website answers on the server, but not at $public."
+    tell site-unreachable
+  else
+    touch "$state/unreachable"
+  fi
+  exit 0
+fi
+
+# A release that is being installed restarts the website itself. Holding the lock keeps a release out meanwhile.
+if [[ -e $lock ]]; then
+  exec 9<"$lock"
+  flock -n 9 || { echo "A release is being installed. Looking again later."; exit 0; }
+fi
+# Someone stopped it on purpose.
+[[ $(systemctl is-active "$service") != inactive ]] || { echo "The website is stopped."; exit 0; }
+
+echo "The website doesn't answer."
+systemctl show "$service" -p ActiveEnterTimestamp -p MemoryCurrent -p MemoryPeak -p MemoryMax -p NRestarts
+if [[ -n $(find "$state/restarted" -mmin -10 2>/dev/null) ]]; then
+  echo "It was restarted less than 10 minutes ago, so another restart won't help."
+  tell site-down
+  exit 0
+fi
+touch "$state/restarted"
+systemctl restart "$service"
+if answers_soon 8; then
+  echo "Restarted. The website answers again."
+  systemctl start --no-block awais-tech-alert@site-restarted.service
+else
+  echo "Restarted, but the website still doesn't answer."
+  tell site-down
+fi
