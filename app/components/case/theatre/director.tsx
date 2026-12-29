@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 import night from "../../night/night.module.css";
+import { Building } from "./building";
 import { Ropes, Stagehand } from "./drawings";
 import { requests, whole, withLateOrder } from "./rehearsals";
-import { number, tables, type Answer, type Ask, type Night, type Rehearsal, type StageSet } from "./shop";
+import { number, tables, type Answer, type Ask, type Night, type Progress, type Rehearsal, type StageSet } from "./shop";
 import styles from "./theatre.module.css";
 
 const own = "own";
 const ideas = ["DELETE FROM orders WHERE id > 2000", "TRUNCATE payments", "DROP TABLE orders CASCADE"];
 type Ending = Night | "rejected";
+/** The stage while Postgres downloads: nothing is in the shop yet. */
+const unbuilt: StageSet = { ...whole, counts: { users: 0, products: 0, orders: 0, payments: 0 }, prices: [] };
 
 /** One of the two stages, with its rows counted underneath. */
 function Stage({ name, set }: { name: string; set: StageSet }) {
@@ -17,11 +20,11 @@ function Stage({ name, set }: { name: string; set: StageSet }) {
     <div className={styles.theatre}>
       <div className={styles.box} aria-hidden="true">
         <Ropes set={set} tags />
-        <div className={styles.crates}>{[0, 1].map((item) => <b key={item} data-hit={(set.prices[item] !== whole.prices[item]) || undefined}>{set.prices[item] ? `Price ${set.prices[item]}` : "Empty"}</b>)}</div>
+        <div className={styles.crates}>{[0, 1].map((item) => <b key={item} data-hit={(set.hung === undefined && set.prices[item] !== whole.prices[item]) || undefined}>{set.prices[item] ? `Price ${set.prices[item]}` : "Empty"}</b>)}</div>
       </div>
       <h3>{name}</h3>
       <dl>
-        {tables.map((table) => <div key={table}><dt>{table}</dt><dd data-hit={set.counts[table] !== whole.counts[table] || undefined}>{set.counts[table] === null ? "gone" : number(set.counts[table])}</dd></div>)}
+        {tables.map((table) => <div key={table}><dt>{table}</dt><dd data-hit={(set.hung === undefined && set.counts[table] !== whole.counts[table]) || undefined}>{set.counts[table] === null ? "gone" : number(set.counts[table])}</dd></div>)}
       </dl>
     </div>
   );
@@ -42,12 +45,14 @@ export function Director() {
   const [sql, setSql] = useState(ideas[0]);
   const [mine, setMine] = useState<Rehearsal | null>(null);
   const [state, setState] = useState<"off" | "starting" | "ready" | "busy">("off");
+  const [progress, setProgress] = useState<Progress | null>(null);
   const [trouble, setTrouble] = useState("");
   const worker = useRef<Worker>(undefined);
   const limit = useRef<number>(undefined);
   const paper = useRef<HTMLDivElement>(null);
 
   const undoing = changed !== null;
+  const building = state === "starting";
   const request = requests.find(({ id }) => id === picked);
   const undo = undoing ? request?.undo : undefined;
   const rehearsed = request ? (undo ?? request).after : mine?.ok ? mine.after : undefined;
@@ -60,8 +65,10 @@ export function Director() {
   const real = outcome ? outcome.live : late && rehearsed ? withLateOrder(before, buyer) : before;
 
   useEffect(() => () => { worker.current?.terminate(); window.clearTimeout(limit.current); }, []);
-  // The pressed button is gone after a decision, so the keyboard goes on from the paper.
-  useEffect(() => { if (document.activeElement === document.body) paper.current?.focus({ preventScroll: true }); }, [ending, undoing]);
+  // The pressed button is often gone afterwards, so the keyboard goes on from the paper.
+  useEffect(() => {
+    if ((picked !== requests[0].id || ending || undoing) && document.activeElement === document.body) paper.current?.focus({ preventScroll: true });
+  }, [picked, ending, undoing, building, mine]);
 
   function stop(problem: string) {
     window.clearTimeout(limit.current);
@@ -82,6 +89,7 @@ export function Director() {
       window.clearTimeout(limit.current);
       limit.current = window.setTimeout(() => stop(problem), seconds * 1000);
     };
+    const stalled = "The download stopped. Check your connection and try again.";
     const slow = "That ran for more than ten seconds, so I stopped it. Try something smaller.";
     if (running) { running.postMessage(question); return watch(10, slow); }
 
@@ -92,6 +100,8 @@ export function Director() {
     worker.current = fresh;
     fresh.onerror = () => stop("Postgres didn’t start in this browser. The other requests work without it.");
     fresh.onmessage = ({ data }: MessageEvent<Answer>) => {
+      // However slow the connection is, it goes on as long as something arrives.
+      if ("progress" in data) { setProgress(data.progress); return watch(45, stalled); }
       if ("ready" in data) { setState("busy"); return watch(10, slow); }
       if ("failed" in data) return stop("Postgres didn’t start in this browser. The other requests work without it.");
       window.clearTimeout(limit.current);
@@ -100,7 +110,8 @@ export function Director() {
       else setEnding(data.night);
     };
     fresh.postMessage(question);
-    watch(90, "The download took too long. Check your connection and try again.");
+    setProgress(null);
+    watch(45, stalled);
   }
 
   function clear() { setEnding(null); setTried(false); setLate(false); }
@@ -132,6 +143,7 @@ export function Director() {
     });
   }
 
+  const share = progress ? Math.min(1, progress.loaded / progress.total) : 0;
   const waiting = state === "starting" || state === "busy";
   const deciding = !!rehearsed && !ending && !waiting;
   const stamp = outcome ? (outcome.saved ? (undo?.apart ? "Recovered" : "Saved") : "Cancelled") : ending ? "Sent back" : refused ? (undoing ? "Nothing to do" : "Refused") : null;
@@ -173,7 +185,7 @@ export function Director() {
         </div>
         <div className={styles.ask}><Stagehand shocked={(refused && !undoing) || good === false} /><p role="status">{bubble}</p></div>
         <div className={styles.desk}>
-          <Stage name={undo?.name ?? "The rehearsal"} set={rehearsed ?? before} />
+          <Stage name={undo?.name ?? "The rehearsal"} set={building ? { ...unbuilt, hung: Math.floor(share * 8) } : rehearsed ?? before} />
           <div className={styles.paper} ref={paper} tabIndex={-1} aria-label="The report" role="group">
             {request || undoing ? <pre>{heading}</pre> : (
               <>
@@ -182,12 +194,13 @@ export function Director() {
                 {!mine && !waiting && (
                   <>
                     <p className={styles.ideas}>Or try {ideas.map((idea) => <button key={idea} type="button" onClick={() => write(idea)}>{idea}</button>)}</p>
-                    <p>This runs a real Postgres with the demo shop inside your browser{state === "off" ? ", a download of about 6 MB" : ""}. Nothing you write is sent anywhere.</p>
+                    <p>{state === "off" ? "“Rehearse It” downloads a real Postgres, about 6 MB. It" : "Postgres"} runs inside your browser, not on my server, so nothing you write is sent anywhere.</p>
                   </>
                 )}
                 {trouble && <p className={styles.trouble} role="alert">{trouble}</p>}
               </>
             )}
+            {building && <Building share={share} progress={progress} />}
             {report && <pre>{report}</pre>}
             {stamp && <p className={styles.stamp} data-good={good || undefined}>{stamp}</p>}
             {note && !waiting && <p className={styles.told}>{note}</p>}
@@ -200,7 +213,8 @@ export function Director() {
                   <button type="button" className={styles.quiet} onClick={() => setTried(true)}>Let the Agent Sign</button>
                 </>
               )}
-              {!request && !undoing && !rehearsed && <button type="button" className={night.button} onClick={rehearse} disabled={waiting || !sql.trim()}>{state === "starting" ? "Starting Postgres…" : waiting ? "Rehearsing…" : "Rehearse It"}</button>}
+              {!request && !undoing && !rehearsed && !building && <button type="button" className={night.button} onClick={rehearse} disabled={waiting || !sql.trim()}>{waiting ? "Rehearsing…" : "Rehearse It"}</button>}
+              {building && <button type="button" className={styles.quiet} onClick={() => stop("")}>Cancel</button>}
               {good && !undoing && <button type="button" className={night.button} onClick={putBack}>{request?.undo?.button ?? "Put the Rows Back"}</button>}
               {ending && !good && <button type="button" className={night.button} onClick={again}>Rehearse It Again</button>}
               {(good || (undoing && !waiting)) && <button type="button" className={good && undoing ? night.button : styles.quiet} onClick={startOver}>Start Over</button>}

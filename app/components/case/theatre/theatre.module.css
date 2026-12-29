@@ -94,6 +94,20 @@
 .crates b { grid-column: 1 / 4; padding: 5px 2px; background: #a8743f; box-shadow: inset 0 0 0 3px #7a4b2c; color: #1d0b11; font-size: 1rem; line-height: 1.3; text-align: center; transition: background .3s; }
 .crates b + b { grid-column: 5 / 8; }
 .crates b[data-hit] { background: #ff9d7e; }
+/* While Postgres downloads, the stagehand builds the stage. --done goes from 0 to 1 with the bytes. */
+.setup { display: grid; gap: 12px; }
+.loft { container-type: inline-size; position: relative; block-size: 164px; overflow: hidden; border-radius: 4px; background: linear-gradient(#123a44, #2c6470 78%, #d58a63); }
+.walker { position: absolute; z-index: 2; inset: 8px auto auto 0; inline-size: 72px; translate: calc((100cqi - 72px) * var(--done)) 0; transition: translate .35s linear; }
+.walker svg { display: block; overflow: visible; }
+.rail { position: absolute; z-index: 1; inset: 77px 0 auto; block-size: 9px; background: #1a0d10; }
+.rail i { display: block; block-size: 100%; background: #ffc873; transform: scaleX(var(--done)); transform-origin: 0 50%; transition: transform .35s linear; }
+.loft ul { position: absolute; inset: 86px 0 0; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); overflow: hidden; }
+.loft li { position: relative; display: grid; justify-items: center; align-content: start; padding-block-start: 18px; translate: 0 -110%; transition: translate .6s cubic-bezier(.3, 1.5, .5, 1); }
+.loft li[data-hangs] { translate: 0; }
+.loft li::before { content: ""; position: absolute; inset: 0 auto auto calc(50% - 1.5px); inline-size: 3px; block-size: 24px; background: #e9cf9f; }
+.loft li svg { position: relative; inline-size: min(86%, 54px); overflow: visible; }
+.setup p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.setup span { font-variant-numeric: tabular-nums; }
 .late { display: flex; align-items: center; gap: 14px; min-block-size: 48px; padding: 0; border: 0; background: none; color: inherit; font: 650 1.05rem / 1.3 var(--body); text-align: start; cursor: pointer; }
 .late i { flex: none; inline-size: 58px; block-size: 32px; padding: 4px; border-radius: 99px; background: #5b4a48; transition: background .2s; }
 .late i::before { content: ""; display: block; inline-size: 24px; aspect-ratio: 1; border-radius: 50%; background: #f7ecd9; transition: translate .2s; }
@@ -191,6 +205,8 @@
 @media (prefers-reduced-motion: no-preference) {
   .curtain { animation: part 1.7s cubic-bezier(.6, 0, .25, 1) .25s backwards; }
   @keyframes part { from { translate: 0 0; } }
+  .walker[data-walks] > svg { animation: carry .26s ease-in-out infinite alternate; }
+  @keyframes carry { from { rotate: -2deg; } to { rotate: 2deg; translate: 0 -3px; } }
   .wheel { animation: rattle .6s ease-out; }
   @keyframes rattle { 20% { rotate: 26deg; } 40% { rotate: -9deg; } 60% { rotate: 14deg; } 80% { rotate: -4deg; } }
   .fire[data-burnt] .flames path { animation: lick .8s ease-in-out infinite alternate; }

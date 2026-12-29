@@ -48,12 +48,16 @@ export type StageSet = {
   prices: string[];
   /** The rope of somebody who orders while the director decides. */
   late?: number;
+  /** How many ropes hang so far, while the stage is being built. */
+  hung?: number;
 };
 
 export type Rehearsal = { ok: true; report: string; after: StageSet } | { ok: false; report: string };
 export type Night = { saved: boolean; report: string; live: StageSet };
 /** What the page asks the Postgres in the worker, and what it says back. */
 export type Ask = { act: "rehearse"; sql: string } | { act: "restore" } | { act: "apply"; late: boolean };
-export type Answer = { ready: true } | { failed: string } | { rehearsal: Rehearsal } | { night: Night };
+/** How much of Postgres is downloaded, in bytes. */
+export type Progress = { loaded: number; total: number };
+export type Answer = { progress: Progress } | { ready: true } | { failed: string } | { rehearsal: Rehearsal } | { night: Night };
 
 export const number = (value: number) => value.toLocaleString("en-US");

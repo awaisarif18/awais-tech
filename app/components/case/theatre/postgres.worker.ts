@@ -11,20 +11,32 @@ type Effect = { rows: Map<string, [added: number, updated: number, deleted: numb
 const files = `${self.location.origin}/postgres`;
 const say = (answer: Answer) => self.postMessage(answer);
 
-async function unzip(name: string) {
-  const response = await fetch(`${files}/${name}.gz`);
-  if (!response.ok || !response.body) throw new Error(`${name} didn't load`);
-  return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+const zipped = ["pglite.wasm", "initdb.wasm", "pglite.data"];
+
+/** Downloads the three large files side by side, says how far along they are, and unzips them on the way. */
+async function download() {
+  const responses = await Promise.all(zipped.map((name) => fetch(`${files}/${name}.gz`)));
+  if (responses.some(({ ok, body }) => !ok || !body)) throw new Error("The files didn't load");
+  const total = responses.reduce((sum, { headers }) => sum + Number(headers.get("content-length")), 0);
+  let loaded = 0, told = -1;
+  const count = () => new TransformStream<Uint8Array<ArrayBuffer>, Uint8Array<ArrayBuffer>>({
+    transform(chunk, controller) {
+      loaded += chunk.length;
+      const percent = Math.floor(loaded / total * 100);
+      if (percent !== told) { told = percent; say({ progress: { loaded, total } }); }
+      controller.enqueue(chunk);
+    },
+  });
+  return Promise.all(responses.map(({ body }) => new Response(body!.pipeThrough(count()).pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()));
 }
 
 async function start() {
-  const [{ PGlite }, postgres, setup, data] = await Promise.all([
+  const [{ PGlite }, [postgres, setup, data]] = await Promise.all([
     import(/* turbopackIgnore: true */ `${files}/index.js`) as Promise<typeof import("@electric-sql/pglite")>,
-    unzip("pglite.wasm").then((bytes) => WebAssembly.compile(bytes)),
-    unzip("initdb.wasm").then((bytes) => WebAssembly.compile(bytes)),
-    unzip("pglite.data"),
+    download(),
   ]);
-  const db = await PGlite.create({ pgliteWasmModule: postgres, initdbWasmModule: setup, fsBundle: new Blob([data]) });
+  const [pgliteWasmModule, initdbWasmModule] = await Promise.all([WebAssembly.compile(postgres), WebAssembly.compile(setup)]);
+  const db = await PGlite.create({ pgliteWasmModule, initdbWasmModule, fsBundle: new Blob([data]) });
   await db.exec(shopSql + backupSql);
   return db;
 }

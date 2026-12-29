@@ -11,7 +11,9 @@
 /* The ropes. A stage says how far its floor is (--drop), how much room the ropes take (--h) and how wide a piece is (--piece).
    --fallen goes from 0 (still hanging) to 1 (on the floor) for whatever is marked data-down. */
 .ropes { --fallen: var(--falls, 1); position: absolute; inset: var(--from, 0px) var(--side, 6%) auto; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); block-size: var(--drop); }
-.rope { position: relative; }
+.rope { position: relative; transition: translate .7s cubic-bezier(.3, 1.4, .5, 1); }
+/* Still up in the loft while the stage is being built */
+.rope[data-waits] { translate: 0 -112%; }
 .rope > i { position: absolute; inset: 0 auto auto calc(50% - 2px); inline-size: 4px; block-size: calc(var(--h) * .82); background: repeating-linear-gradient(170deg, #e9cf9f 0 5px, #a98652 5px 9px); transform-origin: top; transition: transform calc(.45s * var(--moves, 1)) ease-in calc(.08s * var(--moves, 1)), opacity calc(.25s * var(--moves, 1)) calc(.4s * var(--moves, 1)); }
 .rope[data-idle] > i { background: repeating-linear-gradient(170deg, #ffab6b 0 5px, #b85a2a 5px 9px); }
 .rope[data-cut] > i { transform: translateY(calc(var(--drop) * .4 * var(--fallen))) scaleY(calc(1 - .85 * var(--fallen))); opacity: calc(1 - var(--fallen)); }

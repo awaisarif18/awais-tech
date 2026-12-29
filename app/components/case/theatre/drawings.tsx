@@ -1,7 +1,7 @@
 import type { StageSet } from "./shop";
 import styles from "./stage.module.css";
 
-const shapes = ["cloud", "moon", "peak", "star", "pine"];
+export const shapes = ["cloud", "moon", "peak", "star", "pine"];
 
 /** The painted scenery, drawn once and used by every stage on the page. */
 export function SceneryDrawings() {
@@ -22,7 +22,7 @@ export function Ropes({ set, tags }: { set: StageSet; tags?: boolean }) {
   return (
     <div className={styles.ropes}>
       {set.ropes.map((hangs, rope) => (
-        <div key={rope} className={styles.rope} data-idle={rope % 4 === 3 || undefined} data-cut={!hangs || undefined} data-late={set.late === rope || undefined}>
+        <div key={rope} className={styles.rope} data-idle={rope % 4 === 3 || undefined} data-cut={!hangs || undefined} data-waits={(set.hung !== undefined && rope >= set.hung) || undefined} data-late={set.late === rope || undefined}>
           <i />
           {tags && <span className={styles.phone} data-down={!set.phones[rope] || undefined} />}
           {[0, 1, 2].map((place) => (
