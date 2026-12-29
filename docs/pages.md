@@ -70,6 +70,8 @@ Every project has a place of its own for its story. `app/components/case/scenes.
 **Undo (`case/theatre/`):** a theatre during a dress rehearsal. On every stage the eight ropes are the 1,000 users of Undo's demo shop, the scenery is their orders and the coins are the payments; `shop.ts` explains the arithmetic. `theatre-story.tsx` has one floor for each step.
 
 - **The walkthrough (`director.tsx`)** shows Undo's own answers from `rehearsals.ts`, recorded with version 0.2. If Undo's wording changes, record them again.
+- **Undoing** a signed change goes through the same rehearsal and signature. After a delete, Undo puts the rows back. After an edit no rows are missing, so it recovers the backup into a new database.
+- **The install steps** are in `tour.tsx`, in a case that opens. They are the ones from Undo's README, so change both.
 - **"Write your own SQL"** starts PGlite, a real Postgres, in the visitor's browser. `postgres.worker.ts` measures a change like Undo's `measure.py`, in a worker, so SQL that never ends can be stopped after ten seconds. Its files (about 6 MB) load only when someone presses the button. `scripts/postgres-for-browser.mjs` copies them to `public/postgres/` before every `npm run dev` and `npm run build`; they are not in git.
 - **The cover** (`undo-cover.webp`) is a picture of the first stage after the ropes are cut.
 

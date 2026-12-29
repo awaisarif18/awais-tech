@@ -46,14 +46,14 @@ export type StageSet = {
   phones: boolean[];
   /** The first two products, as the database writes them. Empty when they are gone. */
   prices: string[];
-  /** The order that comes in while the director decides. */
-  late?: boolean;
+  /** The rope of somebody who orders while the director decides. */
+  late?: number;
 };
 
 export type Rehearsal = { ok: true; report: string; after: StageSet } | { ok: false; report: string };
 export type Night = { saved: boolean; report: string; live: StageSet };
 /** What the page asks the Postgres in the worker, and what it says back. */
-export type Ask = { sql: string; act: "rehearse" } | { sql: string; act: "apply"; late: boolean };
+export type Ask = { act: "rehearse"; sql: string } | { act: "restore" } | { act: "apply"; late: boolean };
 export type Answer = { ready: true } | { failed: string } | { rehearsal: Rehearsal } | { night: Night };
 
 export const number = (value: number) => value.toLocaleString("en-US");

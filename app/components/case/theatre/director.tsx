@@ -27,12 +27,17 @@ function Stage({ name, set }: { name: string; set: StageSet }) {
   );
 }
 
-/** The visitor directs: pick what the agent asks for, look at the rehearsal, then sign it or send it back. */
+/**
+ * The visitor directs: pick what the agent asks for, look at the rehearsal, then sign it or send it back.
+ * A signed change can be undone, which goes through the same rehearsal and signature.
+ */
 export function Director() {
   const [picked, setPicked] = useState(requests[0].id);
   const [late, setLate] = useState(false);
   const [ending, setEnding] = useState<Ending | null>(null);
   const [tried, setTried] = useState(false);
+  /** The live database after the signed change. While it is set, the visitor is undoing that change. */
+  const [changed, setChanged] = useState<StageSet | null>(null);
   // For "Write your own SQL"
   const [sql, setSql] = useState(ideas[0]);
   const [mine, setMine] = useState<Rehearsal | null>(null);
@@ -42,15 +47,21 @@ export function Director() {
   const limit = useRef<number>(undefined);
   const paper = useRef<HTMLDivElement>(null);
 
+  const undoing = changed !== null;
   const request = requests.find(({ id }) => id === picked);
-  const rehearsed = request ? request.after : mine?.ok ? mine.after : undefined;
-  const refused = request ? !request.after : mine?.ok === false;
+  const undo = undoing ? request?.undo : undefined;
+  const rehearsed = request ? (undo ?? request).after : mine?.ok ? mine.after : undefined;
+  const refused = request ? !rehearsed : mine?.ok === false;
   const outcome = ending && ending !== "rejected" ? ending : null;
-  const real = outcome ? outcome.live : late && rehearsed ? withLateOrder(whole) : whole;
+  const before = changed ?? whole;
+  // While undoing, somebody who is still in the shop orders. After some changes nobody can.
+  const buyer = undoing ? before.ropes.indexOf(true) : 3;
+  const canOrder = buyer >= 0 && before.counts.orders !== null && !!before.counts.products;
+  const real = outcome ? outcome.live : late && rehearsed ? withLateOrder(before, buyer) : before;
 
   useEffect(() => () => { worker.current?.terminate(); window.clearTimeout(limit.current); }, []);
   // The pressed button is gone after a decision, so the keyboard goes on from the paper.
-  useEffect(() => { if (ending && document.activeElement === document.body) paper.current?.focus({ preventScroll: true }); }, [ending]);
+  useEffect(() => { if (document.activeElement === document.body) paper.current?.focus({ preventScroll: true }); }, [ending, undoing]);
 
   function stop(problem: string) {
     window.clearTimeout(limit.current);
@@ -58,6 +69,8 @@ export function Director() {
     worker.current = undefined;
     setState("off");
     setMine(null);
+    setChanged(null);
+    setEnding(null);
     setTrouble(problem);
   }
 
@@ -90,45 +103,79 @@ export function Director() {
     watch(90, "The download took too long. Check your connection and try again.");
   }
 
-  function pick(id: string) { setPicked(id); setEnding(null); setTried(false); setLate(false); }
-  function again() { setEnding(null); setTried(false); if (!request) rehearse(); }
-  function rehearse() { setEnding(null); setTried(false); setMine(null); ask({ act: "rehearse", sql }); }
-  function write(value: string) { setSql(value); setMine(null); setEnding(null); setTried(false); }
+  function clear() { setEnding(null); setTried(false); setLate(false); }
+  function pick(id: string) { setPicked(id); setChanged(null); setMine(null); clear(); }
+  function rehearse() { clear(); setMine(null); ask({ act: "rehearse", sql }); }
+  function write(value: string) { setSql(value); setMine(null); setChanged(null); clear(); }
+  function startOver() { setChanged(null); setMine(null); clear(); }
+  function again() {
+    clear();
+    if (!request) { setMine(null); ask(undoing ? { act: "restore" } : { act: "rehearse", sql }); }
+  }
+  function putBack() {
+    if (!outcome) return;
+    setChanged(outcome.live);
+    clear();
+    if (!request) { setMine(null); ask({ act: "restore" }); }
+  }
   function sign() {
     setTried(false);
-    if (!request) return ask({ act: "apply", sql, late });
+    if (!request) return ask({ act: "apply", late });
+    if (undo) {
+      if (undo.apart) return setEnding({ saved: true, report: undo.saved, live: before });
+      return setEnding({ saved: true, report: late ? undo.savedAfterOrder! : undo.saved, live: late ? withLateOrder(undo.after, buyer) : undo.after });
+    }
     const spoiled = late && request.cancelled;
     setEnding({
       saved: !spoiled, report: spoiled || request.saved!,
-      live: spoiled ? withLateOrder(whole) : late ? withLateOrder(request.after!) : request.after!,
+      live: spoiled ? withLateOrder(whole, 3) : late ? withLateOrder(request.after!, 3) : request.after!,
     });
   }
 
   const waiting = state === "starting" || state === "busy";
   const deciding = !!rehearsed && !ending && !waiting;
-  const stamp = outcome ? (outcome.saved ? "Saved" : "Cancelled") : ending ? "Sent back" : refused ? "Refused" : null;
+  const stamp = outcome ? (outcome.saved ? (undo?.apart ? "Recovered" : "Saved") : "Cancelled") : ending ? "Sent back" : refused ? (undoing ? "Nothing to do" : "Refused") : null;
+  const good = outcome?.saved;
   const bubble = state === "starting" ? "One moment, I’m building a stage in your browser."
     : waiting ? "Rehearsing…"
-    : outcome ? (outcome.saved ? "Done. Exactly as we rehearsed it." : "It came out differently, so I put everything back.")
+    : outcome && undoing ? (good ? (undo?.apart ? "It’s all there, right next door." : "Everything is back where it was.") : "It came out differently, so I left it alone.")
+    : outcome ? (good ? "Done. Exactly as we rehearsed it." : "It came out differently, so I put everything back.")
     : ending ? "All right, I’ll leave it alone."
     : tried ? "It says I have to wait for you."
+    : undoing ? (undo ? undo.ask : refused ? "Every row is still there." : "Shall I put them back?")
     : refused ? "It wouldn’t even let me try."
     : request ? request.ask : mine ? "That’s what would happen. Shall I?" : "What should I try?";
+  const note = tried ? "The agent only hears “Waiting for approval.” It never gets the address of the approval page, or your passphrase."
+    : outcome && !good ? "One order in between was enough. Nothing is saved unless the numbers match."
+    : outcome && late && undoing && outcome.live.late !== undefined ? "The new order is still there too. Undo only adds what was missing."
+    : outcome && late ? "Somebody ordered in between, but that didn’t touch this change. The result still matched."
+    : outcome && undoing ? undo?.note
+    : outcome ? "Undo measured the real change the same way as the rehearsal, and only then saved it."
+    : ending ? undefined
+    : undo ? undo.note
+    : undoing && refused ? "Undo puts back rows that are gone. For anything else, it recovers the whole backup into a new database."
+    : request?.note;
+  const lateOrder = undoing ? "An active user places an order while you decide" : "An inactive user places an order while you decide";
+  const heading = undo ? undo.detail : undoing ? "Put back rows from the backup that are missing from the live database" : request?.sql;
+  const report = outcome ? (undo?.apart ? outcome.report : outcome.saved ? `The live result matched the rehearsal.\n${outcome.report}` : `The live result didn’t match the rehearsal, so nothing was changed.\n${outcome.report}\nRehearse again.`)
+    : ending ? "This can’t be applied: it is already rejected."
+    : request ? (undo ? undo.report : request.report) : mine?.report;
 
   return (
     <section className={`${styles.floor} ${styles.director}`} id="undo-demo" aria-labelledby="director-title">
       <div className={night.wrap}>
         <h2 id="director-title">You’re the director</h2>
         <p className={night.lede}>An agent wants to change the shop’s database. Pick its request, look at the rehearsal, then decide.</p>
+        <p className={styles.idea}>Most safety tools ask whether a command looks dangerous. Undo asks whether it did exactly what you approved.</p>
         <div className={styles.picks} role="group" aria-label="What the agent asks for">
           {requests.map(({ id, name }) => <button key={id} type="button" aria-pressed={picked === id} onClick={() => pick(id)} disabled={waiting}>{name}</button>)}
           <button type="button" aria-pressed={picked === own} onClick={() => pick(own)} disabled={waiting}>Write your own SQL</button>
         </div>
-        <div className={styles.ask}><Stagehand shocked={refused || outcome?.saved === false} /><p role="status">{bubble}</p></div>
+        <div className={styles.ask}><Stagehand shocked={(refused && !undoing) || good === false} /><p role="status">{bubble}</p></div>
         <div className={styles.desk}>
-          <Stage name="The rehearsal" set={rehearsed ?? whole} />
+          <Stage name={undo?.name ?? "The rehearsal"} set={rehearsed ?? before} />
           <div className={styles.paper} ref={paper} tabIndex={-1} aria-label="The report" role="group">
-            {request ? <pre>{request.sql}</pre> : (
+            {request || undoing ? <pre>{heading}</pre> : (
               <>
                 <label htmlFor="own-sql">Your SQL</label>
                 <textarea id="own-sql" rows={3} maxLength={2000} value={sql} spellCheck={false} autoCapitalize="off" autoCorrect="off" onChange={(event) => write(event.target.value)} readOnly={waiting || !!ending} />
@@ -141,30 +188,27 @@ export function Director() {
                 {trouble && <p className={styles.trouble} role="alert">{trouble}</p>}
               </>
             )}
-            {(request || mine) && (
-              <pre>{outcome ? (outcome.saved ? `The live result matched the rehearsal.\n${outcome.report}` : `The live result didn’t match the rehearsal, so nothing was changed.\n${outcome.report}\nRehearse again.`)
-                : ending ? "This can’t be applied: it is already rejected."
-                : request ? request.report : mine!.report}</pre>
-            )}
-            {stamp && <p className={styles.stamp} data-good={stamp === "Saved" || undefined}>{stamp}</p>}
-            {tried && <p className={styles.told}>The agent only hears “Waiting for approval.” It never gets the address of the approval page, or your passphrase.</p>}
-            {outcome?.saved && late && request && <p className={styles.told}>Somebody ordered in between, but that didn’t touch this change. The result still matched.</p>}
-            {deciding && <button type="button" className={styles.late} aria-pressed={late} onClick={() => setLate(!late)}><i />An inactive user places an order while you decide</button>}
+            {report && <pre>{report}</pre>}
+            {stamp && <p className={styles.stamp} data-good={good || undefined}>{stamp}</p>}
+            {note && !waiting && <p className={styles.told}>{note}</p>}
+            {deciding && !undo?.apart && canOrder && <button type="button" className={styles.late} aria-pressed={late} onClick={() => setLate(!late)}><i />{lateOrder}</button>}
             <div className={styles.moves}>
               {deciding && (
                 <>
                   <button type="button" className={night.button} onClick={sign}>Sign It</button>
-                  <button type="button" className={styles.quiet} onClick={() => setEnding("rejected")}>Send It Back</button>
+                  <button type="button" className={styles.quiet} onClick={() => { setTried(false); setEnding("rejected"); }}>Send It Back</button>
                   <button type="button" className={styles.quiet} onClick={() => setTried(true)}>Let the Agent Sign</button>
                 </>
               )}
-              {!request && !rehearsed && <button type="button" className={night.button} onClick={rehearse} disabled={waiting || !sql.trim()}>{state === "starting" ? "Starting Postgres…" : waiting ? "Rehearsing…" : "Rehearse It"}</button>}
-              {ending && <button type="button" className={night.button} onClick={again}>Rehearse It Again</button>}
+              {!request && !undoing && !rehearsed && <button type="button" className={night.button} onClick={rehearse} disabled={waiting || !sql.trim()}>{state === "starting" ? "Starting Postgres…" : waiting ? "Rehearsing…" : "Rehearse It"}</button>}
+              {good && !undoing && <button type="button" className={night.button} onClick={putBack}>{request?.undo?.button ?? "Put the Rows Back"}</button>}
+              {ending && !good && <button type="button" className={night.button} onClick={again}>Rehearse It Again</button>}
+              {(good || (undoing && !waiting)) && <button type="button" className={good && undoing ? night.button : styles.quiet} onClick={startOver}>Start Over</button>}
             </div>
           </div>
           <Stage name="The real stage" set={real} />
         </div>
-        <p className={styles.source}>{request ? "These are Undo’s own answers, recorded on its demo shop." : "Your SQL is measured the way Undo does it, on a single database. Undo itself rehearses on a separate copy."}</p>
+        <p className={styles.source}>{request ? "These are Undo’s own answers, recorded on its demo shop." : "Your SQL is measured the way Undo does it, on a single database. Undo itself rehearses on a separate copy."} <a href="#install" onClick={() => document.querySelector("#install details")?.setAttribute("open", "")}>Try it on your own computer</a></p>
       </div>
     </section>
   );

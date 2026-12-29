@@ -85,6 +85,9 @@
 
 .button { display: inline-flex; align-items: center; justify-content: center; min-block-size: 54px; padding: .7rem 1.6rem; border: 0; border-radius: 99px; background: var(--sun); color: #1b0d05; font: 700 1.08rem / 1.2 var(--body); text-decoration: none; cursor: pointer; transition: background .25s, translate .25s; }
 .button:hover { background: #ffb07c; translate: 0 -2px; }
+/* It lifts by 2px, so it reaches a little lower too. Otherwise it slips away from a pointer on its edge, and back again. */
+:where(.button) { position: relative; }
+.button::after { content: ""; position: absolute; inset: 100% 0 -4px; }
 .page[data-hour="day"] .button { background: #14202b; color: #fff; }
 .page[data-hour="day"] .button:hover { background: #2a3c4c; }
 

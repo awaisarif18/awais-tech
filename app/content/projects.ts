@@ -179,7 +179,7 @@ export const projects: Project[] = [
     service: { href: "/ai-coding-agents", label: "AI Coding Agent Setup" },
     tools: [["Python", "python"], ["MCP"], ["PostgreSQL"], ["Docker"], ["AWS"]],
     skills: ["Agent safety", "Isolated rehearsals", "Locked backups", "Restore testing"],
-    // app/components/case/theatre/theatre-story.tsx has one floor of the theatre for each step, in this order.
+    // app/components/case/theatre/theatre-story.tsx has one floor of the theatre for each step, in this order. The walkthrough comes after the second.
     steps: [
       {
         title: "Nine seconds",
@@ -196,27 +196,6 @@ export const projects: Project[] = [
           [{ strong: "No way out." }, " The copy loses its network before anything is restored in it."],
           [{ strong: "Gone afterwards." }, " Undo destroys it after the rehearsal. If Undo crashes, a timer does it within 15 minutes."],
           [{ strong: "A tested backup, for free." }, " The copy was just restored from it, so you know the file works."],
-        ],
-      },
-      {
-        title: "What fell",
-        body: [
-          ["I asked an AI to clean up inactive users in a demo shop. The SQL was one short, correct line. Nothing in it mentioned orders or payments. ", { strong: "It would have deleted 250 users and 1,500 other rows", tone: "result" }, "."],
-          "You only find that out by running it. The report hides names and emails, because the AI reads it too.",
-        ],
-      },
-      {
-        title: "COMMIT isn’t in this script",
-        body: [
-          "COMMIT saves everything on the spot. One hidden in the SQL could save the damage before any check runs.",
-          ["Searching the SQL for forbidden words leaves gaps. Undo hands the change to Postgres in a form where ", { strong: "Postgres itself refuses to save" }, ", so there is no list for me to get wrong."],
-        ],
-      },
-      {
-        title: "Opening night has to match",
-        body: [
-          "Most safety tools ask whether a command looks dangerous. Undo asks whether it did exactly what you approved.",
-          ["The real change runs inside a transaction and gets measured the same way as the rehearsal. ", { strong: "If the numbers differ, everything is cancelled" }, "."],
         ],
       },
       {

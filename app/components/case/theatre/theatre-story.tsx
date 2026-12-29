@@ -5,17 +5,18 @@ import { Machine } from "../paper/machine";
 import { Paragraph, StepText } from "../step-text";
 import { Director } from "./director";
 import { Ropes, Seats } from "./drawings";
-import { cleaned, requests, whole } from "./rehearsals";
+import { cleaned, whole } from "./rehearsals";
 import styles from "./theatre.module.css";
+import { Tour } from "./tour";
 import { Fire, VaultDoor } from "./vault";
 
 type Steps = (typeof projects)[number]["steps"];
 
-/** A room of the theatre. `look` is its wall, and `flip` puts the drawing after the words. */
-function Floor({ look, flip, step, children, more }: { look: string; flip?: boolean; step: Steps[number]; children: ReactNode; more?: ReactNode }) {
+/** A room of the theatre. `look` is its wall. */
+function Floor({ look, step, children, more }: { look: string; step: Steps[number]; children: ReactNode; more?: ReactNode }) {
   return (
     <section className={styles.floor} data-look={look}>
-      <div className={`${night.wrap} ${styles.two}`} data-flip={flip || undefined}>
+      <div className={`${night.wrap} ${styles.two}`}>
         <div className={styles.drawing} data-works>{children}</div>
         <div><StepText step={step} />{more}</div>
       </div>
@@ -45,9 +46,9 @@ const Doors = () => (
   </div>
 );
 
-/** The story as a walk down through a theatre, from the street to the noticeboard. One rope hangs through every floor. */
+/** The story as a walk down through a theatre, from the street to the loading dock. One rope hangs through every floor. */
 export function TheatreStory({ steps }: { steps: Steps }) {
-  const [nine, copy, fell, commit, match, vault, fire, test, limits] = steps;
+  const [nine, copy, vault, fire, test, limits] = steps;
   return (
     <Machine className={styles.building}>
       <div className={styles.line} aria-hidden="true">
@@ -67,28 +68,7 @@ export function TheatreStory({ steps }: { steps: Steps }) {
         </div>
       </section>
 
-      <Floor look="boards" flip step={fell}><div className={styles.paper} data-tilt="right"><pre>{requests[0].sql}</pre><pre>{requests[0].report}</pre></div></Floor>
-
-      <Floor look="velvet" step={commit}>
-        <div className={`${styles.paper} ${styles.script}`} data-tilt="left">
-          <h3>Act one, scene two</h3>
-          <dl>
-            <div><dt>Agent</dt><dd>DELETE FROM users;</dd></div>
-            <div><dt>Agent</dt><dd><s>COMMIT;</s></dd></div>
-            <div><dt>Postgres</dt><dd>EXECUTE of transaction commands is not implemented.</dd></div>
-            <div><dt>Undo</dt><dd>The rehearsal failed and nothing was changed.</dd></div>
-          </dl>
-        </div>
-      </Floor>
-
       <Director />
-
-      <Floor look="house" flip step={match}>
-        <div className={styles.results}>
-          <div className={styles.paper}><p><strong>Rehearsal 750, live 750</strong><br />The same number of orders</p><p className={styles.stamp} data-good>Saved</p></div>
-          <div className={styles.paper}><p><strong>Rehearsal 750, live 751</strong><br />Somebody ordered in between</p><p className={styles.stamp}>Cancelled</p></div>
-        </div>
-      </Floor>
 
       <Floor look="vault" step={vault}><VaultDoor /></Floor>
 
@@ -102,6 +82,8 @@ export function TheatreStory({ steps }: { steps: Steps }) {
           <ul className={styles.pins}>{limits.body.map((text, index) => <li key={index}><Paragraph text={text} /></li>)}</ul>
         </div>
       </section>
+
+      <Tour />
     </Machine>
   );
 }

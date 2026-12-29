@@ -31,8 +31,7 @@
 /* A stage that was tidied up hides what fell (--rubble: 0). */
 .rope[data-cut] .spot:not([data-place="late"]) { opacity: var(--rubble, 1); transition: opacity .3s; }
 /* The late order hangs below the others. */
-.spot[data-place="late"] { --y: .86; opacity: 0; translate: 0 -12px; transition: opacity .4s, translate .5s var(--back); }
-.rope[data-late] .spot[data-place="late"] { opacity: 1; translate: 0; }
+.spot[data-place="late"] { --y: .86; }
 .rope[data-late]:not([data-cut]) > i { block-size: calc(var(--h) * .92); }
 .phone { position: absolute; z-index: 1; inset: 2px auto auto calc(50% - 7px); inline-size: 14px; block-size: 20px; border: solid #16222b; border-width: 3px 2px 5px; border-radius: 4px; background: #8fd6ea; transition: transform .5s; }
 .phone[data-down] { transform: translateY(calc(var(--drop) - 26px)) rotate(74deg); transition: transform .8s cubic-bezier(.5, 0, .9, .6); }
@@ -53,6 +52,8 @@
 .sign[data-on] { translate: -50% var(--sign-y); transition: translate .8s cubic-bezier(.2, 1.3, .4, 1) .7s; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .spot[data-place="late"] { animation: order .5s cubic-bezier(.3, 1.3, .5, 1); }
+  @keyframes order { from { opacity: 0; translate: 0 -14px; } }
   /* While he waits, he tries his shears. */
   .shears path { animation: snip 2.6s ease-in-out infinite; }
   @keyframes snip { 86%, 94% { rotate: 4deg; } 90%, 98% { rotate: var(--open, -20deg); } }

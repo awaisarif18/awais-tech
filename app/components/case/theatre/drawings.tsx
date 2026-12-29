@@ -22,7 +22,7 @@ export function Ropes({ set, tags }: { set: StageSet; tags?: boolean }) {
   return (
     <div className={styles.ropes}>
       {set.ropes.map((hangs, rope) => (
-        <div key={rope} className={styles.rope} data-idle={rope % 4 === 3 || undefined} data-cut={!hangs || undefined} data-late={(set.late && rope === 3) || undefined}>
+        <div key={rope} className={styles.rope} data-idle={rope % 4 === 3 || undefined} data-cut={!hangs || undefined} data-late={set.late === rope || undefined}>
           <i />
           {tags && <span className={styles.phone} data-down={!set.phones[rope] || undefined} />}
           {[0, 1, 2].map((place) => (
@@ -31,7 +31,7 @@ export function Ropes({ set, tags }: { set: StageSet; tags?: boolean }) {
               <svg className={styles.coin} viewBox="0 0 90 30" data-down={!set.coins[rope][place] || undefined}><use href="#set-coin" /></svg>
             </span>
           ))}
-          {rope === 3 && <span className={styles.spot} data-place="late"><svg className={styles.piece} viewBox="0 0 90 50"><use href="#set-star" /></svg></span>}
+          {set.late === rope && <span className={styles.spot} data-place="late"><svg className={styles.piece} viewBox="0 0 90 50"><use href="#set-star" /></svg></span>}
         </div>
       ))}
     </div>

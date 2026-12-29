@@ -25,12 +25,15 @@ async function start() {
     unzip("pglite.data"),
   ]);
   const db = await PGlite.create({ pgliteWasmModule: postgres, initdbWasmModule: setup, fsBundle: new Blob([data]) });
-  await db.exec(shopSql);
+  await db.exec(shopSql + backupSql);
   return db;
 }
 
+/** The shop as it was, for putting rows back. Undo keeps it in a file instead. */
+const backupSql = `CREATE SCHEMA undo_backup;${tables.map((table) => `CREATE TABLE undo_backup.${table} AS SELECT * FROM public.${table};`).join("")}`;
+
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
-const ours = "n.nspname !~ '^pg_' AND n.nspname NOT IN ('information_schema', 'undo_before')";
+const ours = "n.nspname !~ '^pg_' AND n.nspname NOT IN ('information_schema', 'undo_backup')";
 const tableList = `SELECT format('%I.%I', n.nspname, c.relname) AS name, c.oid FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind = 'r' AND ${ours} ORDER BY 1`;
 /** Every object with its definition, as in Undo, without policies and domains. */
 const objectList = `
@@ -135,8 +138,8 @@ async function look(): Promise<StageSet> {
     for (const { rope, place, n } of await all<{ rope: number; place: number; n: number }>(`SELECT ${column} % 1000 % 8 AS rope, (${column} - 1) / 1000 AS place, count(*)::int AS n FROM public.${table} WHERE ${column} BETWEEN 1 AND 3000 GROUP BY 1, 2`)) marks[rope][place] = n > 62;
   }
   const prices = there("products", "id", "price") ? (await all<{ price: string }>("SELECT price::text AS price FROM public.products WHERE id IN (1, 2) ORDER BY id")).map(({ price }) => price) : [];
-  const late = there("orders", "id") && (await all("SELECT FROM public.orders WHERE id = 3001")).length > 0;
-  return { counts, ropes, pieces, coins, phones, prices, late };
+  const [newest] = there("orders", "id", "user_id") ? await all<{ rope: number }>("SELECT (user_id - 1) % 8 AS rope FROM public.orders WHERE id > 3000 ORDER BY id DESC LIMIT 1") : [];
+  return { counts, ropes, pieces, coins, phones, prices, late: newest?.rope };
 }
 
 const begin = () => db.exec("BEGIN ISOLATION LEVEL REPEATABLE READ");
@@ -144,34 +147,64 @@ const same = (a: Effect, b: Effect) => summary({ ...a, before: new Map() }) === 
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 async function freshShop() {
-  await db.exec("ROLLBACK; DROP SCHEMA public CASCADE; CREATE SCHEMA public; RESET ALL");
-  await db.exec(shopSql);
+  await db.exec("ROLLBACK; DROP SCHEMA IF EXISTS public, undo_backup CASCADE; CREATE SCHEMA public; RESET ALL");
+  await db.exec(shopSql + backupSql);
   used = false;
 }
 
-let expected: Effect | undefined;
+/** The rehearsed change that waits for a signature. */
+let pending: { sql: string; expected: Effect } | undefined;
+
+async function rehearse(sql: string): Promise<Answer> {
+  pending = undefined;
+  await begin();
+  try {
+    const links = await all<{ child_name: string; parent_name: string }>(linkList);
+    const expected = await runAndMeasure(sql);
+    const rehearsal = { ok: true as const, report: await report(expected, links), after: await look() };
+    pending = { sql, expected };
+    return { rehearsal };
+  } catch (error) {
+    return { rehearsal: { ok: false, report: `The rehearsal failed and nothing was changed: ${reason(error)}` } };
+  } finally {
+    await db.exec("ROLLBACK");
+  }
+}
+
+/** Inserts the rows that are only in the backup, users before their orders. Rows that still exist are left alone. */
+async function insertLostRows() {
+  const inserts: string[] = [];
+  for (const table of tables) {
+    const shared = (await all<{ name: string }>(`SELECT quote_ident(b.attname) AS name FROM pg_attribute b JOIN pg_attribute a ON a.attname = b.attname AND a.attrelid = to_regclass('public.${table}')
+      WHERE b.attrelid = 'undo_backup.${table}'::regclass AND b.attnum > 0 AND a.attnum > 0 AND NOT a.attisdropped AND a.attgenerated = '' ORDER BY b.attnum`)).map(({ name }) => name);
+    if (!shared.includes("id")) continue;
+    const missing = `FROM undo_backup.${table} b WHERE NOT EXISTS (SELECT FROM public.${table} a WHERE a.id = b.id)`;
+    if ((await all<{ n: number }>(`SELECT count(*)::int AS n ${missing}`))[0].n) inserts.push(`INSERT INTO public.${table} (${shared.join(", ")}) SELECT ${shared.join(", ")} ${missing}`);
+  }
+  return inserts.join("; ");
+}
 
 async function answer(ask: Ask): Promise<Answer> {
   if (ask.act === "rehearse") {
     if (used) await freshShop();
-    await begin();
-    try {
-      const links = await all<{ child_name: string; parent_name: string }>(linkList);
-      expected = await runAndMeasure(ask.sql);
-      return { rehearsal: { ok: true, report: await report(expected, links), after: await look() } };
-    } catch (error) {
-      expected = undefined;
-      return { rehearsal: { ok: false, report: `The rehearsal failed and nothing was changed: ${reason(error)}` } };
-    } finally {
-      await db.exec("ROLLBACK");
-    }
+    return rehearse(ask.sql);
   }
-  if (!expected) return { failed: "Rehearse the change first." };
+  if (ask.act === "restore") {
+    const inserts = await insertLostRows();
+    if (inserts) return rehearse(inserts);
+    pending = undefined;
+    return { rehearsal: { ok: false, report: "No rows are missing from the tables that are still there." } };
+  }
+  if (!pending) return { failed: "Rehearse the change first." };
+  // An inactive user orders during the first change, and somebody who is left while it is undone. Without a shop nobody can.
+  const buyer = used ? "(SELECT id FROM public.users ORDER BY (id - 1) % 8, id LIMIT 1)" : "4";
+  if (ask.late) await db.exec(`INSERT INTO public.orders VALUES ((SELECT greatest(max(id), 3000) + 1 FROM public.orders), ${buyer}, (SELECT min(id) FROM public.products), now())`).catch(() => {});
   used = true;
-  if (ask.late) await db.exec("INSERT INTO orders VALUES (3001, 4, 1, now())");
+  const { sql, expected } = pending;
+  pending = undefined;
   await begin();
   try {
-    const effect = await runAndMeasure(ask.sql);
+    const effect = await runAndMeasure(sql);
     const saved = same(expected, effect);
     await db.exec(saved ? "COMMIT" : "ROLLBACK");
     return { night: { saved, live: await look(), report: saved ? summary(effect) : `Expected:\n${summary(expected)}\nGot:\n${summary(effect)}` } };
